@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -38,6 +40,33 @@ tasks.withType<Test>().configureEach {
     testLogging {
         events("passed", "failed")
     }
+}
+
+abstract class CopyThemes : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val themes: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            from(themes) { into("themes") }
+            into(assets)
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val copy = tasks.register<CopyThemes>("copy${variant.name.replaceFirstChar(Char::uppercase)}Themes") {
+        themes.from(rootProject.fileTree("themes") { include("*.json") })
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(copy, CopyThemes::assets)
 }
 
 dependencies {
