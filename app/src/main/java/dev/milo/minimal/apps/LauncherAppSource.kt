@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.callbackFlow
 
 /** The phone's launchable apps over all user profiles, from [LauncherApps]. */
 class LauncherAppSource(context: Context) : AppSource {
-    private val context = context.applicationContext
+    private val appContext = context.applicationContext
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
 
@@ -46,18 +46,17 @@ class LauncherAppSource(context: Context) : AppSource {
                 trySend(Unit)
             }
         }
-        // App labels follow the phone's language.
         val localeReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 trySend(Unit)
             }
         }
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
-        this@LauncherAppSource.context.registerReceiver(localeReceiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED))
+        appContext.registerReceiver(localeReceiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED))
         trySend(Unit)
         awaitClose {
             launcherApps.unregisterCallback(callback)
-            this@LauncherAppSource.context.unregisterReceiver(localeReceiver)
+            appContext.unregisterReceiver(localeReceiver)
         }
     }
 
@@ -85,15 +84,13 @@ class LauncherAppSource(context: Context) : AppSource {
         val delete = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", component.packageName, null))
             .putExtra(Intent.EXTRA_USER, user)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(delete)
+        appContext.startActivity(delete)
     }
 
-    /** Runs [action] on the app of [key]; false when the app or its profile is gone. */
     private fun onApp(key: AppKey, action: (ComponentName, UserHandle) -> Unit): Boolean {
         val user = users.getUserForSerialNumber(key.userSerial) ?: return false
         val component = ComponentName(key.packageName, key.className)
         return try {
-            // The uninstall screen opens even for a package that is not there, so ask first.
             launcherApps.isActivityEnabled(component, user).also { if (it) action(component, user) }
         } catch (error: ActivityNotFoundException) {
             Log.w(TAG, "no activity for $key", error)

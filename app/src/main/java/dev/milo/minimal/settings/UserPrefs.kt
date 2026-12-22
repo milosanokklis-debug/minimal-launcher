@@ -21,7 +21,6 @@ private const val RENAME_PREFIX = "rename:"
 /** The one settings store of the app; every section's settings go here. */
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
-    // An unreadable file would otherwise crash the home screen on every start.
     corruptionHandler = ReplaceFileCorruptionHandler { error ->
         Log.e("UserPrefs", "settings file is corrupt, starting empty", error)
         emptyPreferences()

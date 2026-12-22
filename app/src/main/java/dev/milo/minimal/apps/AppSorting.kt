@@ -35,7 +35,6 @@ fun groupByLetter(apps: List<AppEntry>, locale: Locale): Map<String, List<AppEnt
     return apps.groupBy { letterOf(it.displayName, locale) }.toSortedMap(
         compareBy<String> { it != OTHER }
             .thenComparator { a, b -> collator.compare(a, b) }
-            // Letters the collator ranks as equal must not merge into one group.
             .thenBy { it },
     )
 }

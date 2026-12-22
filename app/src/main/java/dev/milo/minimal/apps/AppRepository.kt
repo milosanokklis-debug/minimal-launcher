@@ -25,7 +25,6 @@ class AppRepository(
 ) {
     /** Every app sorted by display name, hidden ones included; see [visible]. Empty until the first load. */
     val apps: StateFlow<List<AppEntry>> = combine(
-        // Changes that arrive during a load collapse into one more load.
         source.changes.conflate().map { source.load() }.flowOn(loadDispatcher),
         prefs.apps,
     ) { installed, settings ->
