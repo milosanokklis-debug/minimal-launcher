@@ -27,6 +27,14 @@ class ManifestTest {
     }
 
     @Test
+    fun canAskToUninstallWithoutSeeingEveryPackage() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+
+        assertTrue(Manifest.permission.REQUEST_DELETE_PACKAGES in info.requestedPermissions.orEmpty())
+        assertFalse(Manifest.permission.QUERY_ALL_PACKAGES in info.requestedPermissions.orEmpty())
+    }
+
+    @Test
     fun mainActivityIsAHomeScreen() {
         val home = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_HOME)
