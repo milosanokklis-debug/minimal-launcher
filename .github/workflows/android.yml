@@ -15,6 +15,9 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Pins where the debug keystore is written, for the cache step below.
+      ANDROID_USER_HOME: /home/runner/.android
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
