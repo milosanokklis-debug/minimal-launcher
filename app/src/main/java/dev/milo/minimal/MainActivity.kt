@@ -28,9 +28,8 @@ private object HomeStyle {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Light system bar icons, to match the light clock over the wallpaper.
-        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        val lightIcons = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = lightIcons, navigationBarStyle = lightIcons)
         setContent { MaterialTheme { Home() } }
     }
 }
