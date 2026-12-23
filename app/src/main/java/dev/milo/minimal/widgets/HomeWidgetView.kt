@@ -40,7 +40,7 @@ internal fun View.scrollsAt(x: Float, y: Float): Boolean {
     return children.any {
         val childX = x + scrollX - it.left
         val childY = y + scrollY - it.top
-        childX in 0f..it.width.toFloat() && childY in 0f..it.height.toFloat() &&
+        it.isVisible && childX in 0f..it.width.toFloat() && childY in 0f..it.height.toFloat() &&
             it.scrollsAt(childX, childY)
     }
 }
