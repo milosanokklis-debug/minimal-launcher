@@ -1,5 +1,7 @@
 package dev.milo.minimal.apps
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +20,7 @@ class FakeSource(vararg initial: SourceApp) : AppSource {
     override fun launch(key: AppKey) = actions.add("launch $key")
     override fun appInfo(key: AppKey) = actions.add("info $key")
     override fun uninstall(key: AppKey) = actions.add("uninstall $key")
+    override fun icon(key: AppKey) = ColorDrawable(Color.RED)
 }
 
 fun sourceApp(label: String) = SourceApp(AppKey(label.lowercase(), "Main", 0), label, isWorkProfile = false)
