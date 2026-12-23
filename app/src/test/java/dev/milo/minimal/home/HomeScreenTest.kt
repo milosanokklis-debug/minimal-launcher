@@ -4,12 +4,14 @@ import android.content.Intent
 import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.SourceApp
@@ -20,6 +22,8 @@ import dev.milo.minimal.drawer.waitForNoText
 import dev.milo.minimal.drawer.waitForText
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.ThemeIcons
+import dev.milo.minimal.widgets.WIDGET_TAG
+import dev.milo.minimal.widgets.WidgetFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -167,6 +171,49 @@ class HomeScreenTest {
         }
 
         compose.waitForText("Widget 1 of p")
+    }
+
+    private fun showWidgets() = compose.setContent {
+        TestTheme { HomeScreen(home.viewModel, compose.activity) { WidgetFrame(it, home.widgetHost) } }
+    }
+
+    @Test
+    fun aWidgetHasItsStoredHeight() {
+        home.widgetHost.labels[1] = "Clock"
+        showWidgets()
+        compose.waitForText("Work")
+
+        compose.onNodeWithTag(WIDGET_TAG).assertHeightIsEqualTo(50.dp)
+        compose.onNodeWithText("Widget unavailable").assertDoesNotExist()
+    }
+
+    @Test
+    fun aWidgetWhoseAppIsGoneSaysSo() {
+        home.widgetHost.labels[1] = "Clock"
+        showWidgets()
+        compose.waitForText("Work")
+
+        home.widgetHost.labels.clear()
+        home.widgetHost.changes.value++
+
+        compose.waitForText("Widget unavailable")
+        compose.onNodeWithTag(WIDGET_TAG).assertHeightIsEqualTo(50.dp)
+    }
+
+    @Test
+    fun aRestoredWidgetIsDrawnOnceItIsAllowedAgain() {
+        val clock = AppKey("clock", "Provider", 0)
+        home.edit { HomeLayout(listOf(WidgetItem(1, clock.toString(), 100))) }
+        home.widgetHost.allowsBind = false
+        showWidgets()
+        compose.waitForText("Widget unavailable")
+
+        compose.runOnUiThread { home.viewModel.widgets.pick(clock) }
+        home.widgetHost.labels[1] = "Clock"
+        compose.runOnUiThread { home.viewModel.widgets.onBindResult(granted = true) }
+
+        compose.waitForNoText("Widget unavailable")
+        compose.onNodeWithTag(WIDGET_TAG).assertIsDisplayed()
     }
 
     @Test

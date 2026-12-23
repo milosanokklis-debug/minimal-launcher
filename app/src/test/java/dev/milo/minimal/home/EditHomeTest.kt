@@ -122,6 +122,25 @@ class EditHomeTest {
     }
 
     @Test
+    fun aWidgetIsResizedAndRemovedByItsName() {
+        val clock = WidgetItem(7, "clock/Provider#0", 120)
+        home.widgetHost.labels[7] = "Clock"
+        home.edit { HomeLayout(listOf(clock)) }
+        compose.waitForText("Clock")
+
+        compose.onNodeWithContentDescription("Make Clock taller").performClick()
+        compose.waitForItems(home) { it == listOf(clock.copy(heightDp = 160)) }
+        compose.onNodeWithText("160").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Make Clock shorter").performClick()
+        compose.waitForItems(home) { it == listOf(clock) }
+
+        remove("Clock")
+        compose.waitForItems(home) { it.isEmpty() }
+        compose.waitUntil(10_000) { home.widgetHost.deleted == listOf(7) }
+    }
+
+    @Test
     fun aScreenReaderCanMoveRows() {
         val actions = handle("Mail").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnUiThread { actions.single { it.label == "Move down" }.action() }

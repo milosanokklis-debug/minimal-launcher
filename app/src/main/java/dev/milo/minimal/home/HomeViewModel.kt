@@ -1,11 +1,14 @@
 package dev.milo.minimal.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.visible
 import dev.milo.minimal.drawer.AppActionsViewModel
+import dev.milo.minimal.widgets.WidgetController
+import dev.milo.minimal.widgets.WidgetHost
 import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +37,14 @@ sealed interface HomeRow {
     }
 }
 
-class HomeViewModel(repository: AppRepository, private val home: HomeStore) : AppActionsViewModel(repository, home) {
+class HomeViewModel(
+    repository: AppRepository,
+    private val home: HomeStore,
+    widgetHost: WidgetHost,
+    saved: SavedStateHandle,
+) : AppActionsViewModel(repository, home) {
+    val widgets = WidgetController(widgetHost, home, saved, viewModelScope)
+
     /** The home column; apps that are hidden or not installed are left out. */
     val rows: StateFlow<List<HomeRow>> = combine(home.layout, repository.apps) { layout, apps ->
         rowsOf(layout, apps.visible())
@@ -68,7 +78,7 @@ class HomeViewModel(repository: AppRepository, private val home: HomeStore) : Ap
     /** Puts [item] in the place of [target]. */
     fun move(item: KnownItem, target: KnownItem) = edit { it.move(item, target) }
 
-    fun remove(item: KnownItem) = edit { it.remove(item) }
+    fun remove(item: KnownItem) = if (item is WidgetItem) widgets.remove(item.id) else edit { it.remove(item) }
 
     private fun edit(change: (HomeLayout) -> HomeLayout) {
         viewModelScope.launch { home.edit(change) }

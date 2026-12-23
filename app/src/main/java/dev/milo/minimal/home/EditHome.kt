@@ -55,7 +55,8 @@ fun EditHome(
             when (it) {
                 is HomeRow.App -> it.app.displayName
                 is HomeRow.Folder -> it.item.name
-                is HomeRow.Widget -> stringResource(R.string.home_widget)
+                is HomeRow.Widget ->
+                    remember(it.id) { viewModel.widgets.label(it.item.id) } ?: stringResource(R.string.home_widget)
             }
         },
         onMove = { row, target -> viewModel.move(row.item, target.item) },
@@ -66,6 +67,11 @@ fun EditHome(
                 Modifier.expandable(row.item.id in openFolders, toggle).clickable(onClick = toggle)
             } else {
                 Modifier
+            }
+        },
+        controls = { row, name ->
+            if (row is HomeRow.Widget) {
+                HeightControls(name, row.item.heightDp, onResize = { viewModel.widgets.resize(row.item.id, it) })
             }
         },
     ) { row ->
@@ -89,7 +95,22 @@ private class RowDrag {
     var offset by mutableFloatStateOf(0f)
 }
 
-/** [rows] that can be moved and removed; [onMove] puts its first row in the place of its second. */
+/** The height of the widget [name], and buttons that change it by the steps [onResize] gets. */
+@Composable
+private fun HeightControls(name: String, heightDp: Int, onResize: (Int) -> Unit) {
+    GlyphButton(stringResource(R.string.edit_minus), stringResource(R.string.edit_shorter, name)) { onResize(-1) }
+    Text(
+        heightDp.toString(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    GlyphButton(stringResource(R.string.edit_plus), stringResource(R.string.edit_taller, name)) { onResize(1) }
+}
+
+/**
+ * [rows] that can be moved and removed; [onMove] puts its first row in the place of its second. [controls] come before
+ * the remove button and get the name of their row.
+ */
 @Composable
 private fun <T> EditList(
     rows: List<T>,
@@ -98,6 +119,7 @@ private fun <T> EditList(
     onMove: (T, T) -> Unit,
     onRemove: (T) -> Unit,
     nameModifier: (T) -> Modifier = { Modifier },
+    controls: @Composable (T, String) -> Unit = { _, _ -> },
     below: @Composable (T) -> Unit = {},
 ) {
     val drag = remember(rows) { RowDrag() }
@@ -143,12 +165,14 @@ private fun <T> EditList(
                         .graphicsLayer { translationY = shift(index) }
                         .onSizeChanged { heightById[id(row)] = it.height },
                 ) {
+                    val rowName = name(row)
                     EditRow(
-                        name(row),
+                        rowName,
                         nameModifier(row),
                         onMoveUp = rows.getOrNull(index - 1)?.let { { onMove(row, it) } },
                         onMoveDown = rows.getOrNull(index + 1)?.let { { onMove(row, it) } },
                         onRemove = { onRemove(row) },
+                        controls = { controls(row, rowName) },
                         Modifier.pointerInput(rows, index) {
                             detectVerticalDragGestures(
                                 onDragStart = {
@@ -174,10 +198,10 @@ private fun EditRow(
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onRemove: () -> Unit,
+    controls: @Composable () -> Unit,
     handleModifier: Modifier,
 ) {
     val move = stringResource(R.string.edit_move, name)
-    val remove = stringResource(R.string.edit_remove, name)
     val moves = listOfNotNull(
         onMoveUp?.let { accessibilityAction(stringResource(R.string.edit_move_up), it) },
         onMoveDown?.let { accessibilityAction(stringResource(R.string.edit_move_down), it) },
@@ -198,12 +222,14 @@ private fun EditRow(
             maxLines = 1,
             style = MaterialTheme.typography.bodyLarge,
         )
-        Glyph(
-            stringResource(R.string.edit_cross),
-            Modifier.clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = remove },
-        )
+        controls()
+        GlyphButton(stringResource(R.string.edit_cross), stringResource(R.string.edit_remove, name), onRemove)
     }
 }
+
+@Composable
+private fun GlyphButton(glyph: String, label: String, onClick: () -> Unit) =
+    Glyph(glyph, Modifier.clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label })
 
 private fun accessibilityAction(label: String, action: () -> Unit) = CustomAccessibilityAction(label) {
     action()

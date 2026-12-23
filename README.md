@@ -37,9 +37,13 @@ screen: as a favorite or in a folder.
 ## The home screen
 
 - Tap the clock for your alarms, the date for your calendar, a folder to open or close it.
-- Long-press an empty place for the menu: new folder, edit home. Widgets, themes and settings come later.
+- Long-press an empty place for the menu: add widget, new folder, edit home. Themes and settings come later.
+- **Add widget** lists the phone's widgets by app; the one you tap goes to the end of the column. Android may ask you to
+  allow it first, and some widgets open their own setup.
+- A widget handles its own touches: long-press beside it for the menu.
 - Long-press a folder to rename it, choose its apps or delete it; long-press an app for its menu.
-- **Edit home** shows a handle to drag each row and a cross to remove it. **Done**, back or Home ends it.
+- **Edit home** shows a handle to drag each row and a cross to remove it. Minus and plus make a widget
+  shorter or taller. **Done**, back or Home ends it.
 - Swipe down for the notifications. Some phones block this for home apps.
 
 An uninstalled app disappears from the home screen by itself. A hidden one comes back when it is shown again.

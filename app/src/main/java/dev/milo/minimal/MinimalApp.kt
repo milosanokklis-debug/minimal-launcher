@@ -9,6 +9,7 @@ import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeRegistry
+import dev.milo.minimal.widgets.AndroidWidgetHost
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ class MinimalApp : Application() {
         private set
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
     val home by lazy { HomeStore(settingsStore) }
+    val widgets by lazy { AndroidWidgetHost(this) }
 
     override fun onCreate() {
         super.onCreate()

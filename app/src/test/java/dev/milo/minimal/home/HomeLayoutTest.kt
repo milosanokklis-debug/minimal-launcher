@@ -154,6 +154,18 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun aWidgetIsAddedAtTheEndAndResizedInBounds() {
+        val added = layoutOf(work).addWidget(7, "clock/Provider", 120)
+        assertEquals(layoutOf(work, clock), added)
+        assertEquals(layoutOf(work, clock), layoutOf(clock.copy(provider = "old"), work).addWidget(7, "clock/Provider", 120))
+        assertEquals(clock.copy(heightDp = 600), layoutOf().addWidget(7, "clock/Provider", 999).items.single())
+
+        assertEquals(layoutOf(work, clock.copy(heightDp = 160)), added.resizeWidget(7, steps = 1))
+        assertEquals(layoutOf(work, clock.copy(heightDp = 40)), added.resizeWidget(7, steps = -5))
+        assertEquals(added, added.resizeWidget(8, steps = 1))
+    }
+
+    @Test
     fun uninstalledAppsArePrunedEverywhere() {
         val layout = layoutOf(AppItem(mail), AppItem(notes), work, clock)
 
