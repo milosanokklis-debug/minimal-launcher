@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -37,6 +38,9 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.fileTree("themes"), rootProject.file("docs/theme-schema.json"))
+        .withPropertyName("themeContract")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
         events("passed", "failed")
     }
@@ -75,6 +79,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

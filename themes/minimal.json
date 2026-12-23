@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "minimal",
+  "name": "Minimal",
+  "colors": {
+    "background": "#000000",
+    "text": "#FFFFFF",
+    "dimText": "#9E9E9E",
+    "accent": "#FFFFFF",
+    "divider": "#2A2A2A"
+  },
+  "backgroundMode": "solid",
+  "font": {
+    "family": "sans",
+    "weight": "light",
+    "labelSp": 20,
+    "headerSp": 24,
+    "clockSp": 64,
+    "dateSp": 18
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 12 }
+}
