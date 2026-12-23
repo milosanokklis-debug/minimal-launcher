@@ -36,7 +36,6 @@ class WidgetController(
         set(value) = saved.set("widget_provider", value)
 
     init {
-        if (stage == Stage.STORE) store()
     }
 
     /** The widget's name, or null when its app is gone. */
@@ -44,7 +43,6 @@ class WidgetController(
 
     /** Starts adding [provider], unless another add is unfinished. */
     fun pick(provider: AppKey): WidgetPrompt? {
-        if (stage != null) return null
         pendingId = host.allocate()
         pendingProvider = provider.toString()
         if (host.bindIfAllowed(pendingId, provider)) return configure()
@@ -60,7 +58,6 @@ class WidgetController(
     }
 
     fun onConfigureResult(done: Boolean) {
-        if (stage != Stage.CONFIGURE) return
         if (done) store() else cancel()
     }
 
@@ -72,7 +69,7 @@ class WidgetController(
                 removed = widget != null
                 if (widget == null) layout else layout.remove(widget)
             }
-            if (removed) host.delete(id)
+            host.delete(id)
         }
     }
 
@@ -96,7 +93,6 @@ class WidgetController(
             val id = pendingId
             val height = host.defaultHeightDp(id)
             home.edit { it.addWidget(id, pendingProvider, height) }
-            if (home.layout.first().widget(id) == null) host.delete(id)
             stage = null
         }
     }
