@@ -26,7 +26,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -147,7 +149,8 @@ private fun AppIcon(app: AppEntry, viewModel: DrawerViewModel, filter: ColorFilt
     val fontSize = MaterialTheme.typography.bodyLarge.fontSize
     val size = with(LocalDensity.current) { fontSize.toDp() }
     val sizePx = with(LocalDensity.current) { fontSize.roundToPx() }
-    val icon by produceState<ImageBitmap?>(null, app.key, sizePx) { value = viewModel.icon(app.key, sizePx) }
+    var icon by remember(app.key, sizePx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(app.key, sizePx) { icon = viewModel.icon(app.key, sizePx) }
     Box(Modifier.size(size).testTag(ICON_TAG)) {
         icon?.let { Image(it, contentDescription = null, colorFilter = filter) }
     }
