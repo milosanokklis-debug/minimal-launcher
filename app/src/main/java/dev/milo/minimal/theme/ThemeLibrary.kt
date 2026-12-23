@@ -52,27 +52,31 @@ class ThemeLibrary(
     /** The files of the imported themes, one per id. */
     suspend fun texts(): List<String> = change { imported().distinctBy { it.first }.map { (_, file) -> file.read() } }
 
-    /** Adds or replaces the themes [texts] by id, once [first] is done. When either throws, no theme has changed. */
-    suspend fun putAll(texts: Map<String, String>, first: suspend () -> Unit) = change { store(texts, first) }
+    /** Adds or replaces the themes [texts] by id and then runs [last]. When either throws, no theme has changed. */
+    suspend fun putAll(texts: Map<String, String>, last: suspend () -> Unit) = change { store(texts, last) }
 
     /** One change at a time, and never half of one. */
     private suspend fun <T> change(action: suspend () -> T): T =
         withContext(ioDispatcher + NonCancellable) { changing.withLock { action() } }
 
-    private suspend fun store(texts: Map<String, String>, first: suspend () -> Unit = {}) {
-        val temporary = texts.mapValues { (id, _) -> folder.resolve("$id.tmp") }
+    /** Swaps the files in and then runs [last]; when either fails, the old files are put back. */
+    private suspend fun store(texts: Map<String, String>, last: suspend () -> Unit = {}) {
+        val swaps = texts.keys.map { Swap(folder, it) }
         try {
             folder.mkdirs()
-            temporary.forEach { (id, file) -> file.writeText(texts.getValue(id)) }
-            first()
-            val replaced = imported().filter { (id, file) -> id in texts && file.name != "$id.json" }
-            temporary.forEach { (id, file) ->
-                if (!file.renameTo(folder.resolve("$id.json"))) throw IOException("cannot rename ${file.name}")
+            swaps.forEach { it.prepare(texts.getValue(it.id)) }
+            try {
+                swaps.forEach(Swap::apply)
+                last()
+            } catch (error: Exception) {
+                swaps.forEach(Swap::undo)
+                throw error
             }
-            replaced.forEach { (_, file) -> folder.resolve(file.name).delete() }
         } finally {
-            temporary.values.forEach(File::delete)
+            swaps.forEach(Swap::cleanUp)
         }
+        imported().filter { (id, file) -> id in texts && file.name != "$id.json" }
+            .forEach { (_, file) -> folder.resolve(file.name).delete() }
         registry.reload()
     }
 
@@ -80,4 +84,34 @@ class ThemeLibrary(
     private fun imported(): List<Pair<String, ThemeFile>> = FolderThemeSource(folder).files()
         .sortedBy { it.name }
         .mapNotNull { file -> (file.parse() as? ParsedTheme.Valid)?.let { it.theme.id to file } }
+}
+
+/** Replaces `<id>.json` in [folder] in steps; the new and the old text wait in files that are not read as themes. */
+private class Swap(folder: File, val id: String) {
+    private val file = folder.resolve("$id.json")
+    private val new = folder.resolve("$id.tmp")
+    private val old = folder.resolve("$id.old")
+
+    fun prepare(text: String) {
+        new.writeText(text)
+        old.delete()
+        if (file.isFile) file.copyTo(old)
+    }
+
+    fun apply() {
+        if (!new.renameTo(file)) throw IOException("cannot replace ${file.name}")
+    }
+
+    fun undo() {
+        when {
+            new.exists() -> {}
+            old.exists() -> old.renameTo(file)
+            else -> file.delete()
+        }
+    }
+
+    fun cleanUp() {
+        new.delete()
+        old.delete()
+    }
 }
