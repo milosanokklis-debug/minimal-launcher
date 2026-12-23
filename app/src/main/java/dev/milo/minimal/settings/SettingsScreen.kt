@@ -73,7 +73,12 @@ fun SettingsScreen(
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
         item { Section(R.string.home_settings) { LookOptions(viewModel) } }
-        item { Section(R.string.home_themes) { ActionButton(R.string.theme_import, pickers.importTheme) } }
+        item {
+            Section(R.string.home_themes) {
+                ActionButton(R.string.theme_import, pickers.importTheme)
+                ActionButton(R.string.victoria_make, pickers.openVictoriaExport)
+            }
+        }
         items(themes) { info ->
             ThemeRow(
                 info,
@@ -97,7 +102,7 @@ fun SettingsScreen(
             }
         }
     }
-    SettingsDialogs(viewModel)
+    SettingsDialogs(viewModel, pickers.saveVictoriaFile)
 }
 
 @Composable
