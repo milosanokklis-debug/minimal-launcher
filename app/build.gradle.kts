@@ -39,7 +39,11 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.files(rootProject.fileTree("themes"), rootProject.file("docs/theme-schema.json"))
+    inputs.files(
+        rootProject.fileTree("themes"),
+        rootProject.file("docs/theme-schema.json"),
+        rootProject.file("docs/themes.md"),
+    )
         .withPropertyName("themeContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
