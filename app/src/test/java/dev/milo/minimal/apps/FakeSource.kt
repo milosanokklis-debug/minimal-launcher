@@ -1,0 +1,23 @@
+package dev.milo.minimal.apps
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+class FakeSource(vararg initial: SourceApp) : AppSource {
+    var installed = initial.toList()
+        set(value) {
+            field = value
+            version.value++
+        }
+    private val version = MutableStateFlow(0)
+    val actions = mutableListOf<String>()
+
+    // A StateFlow emits once on collection, as AppSource.changes must.
+    override val changes = version.map {}
+    override fun load() = installed
+    override fun launch(key: AppKey) = actions.add("launch $key")
+    override fun appInfo(key: AppKey) = actions.add("info $key")
+    override fun uninstall(key: AppKey) = actions.add("uninstall $key")
+}
+
+fun sourceApp(label: String) = SourceApp(AppKey(label.lowercase(), "Main", 0), label, isWorkProfile = false)

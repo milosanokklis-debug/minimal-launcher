@@ -5,9 +5,7 @@ import dev.milo.minimal.settings.UserPrefs
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -24,23 +22,6 @@ class AppRepositoryTest {
     private val mail = SourceApp(AppKey("mail", "Main", 0), "Mail", isWorkProfile = false)
     private val notes = SourceApp(AppKey("notes", "Main", 0), "Notes", isWorkProfile = false)
     private val chat = SourceApp(AppKey("chat", "Main", 10), "Chat", isWorkProfile = true)
-
-    private class FakeSource(vararg initial: SourceApp) : AppSource {
-        var installed = initial.toList()
-            set(value) {
-                field = value
-                version.value++
-            }
-        private val version = MutableStateFlow(0)
-        val actions = mutableListOf<String>()
-
-        // A StateFlow emits once on collection, as AppSource.changes must.
-        override val changes = version.map {}
-        override fun load() = installed
-        override fun launch(key: AppKey) = actions.add("launch $key")
-        override fun appInfo(key: AppKey) = actions.add("info $key")
-        override fun uninstall(key: AppKey) = actions.add("uninstall $key")
-    }
 
     private fun TestScope.repository(source: AppSource): AppRepository {
         val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
