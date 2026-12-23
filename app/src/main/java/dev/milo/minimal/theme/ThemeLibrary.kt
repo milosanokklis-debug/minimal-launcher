@@ -63,8 +63,8 @@ class ThemeLibrary(
         val temporary = texts.mapValues { (id, _) -> folder.resolve("$id.tmp") }
         try {
             folder.mkdirs()
-            first()
             temporary.forEach { (id, file) -> file.writeText(texts.getValue(id)) }
+            first()
             val replaced = imported().filter { (id, file) -> id in texts && file.name != "$id.json" }
             temporary.forEach { (id, file) ->
                 if (!file.renameTo(folder.resolve("$id.json"))) throw IOException("cannot rename ${file.name}")
