@@ -2,7 +2,6 @@ package dev.milo.minimal.theme
 
 import java.io.File
 
-/** One `<file>: <reason>` line for each thing wrong with the theme files in [folder]. */
 internal fun themeFolderProblems(folder: File): List<String> {
     val parsed = FolderThemeSource(folder).files().sortedBy { it.name }.map { it.name to it.parse() }
     if (parsed.isEmpty()) return listOf("$folder: no theme files")

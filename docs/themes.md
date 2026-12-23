@@ -49,7 +49,7 @@ Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity 
 |---|---|---|---|
 | `schemaVersion` | `1` | `1` | The version of this format. Nothing on screen. |
 | `id` | 1 to 64 letters, digits, `-` or `_`, starting with a letter or digit | none, you must give one | Tells themes apart. A theme with the id of another takes its place. |
-| `name` | any text | the `id` | The name in the Themes list. |
+| `name` | any text that is not blank | the `id` | The name in the Themes list. |
 
 ### Colors
 
@@ -81,7 +81,7 @@ Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity 
 | `icons` | `none`, `mono`, `original` | `none` | App icons beside the names: none, gray, or in their own colors. |
 | `alignment` | `start`, `center`, `end` | `start` | Which side the clock, date, names and search field sit on. `start` is the left in left-to-right languages. |
 | `spacing.edgeDp` | number, 0 or more | `24` | The space at the sides of the screen (never less than 24) and under the date. |
-| `spacing.rowDp` | number, 0 or more | `12` | The space between two rows. |
+| `spacing.rowDp` | number, 0 or more | `12` | The space between two rows, between an icon and its name, and beside the apps of an open folder. |
 
 Widgets keep their own colors and fonts.
 
@@ -103,7 +103,8 @@ Every theme in the `themes/` folder of this repo is built into the APK.
 4. On the phone, long-press an empty place on the home screen, tap **Themes**, then tap your theme.
 
 The build loads every theme in `themes/` the same way the phone does. It fails, naming the file and the reason, when
-a file is refused or two files have the same `id`. It does not notice a misspelled field name.
+a file is refused or two files have the same `id`. It does not notice a misspelled field name. Both the app and the build
+ignore files that do not end in `.json` (in small letters) and files in subfolders.
 
 ## Add a theme on the phone
 
