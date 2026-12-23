@@ -1,9 +1,10 @@
 package dev.milo.minimal.drawer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -155,6 +156,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppRow(app: AppEntry, viewModel: DrawerViewModel, onClick: () -> Unit) {
     val theme = LocalMinimalTheme.current
@@ -164,22 +166,49 @@ private fun AppRow(app: AppEntry, viewModel: DrawerViewModel, onClick: () -> Uni
         ThemeAlignment.CENTER -> Alignment.CenterHorizontally
         ThemeAlignment.END -> Alignment.End
     }
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = gap / 2),
-        horizontalArrangement = Arrangement.spacedBy(gap, alignment),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (theme.icons != ThemeIcons.NONE) {
-            AppIcon(app, viewModel, if (theme.icons == ThemeIcons.MONO) GRAYSCALE else null)
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onLongClickLabel = stringResource(R.string.menu_open),
+                    onLongClick = { menuOpen = true },
+                    onClick = onClick,
+                )
+                .padding(vertical = gap / 2),
+            horizontalArrangement = Arrangement.spacedBy(gap, alignment),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (theme.icons != ThemeIcons.NONE) {
+                AppIcon(app, viewModel, if (theme.icons == ThemeIcons.MONO) GRAYSCALE else null)
+            }
+            Text(
+                app.displayName,
+                color = MaterialTheme.colorScheme.onBackground,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
-        Text(
-            app.displayName,
-            color = MaterialTheme.colorScheme.onBackground,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        if (menuOpen) DrawerAppMenu(app, viewModel, onDismiss = { menuOpen = false })
     }
+}
+
+@Composable
+private fun DrawerAppMenu(app: AppEntry, viewModel: DrawerViewModel, onDismiss: () -> Unit) {
+    val isFavorite by remember(app.key) { viewModel.isFavorite(app.key) }.collectAsState(false)
+    AppMenu(
+        app,
+        isFavorite,
+        onToggleFavorite = { viewModel.toggleFavorite(app.key) },
+        onAddToFolder = { viewModel.addToFolder(app.key) },
+        onRename = { viewModel.rename(app.key, it) },
+        onHide = { viewModel.hide(app.key) },
+        onAppInfo = { viewModel.appInfo(app.key) },
+        onUninstall = { viewModel.uninstall(app.key) },
+        onDismiss,
+    )
 }
 
 /** As tall as the label's text. The space is kept while the icon loads, so rows do not jump. */

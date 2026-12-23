@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The rows that match [query], and the first row of each index letter in the order of the rows. */
@@ -48,6 +49,29 @@ class DrawerViewModel(
         val match = repository.apps.value.matching(typed.value).singleOrNull() ?: return false
         return launch(match.key)
     }
+
+    fun isFavorite(key: AppKey) = home.isFavorite(key)
+
+    fun toggleFavorite(key: AppKey) {
+        viewModelScope.launch { home.toggleFavorite(key) }
+    }
+
+    fun addToFolder(key: AppKey) {
+        viewModelScope.launch { home.addToFolder(key) }
+    }
+
+    /** A blank [name] brings the app's own label back. */
+    fun rename(key: AppKey, name: String) {
+        viewModelScope.launch { repository.prefs.rename(key, name) }
+    }
+
+    fun hide(key: AppKey) {
+        viewModelScope.launch { repository.prefs.setHidden(key, true) }
+    }
+
+    fun appInfo(key: AppKey) = repository.appInfo(key)
+
+    fun uninstall(key: AppKey) = repository.uninstall(key)
 
     suspend fun icon(key: AppKey, sizePx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         repository.icon(key)?.toBitmap(sizePx, sizePx)?.asImageBitmap()

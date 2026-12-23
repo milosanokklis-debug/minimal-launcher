@@ -2,4 +2,14 @@
     <string name="app_name">Minimal</string>
     <string name="drawer_search">Search</string>
     <string name="drawer_open">All apps</string>
+    <string name="menu_open">App menu</string>
+    <string name="menu_favorite_add">Add to favorites</string>
+    <string name="menu_favorite_remove">Remove from favorites</string>
+    <string name="menu_folder">Add to folder</string>
+    <string name="menu_rename">Rename</string>
+    <string name="menu_hide">Hide</string>
+    <string name="menu_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
+    <string name="rename_save">Save</string>
+    <string name="rename_cancel">Cancel</string>
 </resources>

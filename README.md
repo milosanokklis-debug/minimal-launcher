@@ -1,6 +1,6 @@
 # Minimal
 
-A minimalist Android launcher (home app). For now the home screen is a clock.
+A minimalist Android launcher (home app). The home screen is a clock; swipe in from the left or right edge for all apps.
 It has no internet permission. Android 8.0 (API 26) or newer.
 
 ## Download the APK
@@ -21,6 +21,17 @@ the new APK.
 
 **Settings > Apps > Default apps > Home app**, then pick **Minimal**. To switch back, pick your previous launcher
 on the same screen. Names differ a little between phones.
+
+## Find an app
+
+Swipe in from the left or right edge. Scroll, slide a finger along the letters at that edge, or type in the search;
+Enter opens the app when only one is left. Swipe back out, or use back or Home, to close.
+
+With gesture navigation, start the swipe a little below the middle of the edge: Android keeps the rest of the edge for
+its own back gesture.
+
+Long-press an app to rename it, hide it, open its info or uninstall it. Favorites and folders are in the menu but do
+nothing yet.
 
 ## Themes
 
