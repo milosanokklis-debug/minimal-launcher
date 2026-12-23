@@ -201,6 +201,22 @@ class HomeScreenTest {
     }
 
     @Test
+    fun aRestoredWidgetIsDrawnOnceItIsAllowedAgain() {
+        val clock = AppKey("clock", "Provider", 0)
+        home.edit { HomeLayout(listOf(WidgetItem(1, clock.toString(), 100))) }
+        home.widgetHost.allowsBind = false
+        showWidgets()
+        compose.waitForText("Widget unavailable")
+
+        compose.runOnUiThread { home.viewModel.widgets.pick(clock) }
+        home.widgetHost.labels[1] = "Clock"
+        compose.runOnUiThread { home.viewModel.widgets.onBindResult(granted = true) }
+
+        compose.waitForNoText("Widget unavailable")
+        compose.onNodeWithTag(WIDGET_TAG).assertIsDisplayed()
+    }
+
+    @Test
     fun anUninstalledAppDisappears() {
         showHome()
 
