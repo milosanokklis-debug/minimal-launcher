@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.milo.minimal.settings.ThemePrefs
 import dev.milo.minimal.settings.UserPrefs
 import java.io.File
 import java.io.IOException
