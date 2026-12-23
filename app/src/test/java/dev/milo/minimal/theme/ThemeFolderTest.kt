@@ -1,6 +1,13 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package dev.milo.minimal.theme
 
 import java.io.File
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.descriptors.elementDescriptors
+import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -45,6 +52,34 @@ class ThemeFolderTest {
         assertEquals("#808080", ink.colors.accent)
         assertEquals("#6E6E6E", ink.colors.dimText)
     }
+
+    @Test
+    fun guideStarterIsTheMinimalThemeWithItsOwnId() {
+        val starter = guide().substringAfter("```json\n", "").substringBefore("```")
+
+        assertEquals(
+            ParsedTheme.Valid(MinimalTheme.BuiltIn.copy(id = "my-theme", name = "My theme")),
+            ThemeParser.parse(starter),
+        )
+    }
+
+    @Test
+    fun guideCoversEveryField() {
+        val guide = guide()
+
+        assertEquals(emptyList<String>(), fields(MinimalTheme.serializer().descriptor).filterNot { "`$it`" in guide })
+    }
+
+    private fun guide(): String {
+        val file = File("../docs/themes.md")
+        assertTrue("$file is missing", file.isFile)
+        return file.readText()
+    }
+
+    private fun fields(model: SerialDescriptor, path: String = ""): List<String> =
+        model.elementNames.zip(model.elementDescriptors).flatMap { (name, field) ->
+            if (field.kind == StructureKind.CLASS) fields(field, "$path$name.") else listOf(path + name)
+        }
 
     private fun theme(id: String): MinimalTheme {
         val file = FolderThemeSource(themes).files().find { it.name == "$id.json" }
