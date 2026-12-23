@@ -1,5 +1,9 @@
 package dev.milo.minimal.settings
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.AppSource
@@ -34,4 +38,10 @@ class SettingsFixture(folder: TemporaryFolder, vararg bundled: String, source: A
     init {
         runBlocking { registry.reload() }
     }
+}
+
+/** Waits until the settings list has a node that matches [node], and scrolls to it. */
+fun ComposeTestRule.scrollSettingsTo(node: SemanticsMatcher) = waitUntil(10_000) {
+    waitForIdle()
+    runCatching { onNodeWithTag(SETTINGS_TAG).performScrollToNode(node) }.isSuccess
 }

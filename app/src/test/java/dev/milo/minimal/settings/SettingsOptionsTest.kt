@@ -2,16 +2,14 @@ package dev.milo.minimal.settings
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.drawer.waitForText
@@ -67,6 +65,10 @@ class SettingsOptionsTest {
         done(settings.registry.active.value)
     }
 
+    private fun waitForSelected(description: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasContentDescription(description) and isSelected()).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun storedNames() = runBlocking { settings.data.data.first() }.asMap().keys.map { it.name }.toSet()
 
     private fun waitForStored(vararg names: String) = compose.waitUntil(10_000) { storedNames() == names.toSet() }
@@ -97,13 +99,13 @@ class SettingsOptionsTest {
     fun textColorComesFromASwatchOrTheField() {
         choose("Text color: Amber")
         waitForTheme { it.colors.text == "#FFB300" }
-        compose.onNodeWithContentDescription("Text color: Amber").assertIsSelected()
+        waitForSelected("Text color: Amber")
         waitForStored("theme_text_color")
 
         choose("Text color: Other")
         compose.saveName("#12ab34")
         waitForTheme { it.colors.text == "#12ab34" }
-        compose.onNodeWithContentDescription("Text color: Other").assertIsSelected()
+        waitForSelected("Text color: Other")
 
         choose("Text color: Theme default")
         waitForTheme { it == base }
@@ -133,11 +135,7 @@ class SettingsOptionsTest {
             choose("Alignment: $name")
             waitForTheme { it.alignment == alignment }
             waitForStored("theme_alignment")
-            compose.waitUntil(10_000) {
-                compose.waitForIdle()
-                settings.viewModel.look.value.alignment == alignment
-            }
-            compose.onNodeWithContentDescription("Alignment: $name").assertIsSelected()
+            waitForSelected("Alignment: $name")
         }
 
         choose("Alignment: Theme default")
@@ -150,13 +148,9 @@ class SettingsOptionsTest {
             settings.prefs.setHidden(mail.key, true)
             settings.prefs.setHidden(notes.key, true)
         }
-        compose.waitUntil(10_000) {
-            compose.waitForIdle()
-            settings.viewModel.hiddenApps.value.size == 2
-        }
 
         val unhide = hasContentDescription("Unhide Mail")
-        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(unhide)
+        compose.scrollSettingsTo(unhide)
         compose.onNodeWithText("Mail").assertExists()
         compose.onNode(unhide).performClick()
 
@@ -165,11 +159,11 @@ class SettingsOptionsTest {
             compose.onAllNodes(unhide).fetchSemanticsNodes().isEmpty()
         }
         assertEquals(setOf(notes.key.toString()), runBlocking { settings.prefs.apps.first { it.hidden.size == 1 } }.hidden)
-        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasContentDescription("Unhide Notes"))
+        compose.scrollSettingsTo(hasContentDescription("Unhide Notes"))
     }
 
     @Test
     fun withoutHiddenAppsTheListSaysSo() {
-        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasText("No hidden apps"))
+        compose.scrollSettingsTo(hasText("No hidden apps"))
     }
 }

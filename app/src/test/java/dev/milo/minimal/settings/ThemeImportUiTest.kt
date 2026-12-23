@@ -5,9 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import dev.milo.minimal.drawer.waitForNoText
 import dev.milo.minimal.drawer.waitForText
 import dev.milo.minimal.home.pressHome
@@ -66,7 +64,7 @@ class ThemeImportUiTest {
             compose.waitForIdle()
             settings.registry.themes.value.any { it.name == name }
         }
-        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasText(name))
+        compose.scrollSettingsTo(hasText(name))
     }
 
     @Test
@@ -124,7 +122,7 @@ class ThemeImportUiTest {
         import("Ink")
         compose.onNodeWithContentDescription("Delete Minimal").assertDoesNotExist()
 
-        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasText("Delete"))
+        compose.scrollSettingsTo(hasText("Delete"))
         compose.onNodeWithContentDescription("Delete Ink").performClick()
         compose.waitForText("Delete theme?")
         compose.tap("Cancel")
