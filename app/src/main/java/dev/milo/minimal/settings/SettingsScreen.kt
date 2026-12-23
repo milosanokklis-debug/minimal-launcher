@@ -54,7 +54,6 @@ fun SettingsScreen(
 ) {
     val theme = LocalMinimalTheme.current
     val themes by viewModel.themes.collectAsState()
-
     val hiddenApps by viewModel.hiddenApps.collectAsState()
     val close = {
         viewModel.closeDialog()
@@ -90,6 +89,7 @@ fun SettingsScreen(
             }
         }
         items(hiddenApps) { HiddenAppRow(it.displayName, onUnhide = { viewModel.unhide(it.key) }) }
+        item { Section(R.string.backup) { BackupButtons(viewModel) } }
     }
     SettingsDialogs(viewModel)
 }

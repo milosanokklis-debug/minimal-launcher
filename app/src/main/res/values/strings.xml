@@ -73,5 +73,18 @@
     <string name="hidden_none">No hidden apps</string>
     <string name="hidden_unhide">Unhide</string>
     <string name="hidden_unhide_named">Unhide %s</string>
+    <string name="backup">Backup</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_refused">Backup not saved</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_question">Restore backup?</string>
+    <string name="backup_restore_text">This replaces your settings and home screen. Themes in the backup are added; one with the same id as yours replaces it.</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_restore_refused">Backup not restored</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_restored_all">Your settings, home screen and themes are back.</string>
+    <string name="backup_restored_without">Widgets left out because this phone no longer has them: %d</string>
+    <string name="no_file_app">No file app</string>
+    <string name="no_file_app_text">This phone has no app to pick files with.</string>
     <string name="done">Done</string>
 </resources>

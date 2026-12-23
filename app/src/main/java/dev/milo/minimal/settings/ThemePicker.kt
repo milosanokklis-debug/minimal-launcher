@@ -1,7 +1,5 @@
 package dev.milo.minimal.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,21 +35,9 @@ import dev.milo.minimal.widgets.Line
 
 const val THEME_PREVIEW_TAG = "themePreview"
 
-/** Some file apps grey out .json files when asked for `application/json`. */
-private val ANY_FILE = arrayOf("*/*")
-
 private val PREVIEW_HEIGHT = 120.dp
 private const val MAX_CLOCK_SP = 40f
 private const val MAX_LABEL_SP = 16f
-
-@Composable
-internal fun ImportThemeButton(viewModel: SettingsViewModel) {
-    val files = LocalContext.current.contentResolver
-    val picker = rememberLauncherForActivityResult(OpenDocument()) { file ->
-        if (file != null) viewModel.importTheme { files.openInputStream(file) }
-    }
-    TextButton({ picker.launch(ANY_FILE) }) { Text(stringResource(R.string.theme_import)) }
-}
 
 /** The name and preview of a theme; a tap picks it. Only an imported one can be deleted. */
 @Composable

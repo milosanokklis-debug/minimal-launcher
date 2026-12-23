@@ -31,11 +31,26 @@ internal fun SettingsDialogs(viewModel: SettingsViewModel) {
             onConfirm = { viewModel.confirm(open) },
             onCancel = close,
         )
-        is SettingsDialog.ThemeRefused -> Message(R.string.theme_refused, open.reason, close)
+        is SettingsDialog.RestoreBackup -> Question(
+            R.string.backup_restore_question,
+            stringResource(R.string.backup_restore_text),
+            R.string.backup_restore_confirm,
+            onConfirm = { viewModel.confirm(open) },
+            onCancel = close,
+        )
+        is SettingsDialog.Restored -> Message(R.string.backup_restored, restoredText(open.widgetsLeftOut), close)
+        is SettingsDialog.FileRefused -> Message(open.title, open.reason, close)
+        SettingsDialog.NoFileApp -> Message(R.string.no_file_app, stringResource(R.string.no_file_app_text), close)
         is SettingsDialog.ColorRefused ->
             Message(R.string.option_text_color, stringResource(R.string.color_refused, open.typed), close)
         null -> {}
     }
+}
+
+@Composable
+private fun restoredText(widgetsLeftOut: Int) = when (widgetsLeftOut) {
+    0 -> stringResource(R.string.backup_restored_all)
+    else -> stringResource(R.string.backup_restored_without, widgetsLeftOut)
 }
 
 @Composable

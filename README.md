@@ -37,7 +37,7 @@ screen: as a favorite or in a folder.
 ## The home screen
 
 - Tap the clock for your alarms, the date for your calendar, a folder to open or close it.
-- Long-press an empty place for the menu: add widget, new folder, edit home. Themes and settings come later.
+- Long-press an empty place for the menu: add widget, new folder, edit home, themes, settings.
 - **Add widget** lists the phone's widgets by app; the one you tap goes to the end of the column. Android may ask you to
   allow it first, and some widgets open their own setup.
 - A widget handles its own touches: long-press beside it for the menu.
@@ -48,7 +48,22 @@ screen: as a favorite or in a folder.
 
 An uninstalled app disappears from the home screen by itself. A hidden one comes back when it is shown again.
 
+## Settings
+
+Long-press an empty place on the home screen, then **Settings**:
+
+- Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
+- **Hidden apps** lists what you hid; **Unhide** shows an app again.
+- **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
+- **Restore backup** replaces your settings and home screen with those of such a file and adds its themes. It asks
+  first, and a file it cannot use changes nothing. Android ties a widget to one installation, so after a reinstall
+  or on another phone the widgets are left out: add them again.
+
 ## Themes
+
+Long-press an empty place on the home screen, then **Themes**. Each theme shows a preview; tap one to use it.
+**Import theme** adds a `.json` theme file of at most 64 KB from the phone and says what is wrong with a file it
+refuses. A theme with the same id is only replaced after you agree. **Delete** removes an imported theme.
 
 The look comes from JSON theme files. See `docs/theme-schema.json` for the allowed fields and `themes/minimal.json`
 for a complete example. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from

@@ -1,7 +1,9 @@
 package dev.milo.minimal.settings
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.milo.minimal.R
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
@@ -28,7 +30,15 @@ sealed interface SettingsDialog {
 
     data class DeleteTheme(val id: String, val name: String) : SettingsDialog
 
-    data class ThemeRefused(val reason: String) : SettingsDialog
+    /** Asks before the backup file [text] replaces the setup. */
+    data class RestoreBackup(val text: String) : SettingsDialog
+
+    data class Restored(val widgetsLeftOut: Int) : SettingsDialog
+
+    /** The file was not imported, restored or written, as [title] says. */
+    data class FileRefused(@StringRes val title: Int, val reason: String) : SettingsDialog
+
+    data object NoFileApp : SettingsDialog
 
     data class ColorRefused(val typed: String) : SettingsDialog
 }
@@ -85,13 +95,7 @@ class SettingsViewModel(
 
     /** Imports the picked file that [open] reads. */
     fun importTheme(open: () -> InputStream?) {
-        viewModelScope.launch {
-            try {
-                import(readPickedFile(MAX_THEME_KILOBYTES, open), replace = false)
-            } catch (error: RefusedFileException) {
-                _dialog.value = SettingsDialog.ThemeRefused(error.message)
-            }
-        }
+        launchFor(R.string.theme_refused) { import(readPickedFile(MAX_THEME_KILOBYTES, open), replace = false) }
     }
 
     fun confirm(question: SettingsDialog.ReplaceTheme) {
@@ -109,16 +113,45 @@ class SettingsViewModel(
     }
 
     /** Writes the whole setup to the picked file that [open] opens. */
-    fun exportBackup(open: () -> OutputStream?): Unit = TODO()
+    fun exportBackup(open: () -> OutputStream?) {
+        launchFor(R.string.backup_export_refused) { writePickedFile(backup.export(), open) }
+    }
 
     /** Reads the picked backup that [open] reads, and asks before it replaces anything. */
-    fun restoreBackup(open: () -> InputStream?): Unit = TODO()
+    fun restoreBackup(open: () -> InputStream?) {
+        launchFor(R.string.backup_restore_refused) {
+            _dialog.value = SettingsDialog.RestoreBackup(readPickedFile(MAX_BACKUP_KILOBYTES, open))
+        }
+    }
+
+    fun confirm(question: SettingsDialog.RestoreBackup) {
+        closeDialog()
+        launchFor(R.string.backup_restore_refused) {
+            _dialog.value = SettingsDialog.Restored(backup.restore(question.text))
+        }
+    }
+
+    /** Tells that no app on the phone can pick a file. */
+    fun reportNoFileApp() {
+        _dialog.value = SettingsDialog.NoFileApp
+    }
+
+    /** Runs [action]; when a file is refused, a dialog with the title [refused] shows the reason. */
+    private fun launchFor(@StringRes refused: Int, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (error: RefusedFileException) {
+                _dialog.value = SettingsDialog.FileRefused(refused, error.message)
+            }
+        }
+    }
 
     private suspend fun import(text: String, replace: Boolean) {
         when (val result = library.import(text, replace)) {
             is ThemeImport.Added -> {}
             is ThemeImport.NeedsConfirm -> _dialog.value = SettingsDialog.ReplaceTheme(result.theme.name, text)
-            is ThemeImport.Refused -> _dialog.value = SettingsDialog.ThemeRefused(result.reason)
+            is ThemeImport.Refused -> _dialog.value = SettingsDialog.FileRefused(R.string.theme_refused, result.reason)
         }
     }
 }
