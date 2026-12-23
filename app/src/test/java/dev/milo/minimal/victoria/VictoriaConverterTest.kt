@@ -153,6 +153,9 @@ class VictoriaConverterTest {
             """{"format":1,"app":"Minimal","values":{}}""" to "app",
             """{"format":1,$app}""" to "values",
             """{"format":1,$app,"values":[]}""" to "values",
+            """{"format":1,$app,"values":{"x":{"type":"int","value":abc}}}""" to "not JSON",
+            "{\"format\":1,$app,\"values\":{},\"x\":" + "{\"a\":".repeat(100_000) + "1" + "}".repeat(100_001) to
+                "not JSON",
         )
         refused.forEach { (export, reason) ->
             val result = convertVictoriaExport(export, BASE)
