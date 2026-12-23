@@ -32,7 +32,9 @@ class HomeThemeTest {
     @Test
     fun themeFilesAreLoadedAtStart() {
         runBlocking {
-            withTimeout(10_000) { app.themes.themes.first { it.single().source == ThemeInfo.Source.BUNDLED } }
+            withTimeout(10_000) {
+                app.themes.themes.first { all -> all.single { it.id == "minimal" }.source == ThemeInfo.Source.BUNDLED }
+            }
         }
     }
 

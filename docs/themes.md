@@ -1,0 +1,124 @@
+# Writing a theme
+
+A theme is one `.json` file of at most 64 KB. It sets the colors, fonts and spacing of the launcher.
+
+## Starter
+
+Copy this into `my-theme.json`, change `id` and `name`, then change what you like. These are the values of the
+built-in `minimal` theme.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "my-theme",
+  "name": "My theme",
+  "colors": {
+    "background": "#000000",
+    "text": "#FFFFFF",
+    "dimText": "#9E9E9E",
+    "accent": "#FFFFFF",
+    "divider": "#2A2A2A"
+  },
+  "backgroundMode": "solid",
+  "font": {
+    "family": "sans",
+    "weight": "light",
+    "labelSp": 20,
+    "headerSp": 24,
+    "clockSp": 64,
+    "dateSp": 18
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 12 }
+}
+```
+
+Only `id` is needed. This is a whole theme too: `{ "id": "amber", "colors": { "text": "#FFC107" } }`.
+
+## The fields
+
+A name with a dot is a field inside a group: `colors.text` is `text` inside `colors`.
+Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity (`00` clear, `FF` solid).
+`sp` and `dp` are Android's size units; `sp` also follows the phone's font size.
+
+### The theme
+
+| Field | Allowed | Default | What it changes |
+|---|---|---|---|
+| `schemaVersion` | `1` | `1` | The version of this format. Nothing on screen. |
+| `id` | 1 to 64 letters, digits, `-` or `_`, starting with a letter or digit | none, you must give one | Tells themes apart. A theme with the id of another takes its place. |
+| `name` | any text that is not blank | the `id` | The name in the Themes list. |
+
+### Colors
+
+| Field | Allowed | Default | What it changes |
+|---|---|---|---|
+| `colors.background` | color | `#000000` | Behind the home screen, app list, settings, widget list, menus and pop-ups. A light color also makes the status bar icons dark. |
+| `colors.text` | color | `#FFFFFF` | The clock, app and folder names, and most other text. |
+| `colors.dimText` | color | `#9E9E9E` | The date, the letters at the edge, the search hint, "Empty folder", section titles and settings you have not chosen. |
+| `colors.accent` | color | `#FFFFFF` | Buttons such as **Import theme**, the chosen setting or theme, the letter you are touching and the typing cursor. |
+| `colors.divider` | color | `#2A2A2A` | Thin borders, such as around menus and theme previews. |
+| `backgroundMode` | `solid`, `wallpaper` | `solid` | `solid` paints `colors.background` and ignores its opacity. `wallpaper` lets your wallpaper show through it: `#AARRGGBB` uses its own opacity, `#RRGGBB` is half see-through. |
+
+### Fonts
+
+| Field | Allowed | Default | What it changes |
+|---|---|---|---|
+| `font.family` | `sans`, `serif`, `mono`, `condensed` | `sans` | The typeface of all text. Any other name shows as `sans`. |
+| `font.weight` | `thin`, `light`, `normal`, `medium`, `bold` | `light` | How heavy the text is. |
+| `font.labelSp` | number above 0 | `20` | App and folder names and most other text. App icons are as tall as this. |
+| `font.headerSp` | number above 0 | `24` | The search field in the app list. |
+| `font.clockSp` | number above 0 | `64` | The clock, and the big letter shown while you slide along the edge. |
+| `font.dateSp` | number above 0 | `18` | The date, and the titles of pop-up questions. |
+
+### Layout
+
+| Field | Allowed | Default | What it changes |
+|---|---|---|---|
+| `clock.style` | `large` | `large` | There is only one clock style so far. Any other name shows as `large`. |
+| `icons` | `none`, `mono`, `original` | `none` | App icons beside the names: none, gray, or in their own colors. |
+| `alignment` | `start`, `center`, `end` | `start` | Which side the clock, date, names and search field sit on. `start` is the left in left-to-right languages. |
+| `spacing.edgeDp` | number, 0 or more | `24` | The space at the sides of the screen (never less than 24) and under the date. |
+| `spacing.rowDp` | number, 0 or more | `12` | The space between two rows, between an icon and its name, and beside the apps of an open folder. |
+
+Widgets keep their own colors and fonts.
+
+## Rules to know
+
+- A field you leave out, or set to `null`, takes the default above.
+- **A misspelled field name is silently ignored.** `"dimtext"` does nothing and you get the default `dimText`. If a
+  change does not show, check the spelling first.
+- A wrong value refuses the whole file, for example `"text": "white"` or `"weight": "heavy"`. So do a text where a
+  number belongs (`"labelSp": "20"`), a file that is not valid JSON, and a file over 64 KB.
+
+## Add a theme to the app
+
+Every theme in the `themes/` folder of this repo is built into the APK.
+
+1. Save your file as `themes/<id>.json`, for example `themes/my-theme.json`. The name must end in `.json`.
+2. Commit and push it.
+3. When the **android** run on GitHub is green, [download and install its APK](../README.md#download-the-apk).
+4. On the phone, long-press an empty place on the home screen, tap **Themes**, then tap your theme.
+
+The build loads every theme in `themes/` the same way the phone does. It fails, naming the file and the reason, when
+a file is refused or two files have the same `id`. It does not notice a misspelled field name. Both the app and the build
+ignore files that do not end in `.json` (in small letters) and files in subfolders.
+
+## Add a theme on the phone
+
+1. Copy the `.json` file to the phone.
+2. Long-press an empty place on the home screen, tap **Themes**, then **Import theme**, and pick the file.
+3. Tap the theme to use it.
+
+A file with a mistake is not imported and the app says what is wrong. If a theme with that `id` is already there, the
+app asks before replacing it. **Delete** removes an imported theme; a built-in one with the same `id` then shows again.
+
+## Which theme wins
+
+When two themes have the same `id`, one imported on the phone wins over one from `themes/`, which wins over the
+built-in `minimal`.
+
+**Font size**, **Text color** and **Alignment** in the launcher's settings go on top of every theme. Font size scales
+all four `sp` fields and Text color replaces `colors.text`. Choose **Theme default** to see your theme's own values.

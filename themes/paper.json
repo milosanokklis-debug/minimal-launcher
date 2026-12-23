@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "paper",
+  "name": "Paper",
+  "colors": {
+    "background": "#FAF7F0",
+    "text": "#000000",
+    "dimText": "#5F5B53",
+    "accent": "#000000",
+    "divider": "#DDD8CC"
+  },
+  "backgroundMode": "solid",
+  "font": {
+    "family": "serif",
+    "weight": "normal",
+    "labelSp": 20,
+    "headerSp": 24,
+    "clockSp": 64,
+    "dateSp": 18
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 12 }
+}
