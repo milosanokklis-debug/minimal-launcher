@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
+import kotlin.math.abs
 
 private const val HANDLE = "≡"
 private const val CROSS = "×"
@@ -225,9 +226,12 @@ private fun Glyph(text: String, modifier: Modifier) =
 
 /** Where the row at [from] lands when dragged by [offset]: past each row it covers more than half of. */
 internal fun dropIndex(from: Int, offset: Float, heights: List<Int>): Int {
+    val step = if (offset > 0) 1 else -1
     var to = from
-    var rest = offset
-    while (to < heights.lastIndex && rest > heights[to + 1] / 2f) rest -= heights[++to]
-    while (to > 0 && -rest > heights[to - 1] / 2f) rest += heights[--to]
+    var rest = abs(offset)
+    while (to + step in heights.indices && rest > heights[to + step] / 2f) {
+        to += step
+        rest -= heights[to]
+    }
     return to
 }
