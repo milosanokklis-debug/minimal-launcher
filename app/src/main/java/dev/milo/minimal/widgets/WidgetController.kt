@@ -39,6 +39,9 @@ class WidgetController(
         if (stage == Stage.STORE) store()
     }
 
+    /** The widget's name, or null when its app is gone. */
+    fun label(id: Int) = host.label(id)
+
     /** Starts adding [provider], unless another add is unfinished. */
     fun pick(provider: AppKey): WidgetPrompt? {
         if (stage != null) return null

@@ -27,6 +27,7 @@ import dev.milo.minimal.home.HomeViewModel
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightBackground
+import dev.milo.minimal.widgets.WidgetFrame
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetPrompt
 import java.util.Locale
@@ -66,7 +67,9 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     DrawerHost(drawer, newIntents = this) {
-                        HomeScreen(home, newIntents = this, HomeMenuHooks(addWidget = { isPicking = true }))
+                        HomeScreen(home, newIntents = this, HomeMenuHooks(addWidget = { isPicking = true })) {
+                            WidgetFrame(it, app.widgets)
+                        }
                     }
                 }
             }

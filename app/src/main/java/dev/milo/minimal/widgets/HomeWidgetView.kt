@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.util.SizeF
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.children
+import androidx.core.view.isVisible
 
 /** Tells the widget how large it is drawn, and keeps a drag on a list in it from moving the home column. */
 internal class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
@@ -30,5 +33,14 @@ internal class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
     }
 }
 
-/** Whether this view, or one in it, can scroll up or down where it is touched. */
-internal fun View.scrollsAt(x: Float, y: Float): Boolean = false
+/** Whether this view is or holds a list that can scroll up or down where it is touched. */
+internal fun View.scrollsAt(x: Float, y: Float): Boolean {
+    if (this !is ViewGroup) return false
+    if (canScrollVertically(1) || canScrollVertically(-1)) return true
+    return children.any {
+        val childX = x + scrollX - it.left
+        val childY = y + scrollY - it.top
+        it.isVisible && childX in 0f..it.width.toFloat() && childY in 0f..it.height.toFloat() &&
+            it.scrollsAt(childX, childY)
+    }
+}

@@ -78,7 +78,7 @@ class HomeViewModel(
     /** Puts [item] in the place of [target]. */
     fun move(item: KnownItem, target: KnownItem) = edit { it.move(item, target) }
 
-    fun remove(item: KnownItem) = edit { it.remove(item) }
+    fun remove(item: KnownItem) = if (item is WidgetItem) widgets.remove(item.id) else edit { it.remove(item) }
 
     private fun edit(change: (HomeLayout) -> HomeLayout) {
         viewModelScope.launch { home.edit(change) }
