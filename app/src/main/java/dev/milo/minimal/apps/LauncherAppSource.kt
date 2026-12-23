@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -85,6 +86,13 @@ class LauncherAppSource(context: Context) : AppSource {
             .putExtra(Intent.EXTRA_USER, user)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         appContext.startActivity(delete)
+    }
+
+    override fun icon(key: AppKey): Drawable? {
+        val user = users.getUserForSerialNumber(key.userSerial) ?: return null
+        return launcherApps.getActivityList(key.packageName, user)
+            .find { it.componentName.className == key.className }
+            ?.getBadgedIcon(0)
     }
 
     private fun onApp(key: AppKey, action: (ComponentName, UserHandle) -> Unit): Boolean {

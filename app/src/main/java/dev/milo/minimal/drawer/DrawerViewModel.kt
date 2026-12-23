@@ -1,5 +1,8 @@
 package dev.milo.minimal.drawer
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.milo.minimal.apps.AppEntry
@@ -9,12 +12,14 @@ import dev.milo.minimal.apps.groupByLetter
 import dev.milo.minimal.apps.visible
 import java.text.Normalizer
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /** The rows that match [query], and the first row of each index letter in the order of the rows. */
 data class DrawerList(val query: String, val apps: List<AppEntry>, val letterRows: Map<String, Int>)
@@ -42,6 +47,10 @@ class DrawerViewModel(
     fun submit(): Boolean {
         val match = repository.apps.value.matching(typed.value).singleOrNull() ?: return false
         return launch(match.key)
+    }
+
+    suspend fun icon(key: AppKey, sizePx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+        repository.icon(key)?.toBitmap(sizePx, sizePx)?.asImageBitmap()
     }
 }
 

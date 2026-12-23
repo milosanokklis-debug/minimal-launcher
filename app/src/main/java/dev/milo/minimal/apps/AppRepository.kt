@@ -39,6 +39,9 @@ class AppRepository(
     fun appInfo(key: AppKey) = source.appInfo(key)
 
     fun uninstall(key: AppKey) = source.uninstall(key)
+
+    /** Reads from the phone: not for the main thread. */
+    fun icon(key: AppKey) = source.icon(key)
 }
 
 /** The apps the drawer and home screen show. */
