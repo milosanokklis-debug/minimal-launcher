@@ -3,6 +3,7 @@ package dev.milo.minimal.settings
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeFile
+import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import dev.milo.minimal.theme.ThemeSource
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +25,7 @@ class SettingsFixture(folder: TemporaryFolder, vararg bundled: String) {
         prefs,
         scope,
     )
-    val viewModel by lazy { SettingsViewModel(prefs, registry) }
+    val viewModel by lazy { SettingsViewModel(prefs, registry, ThemeLibrary(themesFolder, registry)) }
 
     init {
         runBlocking { registry.reload() }
