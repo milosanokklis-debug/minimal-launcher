@@ -1,0 +1,175 @@
+package dev.milo.minimal.settings
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import dev.milo.minimal.apps.FakeSource
+import dev.milo.minimal.apps.sourceApp
+import dev.milo.minimal.drawer.waitForText
+import dev.milo.minimal.home.saveName
+import dev.milo.minimal.home.tap
+import dev.milo.minimal.theme.MinimalTheme
+import dev.milo.minimal.theme.MinimalThemeProvider
+import dev.milo.minimal.theme.ThemeAlignment
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SettingsOptionsTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val mail = sourceApp("Mail")
+    private val notes = sourceApp("Notes")
+    private val base = MinimalTheme.BuiltIn
+    private lateinit var settings: SettingsFixture
+
+    @Before
+    fun showSettings() {
+        settings = SettingsFixture(folder, source = FakeSource(mail, notes))
+        compose.setContent {
+            MinimalThemeProvider(settings.registry) {
+                SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {})
+            }
+        }
+    }
+
+    private fun choose(description: String) {
+        compose.onNodeWithContentDescription(description).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun waitForTheme(done: (MinimalTheme) -> Boolean) = compose.waitUntil(10_000) {
+        compose.waitForIdle()
+        done(settings.registry.active.value)
+    }
+
+    private fun storedNames() = runBlocking { settings.data.data.first() }.asMap().keys.map { it.name }.toSet()
+
+    private fun waitForStored(vararg names: String) = compose.waitUntil(10_000) { storedNames() == names.toSet() }
+
+    @Test
+    fun fontSizeGoesInStepsUpToItsLimits() {
+        choose("Larger font")
+        waitForTheme { it.font.labelSp == base.font.labelSp * 1.1f }
+        compose.waitForText("110 %")
+        waitForStored("theme_font_scale")
+
+        choose("Smaller font")
+        waitForTheme { it.font == base.font }
+
+        settings.viewModel.setFontScale(2f)
+        compose.waitForText("200 %")
+        compose.onNodeWithContentDescription("Larger font").assertIsNotEnabled()
+        settings.viewModel.setFontScale(0.5f)
+        compose.waitForText("50 %")
+        compose.onNodeWithContentDescription("Smaller font").assertIsNotEnabled()
+
+        choose("Font size: Theme default")
+        waitForTheme { it.font == base.font }
+        waitForStored()
+    }
+
+    @Test
+    fun textColorComesFromASwatchOrTheField() {
+        choose("Text color: Amber")
+        waitForTheme { it.colors.text == "#FFB300" }
+        compose.onNodeWithContentDescription("Text color: Amber").assertIsSelected()
+        waitForStored("theme_text_color")
+
+        choose("Text color: Other")
+        compose.saveName("#12ab34")
+        waitForTheme { it.colors.text == "#12ab34" }
+        compose.onNodeWithContentDescription("Text color: Other").assertIsSelected()
+
+        choose("Text color: Theme default")
+        waitForTheme { it == base }
+        waitForStored()
+    }
+
+    @Test
+    fun aTextThatIsNotAColorIsRefused() {
+        for (text in listOf("red", "#12", "#00112233")) {
+            choose("Text color: Other")
+            compose.saveName(text)
+            compose.waitForText("“$text” is not a color like #FF8800")
+            compose.tap("Done")
+        }
+
+        assertEquals(base, settings.registry.active.value)
+        assertEquals(emptySet<String>(), storedNames())
+    }
+
+    @Test
+    fun alignmentReplacesTheThemes() {
+        for ((name, alignment) in listOf(
+            "Center" to ThemeAlignment.CENTER,
+            "End" to ThemeAlignment.END,
+            "Start" to ThemeAlignment.START,
+        )) {
+            choose("Alignment: $name")
+            waitForTheme { it.alignment == alignment }
+            waitForStored("theme_alignment")
+            compose.waitUntil(10_000) {
+                compose.waitForIdle()
+                settings.viewModel.look.value.alignment == alignment
+            }
+            compose.onNodeWithContentDescription("Alignment: $name").assertIsSelected()
+        }
+
+        choose("Alignment: Theme default")
+        waitForStored()
+    }
+
+    @Test
+    fun aHiddenAppCanBeShownAgain() {
+        runBlocking {
+            settings.prefs.setHidden(mail.key, true)
+            settings.prefs.setHidden(notes.key, true)
+        }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            settings.viewModel.hiddenApps.value.size == 2
+        }
+
+        val unhide = hasContentDescription("Unhide Mail")
+        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(unhide)
+        compose.onNodeWithText("Mail").assertExists()
+        compose.onNode(unhide).performClick()
+
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            compose.onAllNodes(unhide).fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals(setOf(notes.key.toString()), runBlocking { settings.prefs.apps.first { it.hidden.size == 1 } }.hidden)
+        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasContentDescription("Unhide Notes"))
+    }
+
+    @Test
+    fun withoutHiddenAppsTheListSaysSo() {
+        compose.onNodeWithTag(SETTINGS_TAG).performScrollToNode(hasText("No hidden apps"))
+    }
+}
