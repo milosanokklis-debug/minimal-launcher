@@ -40,5 +40,15 @@
     <string name="preview_clock" translatable="false">12:34</string>
     <string name="preview_favorite">Favorite</string>
     <string name="preview_dim">Another app</string>
+    <string name="theme_import">Import theme</string>
+    <string name="theme_refused">Theme not imported</string>
+    <string name="theme_replace">Replace theme?</string>
+    <string name="theme_replace_text">There is already a theme with the id of “%s”. The imported file takes its place.</string>
+    <string name="theme_replace_confirm">Replace</string>
+    <string name="theme_delete_button">Delete</string>
+    <string name="theme_delete_named">Delete %s</string>
+    <string name="theme_delete">Delete theme?</string>
+    <string name="theme_delete_text">“%s” is removed from this phone.</string>
+    <string name="theme_delete_confirm">Delete it</string>
     <string name="done">Done</string>
 </resources>

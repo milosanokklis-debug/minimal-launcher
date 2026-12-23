@@ -2,6 +2,8 @@ package dev.milo.minimal.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
+import dev.milo.minimal.theme.ThemeImport
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
@@ -40,11 +42,35 @@ class SettingsViewModel(
     }
 
     /** Imports the picked file that [open] reads. */
-    fun importTheme(open: () -> InputStream?): Unit = TODO()
+    fun importTheme(open: () -> InputStream?) {
+        viewModelScope.launch {
+            try {
+                import(readPickedFile(MAX_THEME_KILOBYTES, open), replace = false)
+            } catch (error: PickedFileException) {
+                _dialog.value = SettingsDialog.ThemeRefused(error.message)
+            }
+        }
+    }
 
-    fun confirm(question: SettingsDialog.ReplaceTheme): Unit = TODO()
+    fun confirm(question: SettingsDialog.ReplaceTheme) {
+        closeDialog()
+        viewModelScope.launch { import(question.text, replace = true) }
+    }
 
-    fun askToDelete(theme: ThemeInfo): Unit = TODO()
+    fun askToDelete(theme: ThemeInfo) {
+        _dialog.value = SettingsDialog.DeleteTheme(theme.id, theme.name)
+    }
 
-    fun confirm(question: SettingsDialog.DeleteTheme): Unit = TODO()
+    fun confirm(question: SettingsDialog.DeleteTheme) {
+        closeDialog()
+        viewModelScope.launch { library.delete(question.id) }
+    }
+
+    private suspend fun import(text: String, replace: Boolean) {
+        when (val result = library.import(text, replace)) {
+            is ThemeImport.Added -> {}
+            is ThemeImport.NeedsConfirm -> _dialog.value = SettingsDialog.ReplaceTheme(result.theme.name, text)
+            is ThemeImport.Refused -> _dialog.value = SettingsDialog.ThemeRefused(result.reason)
+        }
+    }
 }

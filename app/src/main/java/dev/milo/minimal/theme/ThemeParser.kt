@@ -34,7 +34,7 @@ object ThemeParser {
 
 private class Refusal(val reason: String) : Exception(reason)
 
-private const val MAX_KILOBYTES = 64
+internal const val MAX_THEME_KILOBYTES = 64
 private const val MAX_SHOWN = 40
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -84,7 +84,7 @@ private val rules = mapOf(
 )
 
 private fun read(text: String): MinimalTheme {
-    if (text.encodeToByteArray().size > MAX_KILOBYTES * 1024) refuse("larger than $MAX_KILOBYTES KB")
+    if (text.encodeToByteArray().size > MAX_THEME_KILOBYTES * 1024) refuse("larger than $MAX_THEME_KILOBYTES KB")
     val file = parseJson(text) as? JsonObject ?: refuse("not a JSON object")
     checkSchemaVersion(file.given("schemaVersion"))
     val id = (file.given("id") ?: refuse("id is missing")).checked("id", idRule).content

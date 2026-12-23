@@ -1,8 +1,12 @@
 package dev.milo.minimal.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.OnNewIntentProvider
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.OnNewIntent
+import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.homeBackgroundOf
@@ -45,8 +50,13 @@ fun SettingsScreen(
     val theme = LocalMinimalTheme.current
     val themes by viewModel.themes.collectAsState()
 
-    BackHandler(onBack = onClose)
-    OnNewIntent(newIntents, onClose)
+    val close = {
+        viewModel.closeDialog()
+        onClose()
+    }
+
+    BackHandler(onBack = close)
+    OnNewIntent(newIntents, close)
     LazyColumn(
         Modifier
             .fillMaxSize()
@@ -56,17 +66,32 @@ fun SettingsScreen(
             .testTag(SETTINGS_TAG),
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
-        item { Heading(R.string.home_settings) }
-        item { Heading(R.string.home_themes) }
+        item { Section(R.string.home_settings) }
+        item { Section(R.string.home_themes) { ImportThemeButton(viewModel) } }
         items(themes) { info ->
-            ThemeRow(info, isActive = info.id == theme.id, onPick = { viewModel.pickTheme(info.id) })
+            ThemeRow(
+                info,
+                isActive = info.id == theme.id,
+                onPick = { viewModel.pickTheme(info.id) },
+                onDelete = { viewModel.askToDelete(info) },
+            )
         }
     }
+    SettingsDialogs(viewModel)
 }
 
 @Composable
-private fun Heading(text: Int) = Line(
-    stringResource(text),
-    MaterialTheme.colorScheme.onSurfaceVariant,
-    Modifier.padding(top = LocalMinimalTheme.current.spacing.rowDp.dp).semantics { heading() },
-)
+private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit = {}) {
+    val theme = LocalMinimalTheme.current
+    Column(
+        Modifier.fillMaxWidth().padding(top = theme.spacing.rowDp.dp),
+        horizontalAlignment = rowAlignment(theme),
+    ) {
+        Line(
+            stringResource(title),
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            Modifier.semantics { heading() },
+        )
+        content()
+    }
+}
