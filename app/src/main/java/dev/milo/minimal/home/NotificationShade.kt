@@ -16,8 +16,8 @@ fun interface NotificationShade {
 class SystemNotificationShade(private val context: Context) : NotificationShade {
     override fun open() {
         try {
-            val statusBar = checkNotNull(context.getSystemService(Context.STATUS_BAR_SERVICE)) { "no status bar service" }
-            statusBar.javaClass.getMethod("expandNotificationsPanel").invoke(statusBar)
+            val manager = Class.forName("android.app.StatusBarManager")
+            manager.getMethod("expandNotificationsPanel").invoke(context.getSystemService(manager))
         } catch (error: Exception) {
             Log.w("NotificationShade", "cannot open the notification shade", error)
         }
