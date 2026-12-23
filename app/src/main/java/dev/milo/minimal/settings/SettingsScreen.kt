@@ -55,6 +55,7 @@ fun SettingsScreen(
     val theme = LocalMinimalTheme.current
     val themes by viewModel.themes.collectAsState()
     val hiddenApps by viewModel.hiddenApps.collectAsState()
+    val pickers = rememberFilePickers(viewModel)
     val close = {
         viewModel.closeDialog()
         onClose()
@@ -72,7 +73,7 @@ fun SettingsScreen(
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
         item { Section(R.string.home_settings) { LookOptions(viewModel) } }
-        item { Section(R.string.home_themes) { ImportThemeButton(viewModel) } }
+        item { Section(R.string.home_themes) { ActionButton(R.string.theme_import, pickers.importTheme) } }
         items(themes) { info ->
             ThemeRow(
                 info,
@@ -89,7 +90,12 @@ fun SettingsScreen(
             }
         }
         items(hiddenApps) { HiddenAppRow(it.displayName, onUnhide = { viewModel.unhide(it.key) }) }
-        item { Section(R.string.backup) { BackupButtons(viewModel) } }
+        item {
+            Section(R.string.backup) {
+                ActionButton(R.string.backup_export, pickers.exportBackup)
+                ActionButton(R.string.backup_restore, pickers.restoreBackup)
+            }
+        }
     }
     SettingsDialogs(viewModel)
 }
@@ -109,6 +115,10 @@ private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -
         content()
     }
 }
+
+@Composable
+private fun ActionButton(@StringRes name: Int, onClick: () -> Unit) =
+    TextButton(onClick) { Text(stringResource(name)) }
 
 @Composable
 private fun HiddenAppRow(name: String, onUnhide: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {

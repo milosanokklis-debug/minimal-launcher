@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A file that is not read or written; [message] says why and can be shown to the user. */
-class RefusedFileException(override val message: String, cause: Throwable? = null) : IOException(message, cause)
+class RefusedFileException(override val message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** The text of the picked file that [open] reads; no more than [maxKilobytes] and one byte are read of it. */
 internal suspend fun readPickedFile(maxKilobytes: Int, open: () -> InputStream?): String = withContext(Dispatchers.IO) {
@@ -23,15 +23,13 @@ internal suspend fun writePickedFile(text: String, open: () -> OutputStream?) = 
 }
 
 /** Runs [action] on the opened stream; whatever a file app does wrong is refused as [failure]. */
-private fun <S : Closeable, T> (() -> S?).use(failure: String, action: (S) -> T): T = try {
-    (this() ?: throw RefusedFileException(failure)).use(action)
-} catch (error: RefusedFileException) {
-    throw error
+private fun <S : Closeable, T : Any> (() -> S?).use(failure: String, action: (S) -> T): T = try {
+    this()?.use(action)
 } catch (error: IOException) {
     throw RefusedFileException("$failure: ${error.message}", error)
 } catch (error: RuntimeException) {
     throw RefusedFileException("$failure: ${error.message}", error)
-}
+} ?: throw RefusedFileException(failure)
 
 private fun InputStream.readAtMost(count: Int): ByteArray {
     val bytes = ByteArray(count)

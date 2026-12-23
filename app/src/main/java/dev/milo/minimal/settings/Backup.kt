@@ -1,5 +1,6 @@
 package dev.milo.minimal.settings
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -68,10 +69,7 @@ class Backup(
         val layout = parseLayout(document["homeLayout"])
         val themes = parseThemes(document["themes"])
 
-        val restored = HomeLayout(
-            layout.items.filter { it !is WidgetItem || widgets.provider(it.id)?.toString() == it.provider }
-                .map { if (it is WidgetItem) it.withHeight(it.heightDp) else it },
-        )
+        val restored = widgets.keepHeld(layout)
         library.putAll(themes) {
             var replaced = HomeLayout()
             store.edit { prefs ->
@@ -82,13 +80,32 @@ class Backup(
                 }
                 if (state == StoredLayout.State.NEWER) refuse(NEWER_HOME)
             }
-            (replaced.widgetIds() - restored.widgetIds()).forEach(widgets::delete)
+            (replaced.widgetIds() - restored.widgetIds()).forEach(widgets::free)
         }
         layout.items.size - restored.items.size
     }
 }
 
 private fun HomeLayout.widgetIds() = items.filterIsInstance<WidgetItem>().map { it.id }.toSet()
+
+/** [layout] without the widgets that this host does not hold. */
+private fun WidgetHost.keepHeld(layout: HomeLayout): HomeLayout = try {
+    HomeLayout(
+        layout.items.filter { it !is WidgetItem || provider(it.id)?.toString() == it.provider }
+            .map { if (it is WidgetItem) it.withHeight(it.heightDp) else it },
+    )
+} catch (error: RuntimeException) {
+    throw RefusedFileException("cannot look up the widgets: ${error.message}", error)
+}
+
+/** Deletes the widget [id]; the setup is already restored, so a failure is only logged. */
+private fun WidgetHost.free(id: Int) {
+    try {
+        delete(id)
+    } catch (error: RuntimeException) {
+        Log.w("Backup", "cannot free widget $id", error)
+    }
+}
 
 private fun parseDocument(text: String): JsonObject {
     val json = try {
@@ -143,8 +160,6 @@ private fun refuse(reason: String): Nothing = throw RefusedFileException(reason)
 private suspend fun <T> refusing(failure: String, action: suspend () -> T): T = withContext(Dispatchers.IO) {
     try {
         action()
-    } catch (refusal: RefusedFileException) {
-        throw refusal
     } catch (error: IOException) {
         throw RefusedFileException("$failure: ${error.message}", error)
     }
