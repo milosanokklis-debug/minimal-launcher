@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.home.AppItem
 import dev.milo.minimal.home.HomeItem
+import dev.milo.minimal.home.HomeLayout
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.home.WidgetItem
 import kotlinx.coroutines.CoroutineScope
@@ -165,6 +166,16 @@ class WidgetControllerTest {
 
         assertEquals(emptyList<HomeItem>(), items())
         assertEquals(listOf(1), host.deleted)
+    }
+
+    @Test
+    fun aWidgetReplacesAnItemRestoredFromAnotherPhoneWithItsId() = widgetTest {
+        home.edit { HomeLayout(listOf(WidgetItem(1, "old", 200), AppItem(mail))) }
+
+        controller().pick(clock)
+
+        assertEquals(listOf(AppItem(mail), WidgetItem(1, clock.toString(), 100)), items())
+        assertEquals(setOf(1), host.live)
     }
 
     @Test
