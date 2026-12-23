@@ -8,11 +8,13 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.AppSource
 import dev.milo.minimal.apps.FakeSource
+import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeFile
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import dev.milo.minimal.theme.ThemeSource
+import dev.milo.minimal.widgets.FakeWidgetHost
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +35,13 @@ class SettingsFixture(folder: TemporaryFolder, vararg bundled: String, source: A
         prefs,
         scope,
     )
-    val viewModel by lazy { SettingsViewModel(AppRepository(source, prefs, scope, { Locale.US }), registry, ThemeLibrary(themesFolder, registry)) }
+    val widgets = FakeWidgetHost()
+    val home = HomeStore(data)
+    val viewModel by lazy {
+        val library = ThemeLibrary(themesFolder, registry)
+        val apps = AppRepository(source, prefs, scope, { Locale.US })
+        SettingsViewModel(apps, registry, library, Backup(data, library, widgets))
+    }
 
     init {
         runBlocking { registry.reload() }

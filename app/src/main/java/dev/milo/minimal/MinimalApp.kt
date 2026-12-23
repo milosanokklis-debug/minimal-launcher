@@ -4,6 +4,7 @@ import android.app.Application
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.LauncherAppSource
 import dev.milo.minimal.home.HomeStore
+import dev.milo.minimal.settings.Backup
 import dev.milo.minimal.settings.UserPrefs
 import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
@@ -29,6 +30,7 @@ class MinimalApp : Application() {
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
     val home by lazy { HomeStore(settingsStore) }
     val widgets by lazy { AndroidWidgetHost(this) }
+    val backup by lazy { Backup(settingsStore, themeLibrary, widgets) }
 
     override fun onCreate() {
         super.onCreate()

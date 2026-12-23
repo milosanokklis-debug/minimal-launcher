@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val settings: SettingsViewModel by viewModels {
-        viewModelFactory { initializer { SettingsViewModel(app.apps, app.themes, app.themeLibrary) } }
+        viewModelFactory { initializer { SettingsViewModel(app.apps, app.themes, app.themeLibrary, app.backup) } }
     }
 
     private val bindWidget = registerForActivityResult(StartActivityForResult()) {

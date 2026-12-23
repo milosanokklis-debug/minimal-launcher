@@ -12,6 +12,7 @@ import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,7 @@ class SettingsViewModel(
     private val apps: AppRepository,
     registry: ThemeRegistry,
     private val library: ThemeLibrary,
+    private val backup: Backup,
 ) : ViewModel() {
     private val prefs = apps.prefs
     private val _dialog = MutableStateFlow<SettingsDialog?>(null)
@@ -105,6 +107,12 @@ class SettingsViewModel(
         closeDialog()
         viewModelScope.launch { library.delete(question.id) }
     }
+
+    /** Writes the whole setup to the picked file that [open] opens. */
+    fun exportBackup(open: () -> OutputStream?): Unit = TODO()
+
+    /** Reads the picked backup that [open] reads, and asks before it replaces anything. */
+    fun restoreBackup(open: () -> InputStream?): Unit = TODO()
 
     private suspend fun import(text: String, replace: Boolean) {
         when (val result = library.import(text, replace)) {
