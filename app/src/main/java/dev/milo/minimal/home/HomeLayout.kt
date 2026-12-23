@@ -44,7 +44,10 @@ data class FolderItem(
 
 @Serializable
 @SerialName("widget")
-data class WidgetItem(val id: Int, val provider: String, val heightDp: Int) : KnownItem
+data class WidgetItem(val id: Int, val provider: String, val heightDp: Int) : KnownItem {
+    /** This widget at [heightDp], or the nearest height that is allowed. */
+    fun withHeight(heightDp: Int) = copy(heightDp = heightDp.coerceIn(WIDGET_HEIGHTS_DP))
+}
 
 /** An item of a later version, or one with bad fields: never shown, written back as it was read. */
 data class UnknownItem(val json: JsonElement) : HomeItem
@@ -82,14 +85,14 @@ data class HomeLayout(val items: List<HomeItem> = emptyList()) {
     /** Puts a widget at the end. It replaces one with its [id], which a backup of another phone can have left. */
     fun addWidget(id: Int, provider: String, heightDp: Int) = HomeLayout(
         items.filterNot { it is WidgetItem && it.id == id } +
-            WidgetItem(id, provider, heightDp.coerceIn(WIDGET_HEIGHTS_DP)),
+            WidgetItem(id, provider, heightDp).withHeight(heightDp),
     )
 
     /** Makes the widget [steps] steps taller, or shorter when negative. */
     fun resizeWidget(id: Int, steps: Int) = HomeLayout(
         items.map {
             if (it is WidgetItem && it.id == id) {
-                it.copy(heightDp = (it.heightDp + steps * WIDGET_STEP_DP).coerceIn(WIDGET_HEIGHTS_DP))
+                it.withHeight(it.heightDp + steps * WIDGET_STEP_DP)
             } else {
                 it
             }

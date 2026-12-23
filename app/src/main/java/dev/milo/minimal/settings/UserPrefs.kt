@@ -4,10 +4,12 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +19,11 @@ import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 private val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
 private const val RENAME_PREFIX = "rename:"
@@ -94,3 +101,61 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { if (alignment == null) it.remove(THEME_ALIGNMENT) else it[THEME_ALIGNMENT] = alignment.stored }
     }
 }
+
+private val SETTING_NAMES = setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT).map { it.name }
+
+private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
+
+/** What [UserPrefs] stored, by the stored names. */
+internal fun Preferences.userSettings() = JsonObject(
+    asMap().filterKeys { isUserSetting(it.name) }.entries.associate { (key, value) ->
+        key.name to when (value) {
+            is Set<*> -> JsonArray(value.map { JsonPrimitive(it as String) })
+            is Float -> JsonPrimitive(value)
+            else -> JsonPrimitive(value as String)
+        }
+    },
+)
+
+/** The settings that [json] has as [userSettings] wrote them. Other names are ignored, a bad value is refused. */
+internal fun parseUserSettings(json: JsonObject): Preferences {
+    val settings = mutablePreferencesOf()
+    for ((name, value) in json) {
+        if (isUserSetting(name) && !settings.put(name, value)) throw RefusedFileException("prefs: $name has a bad value")
+    }
+    return settings
+}
+
+internal fun MutablePreferences.replaceUserSettings(settings: Preferences) {
+    asMap().keys.filter { isUserSetting(it.name) }.forEach { remove(it) }
+    this += settings
+}
+
+/** False when the setting [name] cannot have the [value]. */
+private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
+    val text = value.textOrNull()
+    when (name) {
+        HIDDEN_APPS.name -> {
+            val keys = (value as? JsonArray)?.map { it.textOrNull() ?: return false } ?: return false
+            if (keys.any { AppKey.parse(it) == null }) return false
+            this[HIDDEN_APPS] = keys.toSet()
+        }
+        THEME_ID.name -> this[THEME_ID] = text ?: return false
+        THEME_FONT_SCALE.name -> {
+            val scale = (value as? JsonPrimitive)?.takeUnless { it.isString }?.floatOrNull
+            this[THEME_FONT_SCALE] = scale?.takeIf { it in FONT_SCALES } ?: return false
+        }
+        THEME_TEXT_COLOR.name -> this[THEME_TEXT_COLOR] = text?.takeIf(::isThemeColor) ?: return false
+        THEME_ALIGNMENT.name -> {
+            val alignment = ThemeAlignment.entries.find { it.stored == text } ?: return false
+            this[THEME_ALIGNMENT] = alignment.stored
+        }
+        else -> {
+            if (text.isNullOrBlank() || AppKey.parse(name.removePrefix(RENAME_PREFIX)) == null) return false
+            this[stringPreferencesKey(name)] = text
+        }
+    }
+    return true
+}
+
+internal fun JsonElement.textOrNull() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content

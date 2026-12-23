@@ -36,39 +36,48 @@ class ThemeLibrary(
         registry.reload()
         if (!replace && registry.themes.value.any { it.id == theme.id }) return@change ThemeImport.NeedsConfirm(theme)
         try {
-            store(theme.id, text)
+            store(mapOf(theme.id to text))
         } catch (error: IOException) {
             return@change ThemeImport.Refused("cannot be saved: ${error.message}")
         }
-        registry.reload()
         ThemeImport.Added(theme)
     }
 
     /** Removes the imported theme [id]; a bundled one it hid shows again. */
     suspend fun delete(id: String) = change {
-        filesOf(id).forEach(File::delete)
+        imported().filter { it.first == id }.forEach { (_, file) -> folder.resolve(file.name).delete() }
         registry.reload()
     }
+
+    /** The files of the imported themes, one per id. */
+    suspend fun texts(): List<String> = change { imported().distinctBy { it.first }.map { (_, file) -> file.read() } }
+
+    /** Adds or replaces the themes [texts] by id, once [first] is done. When either throws, no theme has changed. */
+    suspend fun putAll(texts: Map<String, String>, first: suspend () -> Unit) = change { store(texts, first) }
 
     /** One change at a time, and never half of one. */
     private suspend fun <T> change(action: suspend () -> T): T =
         withContext(ioDispatcher + NonCancellable) { changing.withLock { action() } }
 
-    private fun store(id: String, text: String) {
-        val target = folder.resolve("$id.json")
-        val temporary = folder.resolve("$id.tmp")
-        val replaced = filesOf(id) - target
+    private suspend fun store(texts: Map<String, String>, first: suspend () -> Unit = {}) {
+        val temporary = texts.mapValues { (id, _) -> folder.resolve("$id.tmp") }
         try {
             folder.mkdirs()
-            temporary.writeText(text)
-            if (!temporary.renameTo(target)) throw IOException("cannot rename ${temporary.name}")
+            temporary.forEach { (id, file) -> file.writeText(texts.getValue(id)) }
+            first()
+            val replaced = imported().filter { (id, file) -> id in texts && file.name != "$id.json" }
+            temporary.forEach { (id, file) ->
+                if (!file.renameTo(folder.resolve("$id.json"))) throw IOException("cannot rename ${file.name}")
+            }
+            replaced.forEach { (_, file) -> folder.resolve(file.name).delete() }
         } finally {
-            temporary.delete()
+            temporary.values.forEach(File::delete)
         }
-        replaced.forEach(File::delete)
+        registry.reload()
     }
 
-    private fun filesOf(id: String) = FolderThemeSource(folder).files()
-        .filter { (it.parse() as? ParsedTheme.Valid)?.theme?.id == id }
-        .map { folder.resolve(it.name) }
+    /** Every usable file with its theme's id, in the order in which [ThemeRegistry] picks them. */
+    private fun imported(): List<Pair<String, ThemeFile>> = FolderThemeSource(folder).files()
+        .sortedBy { it.name }
+        .mapNotNull { file -> (file.parse() as? ParsedTheme.Valid)?.let { it.theme.id to file } }
 }
