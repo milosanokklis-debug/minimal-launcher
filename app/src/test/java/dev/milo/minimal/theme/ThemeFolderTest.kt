@@ -2,6 +2,7 @@ package dev.milo.minimal.theme
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +21,35 @@ class ThemeFolderTest {
         val problems = themeFolderProblems(themes)
 
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun paperIsBlackSerifOnOffWhite() {
+        val paper = theme("paper")
+
+        assertEquals("Paper", paper.name)
+        assertEquals(BackgroundMode.SOLID, paper.backgroundMode)
+        assertEquals("#FAF7F0", paper.colors.background)
+        assertEquals("#000000", paper.colors.text)
+        assertEquals("serif", paper.font.family)
+    }
+
+    @Test
+    fun inkIsDarkMonoWithGrayAccents() {
+        val ink = theme("ink")
+
+        assertEquals("Ink", ink.name)
+        assertEquals(BackgroundMode.SOLID, ink.backgroundMode)
+        assertEquals("#0E0E10", ink.colors.background)
+        assertEquals("mono", ink.font.family)
+        assertEquals("#808080", ink.colors.accent)
+        assertEquals("#6E6E6E", ink.colors.dimText)
+    }
+
+    private fun theme(id: String): MinimalTheme {
+        val file = FolderThemeSource(themes).files().find { it.name == "$id.json" }
+        assertNotNull("$id.json is not in $themes", file)
+        return (file!!.parse() as ParsedTheme.Valid).theme
     }
 
     @Test
