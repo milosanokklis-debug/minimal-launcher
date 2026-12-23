@@ -1,5 +1,6 @@
 package dev.milo.minimal.apps
 
+import android.graphics.drawable.Drawable
 import kotlinx.coroutines.flow.Flow
 
 /** An installed launchable activity, before the user's settings are applied. */
@@ -18,4 +19,7 @@ interface AppSource {
     fun appInfo(key: AppKey): Boolean
 
     fun uninstall(key: AppKey): Boolean
+
+    /** The app's icon with its profile's badge, or null when there is none. */
+    fun icon(key: AppKey): Drawable? = null
 }

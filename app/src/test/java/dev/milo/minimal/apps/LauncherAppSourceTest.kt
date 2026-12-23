@@ -60,6 +60,7 @@ class LauncherAppSourceTest {
             assertFalse(source.launch(it))
             assertFalse(source.appInfo(it))
             assertFalse(source.uninstall(it))
+            assertNull(source.icon(it))
         }
         assertNull(shadowOf(context).nextStartedActivity)
     }

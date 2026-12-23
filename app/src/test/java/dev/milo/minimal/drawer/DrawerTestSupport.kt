@@ -1,0 +1,39 @@
+package dev.milo.minimal.drawer
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import dev.milo.minimal.apps.AppRepository
+import dev.milo.minimal.apps.AppSource
+import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.MinimalTheme
+import dev.milo.minimal.theme.colorSchemeOf
+import dev.milo.minimal.theme.typographyOf
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.rules.TemporaryFolder
+
+/** The real view model and settings over [source]; the settings live in [folder]. */
+fun drawerViewModel(source: AppSource, folder: TemporaryFolder, home: HomeActions = NoHomeActions): DrawerViewModel {
+    val scope = CoroutineScope(Dispatchers.Default)
+    val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+    return DrawerViewModel(AppRepository(source, UserPrefs(store), scope, { Locale.US }), home, { Locale.US })
+}
+
+@Composable
+fun TestTheme(theme: MinimalTheme = MinimalTheme.BuiltIn, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMinimalTheme provides theme) {
+        MaterialTheme(colorSchemeOf(theme), typography = typographyOf(theme), content = content)
+    }
+}
+
+fun ComposeTestRule.waitForText(text: String) =
+    waitUntil(10_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+fun ComposeTestRule.waitForNoText(text: String) =
+    waitUntil(10_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
