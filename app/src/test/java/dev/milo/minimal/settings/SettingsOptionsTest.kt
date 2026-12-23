@@ -66,12 +66,16 @@ class SettingsOptionsTest {
     }
 
     private fun waitForSelected(description: String) = compose.waitUntil(10_000) {
+        compose.waitForIdle()
         compose.onAllNodes(hasContentDescription(description) and isSelected()).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun storedNames() = runBlocking { settings.data.data.first() }.asMap().keys.map { it.name }.toSet()
 
-    private fun waitForStored(vararg names: String) = compose.waitUntil(10_000) { storedNames() == names.toSet() }
+    private fun waitForStored(vararg names: String) = compose.waitUntil(10_000) {
+        compose.waitForIdle()
+        storedNames() == names.toSet()
+    }
 
     @Test
     fun fontSizeGoesInStepsUpToItsLimits() {
