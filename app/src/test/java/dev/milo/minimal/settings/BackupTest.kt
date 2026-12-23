@@ -353,6 +353,27 @@ class BackupTest {
     }
 
     @Test
+    fun aThemeFileThatCannotBeReplacedChangesNothing() = backupTest {
+        val phone = Phone(this, "phone").apply { fill() }
+        val blocked = phone.themes.resolve("new.json/inside").apply { mkdirs() }
+        val before = phone.stored()
+        val newPaper = """{"id": "paper", "name": "New paper"}"""
+        val first = """{"id": "first", "name": "First"}"""
+        val new = """{"id": "new", "name": "New"}"""
+
+        val refusal = runCatching {
+            phone.backup.restore(document(themes = Json.encodeToString(listOf(newPaper, first, new))))
+        }.exceptionOrNull()
+
+        assertTrue("$refusal", refusal is RefusedFileException)
+        assertEquals(before, phone.stored())
+        assertEquals(emptyList<Int>(), phone.host.deleted)
+        assertTrue(blocked.isDirectory)
+        assertEquals(setOf("ink.json", "paper.json", "new.json"), phone.themes.list().orEmpty().toSet())
+        assertEquals(paper, phone.themes.resolve("paper.json").readText())
+    }
+
+    @Test
     fun aSetupTooLargeToRestoreIsNotExported() = backupTest {
         val phone = Phone(this, "phone")
         val long = "x".repeat(60_000)
