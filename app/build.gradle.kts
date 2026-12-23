@@ -1,4 +1,5 @@
 import javax.inject.Inject
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     alias(libs.plugins.android.application)
@@ -43,6 +44,7 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
         events("passed", "failed")
+        exceptionFormat = TestExceptionFormat.FULL
     }
 }
 
