@@ -70,7 +70,7 @@ format. Themes imported on the phone (`files/themes/`) win over those in the APK
 `themes/` here), which win over the built-in `minimal`. Fields a file leaves out come from `minimal`; a file with a
 mistake is skipped.
 
-To use a theme's look in Victoria Launcher, **Make Victoria file** in the same list: [how to](docs/victoria.md).
+To use a theme's look in Victoria Launcher, tap **Make Victoria file** in the same list: [how to](docs/victoria.md).
 
 ## Build
 

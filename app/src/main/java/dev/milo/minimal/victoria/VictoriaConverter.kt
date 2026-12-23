@@ -1,10 +1,13 @@
 package dev.milo.minimal.victoria
 
 import dev.milo.minimal.theme.MinimalTheme
+import dev.milo.minimal.theme.NUMBER
 import dev.milo.minimal.theme.ThemeIcons
 import kotlin.math.roundToInt
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -33,14 +36,23 @@ private val FONTS = mapOf("sans" to "SANS_SERIF", "serif" to "SERIF", "mono" to 
  * [export], a Victoria settings export, with its look keys set from [theme]; everything else stays as it was. The
  * mapping is the one of `docs/victoria.md`. Never throws.
  */
-fun convertVictoriaExport(export: String, theme: MinimalTheme): VictoriaResult {
-    val file = try {
-        Json.parseToJsonElement(export.removePrefix("\uFEFF"))
-    } catch (e: SerializationException) {
-        return VictoriaResult.Refused("not JSON: ${e.message.orEmpty().lineSequence().first()}")
-    } catch (_: StackOverflowError) {
-        return VictoriaResult.Refused("not JSON: nested too deeply")
-    }
+fun convertVictoriaExport(export: String, theme: MinimalTheme): VictoriaResult = try {
+    convert(Json.parseToJsonElement(export.removePrefix("\uFEFF")), theme)
+} catch (e: SerializationException) {
+    VictoriaResult.Refused("not JSON: ${e.message.orEmpty().lineSequence().first()}")
+} catch (_: StackOverflowError) {
+    VictoriaResult.Refused("not JSON: nested too deeply")
+}
+
+/** The parser lets a bare word through, which would be written back as it is. */
+private fun JsonElement.isJson(): Boolean = when (this) {
+    is JsonObject -> values.all { it.isJson() }
+    is JsonArray -> all { it.isJson() }
+    is JsonPrimitive -> isString || content in setOf("true", "false", "null") || NUMBER.matches(content)
+}
+
+private fun convert(file: JsonElement, theme: MinimalTheme): VictoriaResult {
+    if (!file.isJson()) return VictoriaResult.Refused("not JSON: a value is a word without quotes")
     if (file !is JsonObject) return VictoriaResult.Refused("not a JSON object")
     val format = file["format"] as? JsonPrimitive
     if (format == null || format.isString || format.content != "1") {
@@ -81,7 +93,6 @@ fun convertVictoriaExport(export: String, theme: MinimalTheme): VictoriaResult {
 
 private const val OPAQUE = 0xFF shl 24
 
-/** A theme color, `#RRGGBB` or `#AARRGGBB`, as Android's signed color int. */
 private fun argb(color: String): Int {
     val value = color.drop(1).toLong(16).toInt()
     return if (color.length == "#RRGGBB".length) value or OPAQUE else value

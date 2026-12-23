@@ -67,7 +67,6 @@ class SettingsViewModel(
     val themes = registry.themes
     val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
 
-    /** The Victoria file that waits for the user to pick where it goes. */
     private var victoriaFile: SettingsDialog.SaveVictoria? = null
 
     /** The chosen theme and overrides. */
@@ -165,7 +164,8 @@ class SettingsViewModel(
     /** Writes the confirmed Victoria file to the picked file that [open] opens. */
     fun saveVictoriaFile(open: () -> OutputStream?) {
         launchFor(R.string.victoria_not_saved) {
-            // Gone when Android ended the app while the file picker was open.
+            // Null when Android ended the app while the file picker was open:
+            // https://developer.android.com/guide/components/activities/activity-lifecycle
             val file = victoriaFile ?: throw RefusedFileException("make the file again")
             writePickedFile(file.text, open)
             _dialog.value = SettingsDialog.VictoriaSaved(file.notTaken)
