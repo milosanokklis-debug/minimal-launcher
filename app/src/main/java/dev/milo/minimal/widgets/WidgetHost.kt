@@ -19,6 +19,9 @@ interface WidgetHost {
     /** False when the user has to allow it first. */
     fun bindIfAllowed(id: Int, provider: AppKey): Boolean
 
+    /** What [id] shows, or null when this host does not hold it. */
+    fun provider(id: Int): AppKey?
+
     fun needsConfigure(id: Int): Boolean
 
     fun defaultHeightDp(id: Int): Int

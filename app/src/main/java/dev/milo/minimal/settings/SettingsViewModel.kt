@@ -86,7 +86,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 import(readPickedFile(MAX_THEME_KILOBYTES, open), replace = false)
-            } catch (error: PickedFileException) {
+            } catch (error: RefusedFileException) {
                 _dialog.value = SettingsDialog.ThemeRefused(error.message)
             }
         }

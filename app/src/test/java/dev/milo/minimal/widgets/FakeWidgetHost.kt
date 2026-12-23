@@ -12,6 +12,7 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
     var heightDp = 100
     val live = mutableSetOf<Int>()
     val deleted = mutableListOf<Int>()
+    val bound = mutableMapOf<Int, AppKey>()
     val labels = mutableMapOf<Int, String>()
     private var lastId = 0
 
@@ -21,10 +22,16 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
 
     override fun delete(id: Int) {
         live -= id
+        bound -= id
         deleted += id
     }
 
-    override fun bindIfAllowed(id: Int, provider: AppKey) = allowsBind
+    override fun bindIfAllowed(id: Int, provider: AppKey): Boolean {
+        if (allowsBind) bound[id] = provider
+        return allowsBind
+    }
+
+    override fun provider(id: Int) = bound[id]
 
     override fun needsConfigure(id: Int) = hasConfigure
 
