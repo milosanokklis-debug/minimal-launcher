@@ -1,5 +1,12 @@
 package dev.milo.minimal
 
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextClock
+import androidx.core.view.WindowCompat
+import androidx.core.view.children
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,4 +25,19 @@ class MainActivityTest {
 
         assertFalse(activity.isFinishing)
     }
+
+    @Test
+    fun clockAndBarsAreDrawnFromTheTheme() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val root = activity.window.decorView
+
+        val clock = root.descendants().filterIsInstance<TextClock>().single()
+
+        assertEquals(Color.WHITE, clock.currentTextColor)
+        assertEquals(64f * activity.resources.displayMetrics.scaledDensity, clock.textSize)
+        assertFalse(WindowCompat.getInsetsController(activity.window, root).isAppearanceLightStatusBars)
+    }
+
+    private fun View.descendants(): Sequence<View> =
+        sequenceOf(this) + (this as? ViewGroup)?.children.orEmpty().flatMap { it.descendants() }
 }

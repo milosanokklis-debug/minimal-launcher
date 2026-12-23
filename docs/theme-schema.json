@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minimal theme",
+  "description": "A theme file of the Minimal launcher, at most 64 KB. Only id is required: a field that is missing or null takes the value of themes/minimal.json. Unknown fields are ignored.",
+  "type": "object",
+  "required": ["id"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "description": "The version of this format. Missing means 1.",
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 1
+    },
+    "id": {
+      "description": "Identifies the theme. An imported theme replaces a bundled one with the same id.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "name": {
+      "description": "Shown to the user. Missing means the id.",
+      "$ref": "#/$defs/text"
+    },
+    "colors": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "background": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" },
+        "dimText": { "description": "Secondary text, such as the date.", "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" },
+        "divider": { "$ref": "#/$defs/color" }
+      }
+    },
+    "backgroundMode": {
+      "description": "solid paints colors.background, always opaque. wallpaper paints it as a tint over the wallpaper: #AARRGGBB with its own alpha, #RRGGBB at 50%.",
+      "enum": ["solid", "wallpaper", null]
+    },
+    "font": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "family": {
+          "description": "sans, serif, mono or condensed. Any other name renders as sans.",
+          "$ref": "#/$defs/text"
+        },
+        "weight": { "enum": ["thin", "light", "normal", "medium", "bold", null] },
+        "labelSp": { "description": "App names and other text.", "$ref": "#/$defs/sp" },
+        "headerSp": { "description": "Titles.", "$ref": "#/$defs/sp" },
+        "clockSp": { "$ref": "#/$defs/sp" },
+        "dateSp": { "$ref": "#/$defs/sp" }
+      }
+    },
+    "clock": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "style": {
+          "description": "large. Any other name renders as large.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "icons": {
+      "description": "App icons: none, in one color, or as the app ships them.",
+      "enum": ["none", "mono", "original", null]
+    },
+    "alignment": { "enum": ["start", "center", "end", null] },
+    "spacing": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "edgeDp": { "description": "Space to the edges of the screen.", "$ref": "#/$defs/dp" },
+        "rowDp": { "description": "Space between two rows of a list.", "$ref": "#/$defs/dp" }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": ["string", "null"], "pattern": "\\S" },
+    "color": {
+      "description": "#RRGGBB or #AARRGGBB",
+      "type": ["string", "null"],
+      "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+    },
+    "sp": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "dp": { "type": ["number", "null"], "minimum": 0 }
+  }
+}

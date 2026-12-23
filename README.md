@@ -1,6 +1,6 @@
 # Minimal
 
-A minimalist Android launcher (home app). For now the home screen is a clock over your wallpaper.
+A minimalist Android launcher (home app). For now the home screen is a clock.
 It has no internet permission. Android 8.0 (API 26) or newer.
 
 ## Download the APK
@@ -21,6 +21,13 @@ the new APK.
 
 **Settings > Apps > Default apps > Home app**, then pick **Minimal**. To switch back, pick your previous launcher
 on the same screen. Names differ a little between phones.
+
+## Themes
+
+The look comes from JSON theme files. See `docs/theme-schema.json` for the allowed fields and `themes/minimal.json`
+for a complete example. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
+`themes/` here), which win over the built-in `minimal`. Fields a file leaves out come from `minimal`; a file with a
+mistake is skipped.
 
 ## Build
 
