@@ -3,8 +3,7 @@ package dev.milo.minimal
 import android.app.Application
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.LauncherAppSource
-import dev.milo.minimal.drawer.HomeActions
-import dev.milo.minimal.drawer.NoHomeActions
+import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.settings.UserPrefs
 import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
@@ -24,7 +23,7 @@ class MinimalApp : Application() {
     lateinit var themes: ThemeRegistry
         private set
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
-    val homeActions: HomeActions = NoHomeActions
+    val home by lazy { HomeStore(settingsStore) }
 
     override fun onCreate() {
         super.onCreate()

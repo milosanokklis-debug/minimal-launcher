@@ -9,6 +9,7 @@ import android.widget.TextClock
 import androidx.core.view.WindowCompat
 import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
+import dev.milo.minimal.home.CLOCK_TAG
 import dev.milo.minimal.theme.ThemeInfo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -53,7 +54,7 @@ class HomeThemeTest {
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val root = activity.window.decorView
-        val clock = root.descendants().filterIsInstance<TextClock>().single()
+        val clock = root.descendants().filterIsInstance<TextClock>().single { it.tag == CLOCK_TAG }
         val screen = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(screen))
 

@@ -35,6 +35,14 @@ class ManifestTest {
     }
 
     @Test
+    fun canOpenTheAlarmsAndTheNotificationShade() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+
+        assertTrue(Manifest.permission.SET_ALARM in info.requestedPermissions.orEmpty())
+        assertTrue("android.permission.EXPAND_STATUS_BAR" in info.requestedPermissions.orEmpty())
+    }
+
+    @Test
     fun mainActivityIsAHomeScreen() {
         val home = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_HOME)

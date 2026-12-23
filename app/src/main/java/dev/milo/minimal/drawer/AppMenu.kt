@@ -2,6 +2,7 @@ package dev.milo.minimal.drawer
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,7 +31,10 @@ import androidx.compose.ui.unit.Dp
 import dev.milo.minimal.R
 import dev.milo.minimal.apps.AppEntry
 
-/** The open menu of [app], anchored to the layout it is in. [onRename] gets the new name, blank for the app's own. */
+/**
+ * The open menu of [app], anchored to the layout it is in. [onRename] gets the new name, blank for the app's own.
+ * [onRemoveFromFolder] is for an app shown in a folder.
+ */
 @Composable
 fun AppMenu(
     app: AppEntry,
@@ -42,77 +46,112 @@ fun AppMenu(
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
     onDismiss: () -> Unit,
+    onRemoveFromFolder: (() -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf(false) }
     if (renaming) {
-        RenameDialog(app, onRename, onDismiss)
+        NameDialog(R.string.menu_rename, app.displayName, blankAllowed = true, onRename, onDismiss)
         return
     }
-    val colors = MaterialTheme.colorScheme
-
-    @Composable
-    fun Item(@StringRes label: Int, onClick: () -> Unit) = DropdownMenuItem(
-        text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },
-        onClick = onClick,
-    )
 
     fun thenDismiss(action: () -> Unit) = {
         action()
         onDismiss()
     }
 
+    ThemedMenu(onDismiss) {
+        MenuItem(
+            if (isFavorite) R.string.menu_favorite_remove else R.string.menu_favorite_add,
+            thenDismiss(onToggleFavorite),
+        )
+        MenuItem(R.string.menu_folder, thenDismiss(onAddToFolder))
+        onRemoveFromFolder?.let { MenuItem(R.string.menu_folder_remove, thenDismiss(it)) }
+        MenuItem(R.string.menu_rename, { renaming = true })
+        MenuItem(R.string.menu_hide, thenDismiss(onHide))
+        MenuItem(R.string.menu_info, thenDismiss(onAppInfo))
+        MenuItem(R.string.menu_uninstall, thenDismiss(onUninstall))
+    }
+}
+
+/** An open menu in the theme's colors, anchored to the layout it is in. */
+@Composable
+internal fun ThemedMenu(onDismiss: () -> Unit, items: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
     DropdownMenu(
         expanded = true,
         onDismissRequest = onDismiss,
         containerColor = colors.background.copy(alpha = 1f),
         border = BorderStroke(Dp.Hairline, colors.outline),
-    ) {
-        Item(
-            if (isFavorite) R.string.menu_favorite_remove else R.string.menu_favorite_add,
-            thenDismiss(onToggleFavorite),
-        )
-        Item(R.string.menu_folder, thenDismiss(onAddToFolder))
-        Item(R.string.menu_rename) { renaming = true }
-        Item(R.string.menu_hide, thenDismiss(onHide))
-        Item(R.string.menu_info, thenDismiss(onAppInfo))
-        Item(R.string.menu_uninstall, thenDismiss(onUninstall))
-    }
+        content = items,
+    )
 }
 
-/** A blank name brings the app's own label back. */
 @Composable
-private fun RenameDialog(app: AppEntry, onRename: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun MenuItem(@StringRes label: Int, onClick: () -> Unit, enabled: Boolean = true) = DropdownMenuItem(
+    text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },
+    onClick = onClick,
+    enabled = enabled,
+)
+
+/** A dialog in the theme's colors. */
+@Composable
+internal fun ThemedDialog(
+    @StringRes title: Int,
+    onDismiss: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.bodyLarge
-    var name by remember {
-        mutableStateOf(TextFieldValue(app.displayName, TextRange(0, app.displayName.length)))
-    }
-    val focus = remember { FocusRequester() }
-
-    fun save() {
-        onRename(name.text)
-        onDismiss()
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(::save) { Text(stringResource(R.string.rename_save)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.rename_cancel)) } },
-        title = { Text(stringResource(R.string.menu_rename)) },
-        text = {
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            BasicTextField(
-                name,
-                { name = it },
-                Modifier.fillMaxWidth().focusRequester(focus),
-                textStyle = style.copy(color = colors.onBackground),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { save() }),
-                singleLine = true,
-                cursorBrush = SolidColor(colors.primary),
-            )
-        },
+        confirmButton = confirmButton,
+        modifier = modifier,
+        dismissButton = dismissButton,
+        title = { Text(stringResource(title)) },
+        text = content,
         containerColor = colors.background.copy(alpha = 1f),
         titleContentColor = colors.onBackground,
     )
+}
+
+/** Asks for a name, starting from [name]. [onSave] gets it trimmed, and never blank unless [blankAllowed]. */
+@Composable
+internal fun NameDialog(
+    @StringRes title: Int,
+    name: String,
+    blankAllowed: Boolean,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var typed by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    val focus = remember { FocusRequester() }
+    val canSave = blankAllowed || typed.text.isNotBlank()
+
+    fun save() {
+        if (!canSave) return
+        onSave(typed.text.trim())
+        onDismiss()
+    }
+
+    ThemedDialog(
+        title,
+        onDismiss,
+        confirmButton = { TextButton(::save, enabled = canSave) { Text(stringResource(R.string.rename_save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.rename_cancel)) } },
+    ) {
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        BasicTextField(
+            typed,
+            { typed = it },
+            Modifier.fillMaxWidth().focusRequester(focus),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onBackground),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { save() }),
+            singleLine = true,
+            cursorBrush = SolidColor(colors.primary),
+        )
+    }
 }

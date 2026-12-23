@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.TextClock
 import androidx.core.view.WindowCompat
 import androidx.core.view.children
+import dev.milo.minimal.home.CLOCK_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -31,7 +32,7 @@ class MainActivityTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val root = activity.window.decorView
 
-        val clock = root.descendants().filterIsInstance<TextClock>().single()
+        val clock = root.descendants().filterIsInstance<TextClock>().single { it.tag == CLOCK_TAG }
 
         assertEquals(Color.WHITE, clock.currentTextColor)
         assertEquals(64f * activity.resources.displayMetrics.scaledDensity, clock.textSize)

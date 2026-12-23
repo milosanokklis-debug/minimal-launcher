@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.BiasAlignment
@@ -50,11 +51,7 @@ fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home
     val scope = rememberCoroutineScope()
     val state = remember { DrawerState(scope) }
     var width by remember { mutableIntStateOf(0) }
-    DisposableEffect(newIntents) {
-        val close = Consumer<Intent> { state.close() }
-        newIntents.addOnNewIntentListener(close)
-        onDispose { newIntents.removeOnNewIntentListener(close) }
-    }
+    OnNewIntent(newIntents) { state.close() }
     Box(Modifier.fillMaxSize().onSizeChanged { width = it.width }) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = state.homeOffset(size.width) }) { home() }
         EdgeStrip(state, DrawerSide.LEFT, width, Modifier.align(AbsoluteAlignment.CenterLeft))
@@ -71,6 +68,17 @@ fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home
                 }
             }
         }
+    }
+}
+
+/** Calls [action] on each new intent, as the Home button sends. */
+@Composable
+internal fun OnNewIntent(newIntents: OnNewIntentProvider, action: () -> Unit) {
+    val currentAction by rememberUpdatedState(action)
+    DisposableEffect(newIntents) {
+        val listener = Consumer<Intent> { currentAction() }
+        newIntents.addOnNewIntentListener(listener)
+        onDispose { newIntents.removeOnNewIntentListener(listener) }
     }
 }
 
