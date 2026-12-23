@@ -50,7 +50,7 @@ class HomeStore(private val store: DataStore<Preferences>) : HomeActions {
             val changed = change(stored.layout)
             when {
                 changed == stored.layout -> return@edit
-                stored.state == StoredLayout.State.NEWER -> {
+                stored.state == StoredLayout.State.NEWER && text == null -> {
                     Log.w("HomeStore", "the home layout is from a newer version of the app, not changing it")
                     return@edit
                 }

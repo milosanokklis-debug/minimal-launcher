@@ -31,7 +31,6 @@ internal class ShadeSwipe(private val distance: Float, private val open: () -> U
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
-        if (consumed.y != 0f) isSpent = true
         pulled += available.y
         if (!isSpent && pulled >= distance) {
             isSpent = true

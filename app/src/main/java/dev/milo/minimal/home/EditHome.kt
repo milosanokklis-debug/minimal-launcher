@@ -229,7 +229,7 @@ internal fun dropIndex(from: Int, offset: Float, heights: List<Int>): Int {
     val step = if (offset > 0) 1 else -1
     var to = from
     var rest = abs(offset)
-    while (to + step in heights.indices && rest > heights[to + step] / 2f) {
+    while (to + step in heights.indices && rest > heights[to + step] / 1f) {
         to += step
         rest -= heights[to]
     }

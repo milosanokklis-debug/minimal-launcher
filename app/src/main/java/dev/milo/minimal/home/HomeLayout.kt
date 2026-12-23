@@ -90,7 +90,7 @@ data class HomeLayout(val items: List<HomeItem> = emptyList()) {
     /** Drops apps whose package is gone from a profile that [installed] has other apps of. */
     fun prune(installed: List<AppEntry>): HomeLayout {
         val packages = installed.groupBy({ it.key.userSerial }, { it.key.packageName }).mapValues { it.value.toSet() }
-        fun isGone(key: AppKey) = packages[key.userSerial]?.let { key.packageName !in it } ?: false
+        fun isGone(key: AppKey) = packages[key.userSerial]?.let { key.packageName !in it } ?: true
         return HomeLayout(
             items.filterNot { it is AppItem && isGone(it.app) }
                 .map { if (it is FolderItem) it.copy(apps = it.apps.filterNot(::isGone)) else it },

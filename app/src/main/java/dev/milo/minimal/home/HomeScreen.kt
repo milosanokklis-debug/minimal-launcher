@@ -105,7 +105,6 @@ fun HomeScreen(
 
     OnNewIntent(newIntents) {
         homePresses++
-        viewModel.clearFolderPick()
     }
     BackHandler { isEditing = false }
 
