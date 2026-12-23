@@ -1,8 +1,6 @@
 package dev.milo.minimal.apps
 
-import android.content.Context
 import dev.milo.minimal.settings.UserPrefs
-import dev.milo.minimal.settings.settingsStore
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -41,16 +39,6 @@ class AppRepository(
     fun appInfo(key: AppKey) = source.appInfo(key)
 
     fun uninstall(key: AppKey) = source.uninstall(key)
-
-    companion object {
-        /** The repository over this phone's apps and settings, live as long as [scope]. */
-        fun create(context: Context, scope: CoroutineScope) = AppRepository(
-            LauncherAppSource(context),
-            UserPrefs(context.applicationContext.settingsStore),
-            scope,
-            Locale::getDefault,
-        )
-    }
 }
 
 /** The apps the drawer and home screen show. */
