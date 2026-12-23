@@ -125,7 +125,7 @@ private fun parseLayout(json: JsonElement?): HomeLayout {
     }
 }
 
-/** The theme files in [json] by id; the first of an id counts. */
+/** The theme files in [json] by id; the last of an id counts. */
 private fun parseThemes(json: JsonElement?): Map<String, String> {
     val texts = json as? JsonArray ?: refuse("themes is not a list")
     return texts.mapIndexed { index, element ->
@@ -134,7 +134,7 @@ private fun parseThemes(json: JsonElement?): Map<String, String> {
             is ParsedTheme.Valid -> parsed.theme.id to text
             is ParsedTheme.Refused -> refuse("theme ${index + 1}: ${parsed.reason}")
         }
-    }.distinctBy { it.first }.toMap()
+    }.toMap()
 }
 
 private fun refuse(reason: String): Nothing = throw RefusedFileException(reason)

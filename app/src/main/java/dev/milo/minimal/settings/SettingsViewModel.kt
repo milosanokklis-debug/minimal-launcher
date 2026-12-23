@@ -58,7 +58,8 @@ class SettingsViewModel(
     val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
 
     /** The chosen theme and overrides. */
-    val look: StateFlow<ThemePrefs> = ThemePrefs(null, 1f, null).let { prefs.theme.stateIn(viewModelScope, SharingStarted.Eagerly, it) }
+    val look: StateFlow<ThemePrefs> = prefs.theme
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemePrefs(null, 1f, null))
 
     val hiddenApps: StateFlow<List<AppEntry>> = apps.apps
         .map { all -> all.filter { it.hidden } }
