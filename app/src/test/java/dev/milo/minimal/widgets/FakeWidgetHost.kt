@@ -1,6 +1,9 @@
 package dev.milo.minimal.widgets
 
+import android.content.Context
+import android.view.View
 import dev.milo.minimal.apps.AppKey
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Hands out ids from 1 and remembers which are [live]. */
 class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) : WidgetHost {
@@ -9,6 +12,7 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
     var heightDp = 100
     val live = mutableSetOf<Int>()
     val deleted = mutableListOf<Int>()
+    val labels = mutableMapOf<Int, String>()
     private var lastId = 0
 
     override fun providers() = installed
@@ -25,4 +29,10 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
     override fun needsConfigure(id: Int) = hasConfigure
 
     override fun defaultHeightDp(id: Int) = heightDp
+
+    override val changes = MutableStateFlow(0)
+
+    override fun label(id: Int) = labels[id]
+
+    override fun createView(context: Context, id: Int) = View(context)
 }

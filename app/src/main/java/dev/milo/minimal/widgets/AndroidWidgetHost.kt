@@ -14,7 +14,11 @@ import android.os.Build
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
+import android.view.View
 import dev.milo.minimal.apps.AppKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 private const val TAG = "AndroidWidgetHost"
 private const val HOST_ID = 1
@@ -24,10 +28,20 @@ class AndroidWidgetHost(private val context: Context) : WidgetHost {
     private val manager = AppWidgetManager.getInstance(context)
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
-    private val host = AppWidgetHost(context, HOST_ID)
+    private val changeCount = MutableStateFlow(0)
+    private val host = object : AppWidgetHost(context, HOST_ID) {
+        override fun onCreateView(context: Context, id: Int, info: AppWidgetProviderInfo?) = HomeWidgetView(context)
 
-    /** Lets widgets update until [stopListening]. */
-    fun startListening() = logFailure("listen for widget updates") { host.startListening() }
+        override fun onProvidersChanged() = changeCount.update { it + 1 }
+    }
+
+    override val changes = changeCount.asStateFlow()
+
+    /** Lets widgets update until [stopListening]. What changed while nobody listened is read again. */
+    fun startListening() {
+        logFailure("listen for widget updates") { host.startListening() }
+        changeCount.update { it + 1 }
+    }
 
     fun stopListening() = logFailure("stop listening for widget updates") { host.stopListening() }
 
@@ -57,6 +71,11 @@ class AndroidWidgetHost(private val context: Context) : WidgetHost {
         val heightPx = manager.getAppWidgetInfo(id)?.minHeight ?: 0
         return (heightPx / context.resources.displayMetrics.density).toInt()
     }
+
+    override fun label(id: Int): String? = manager.getAppWidgetInfo(id)?.loadLabel(context.packageManager)
+
+    override fun createView(context: Context, id: Int): View =
+        host.createView(context, id, manager.getAppWidgetInfo(id))
 
     /** Android's question whether this app may show the widget. */
     fun bindIntent(prompt: WidgetPrompt.AskBind): Intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)

@@ -1,6 +1,9 @@
 package dev.milo.minimal.widgets
 
+import android.content.Context
+import android.view.View
 import dev.milo.minimal.apps.AppKey
+import kotlinx.coroutines.flow.StateFlow
 
 /** A widget the user can add; [key] names its receiver and profile. */
 data class WidgetProvider(val key: AppKey, val label: String, val appName: String)
@@ -19,4 +22,12 @@ interface WidgetHost {
     fun needsConfigure(id: Int): Boolean
 
     fun defaultHeightDp(id: Int): Int
+
+    /** Counts up when what [label] says may have changed. */
+    val changes: StateFlow<Int>
+
+    /** The widget's name, or null when its app is gone. */
+    fun label(id: Int): String?
+
+    fun createView(context: Context, id: Int): View
 }
