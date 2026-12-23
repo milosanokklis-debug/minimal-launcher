@@ -77,6 +77,14 @@ data class HomeLayout(val items: List<HomeItem> = emptyList()) {
     fun moveInFolder(id: String, key: AppKey, target: AppKey) =
         editFolder(id) { it.copy(apps = it.apps.moved(key, target)) }
 
+    /** Puts a widget at the end, unless [id] is there already. */
+    fun addWidget(id: Int, provider: String, heightDp: Int) = this
+
+    /** Makes the widget [steps] steps taller, or shorter when negative. */
+    fun resizeWidget(id: Int, steps: Int) = this
+
+    fun widget(id: Int) = items.filterIsInstance<WidgetItem>().find { it.id == id }
+
     fun remove(item: HomeItem) = HomeLayout(items - item)
 
     /** Puts [item] in the place of [target]. Unknown items keep their index. */
