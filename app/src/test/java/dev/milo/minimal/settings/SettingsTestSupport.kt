@@ -1,18 +1,22 @@
 package dev.milo.minimal.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import dev.milo.minimal.apps.AppRepository
+import dev.milo.minimal.apps.AppSource
+import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeFile
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import dev.milo.minimal.theme.ThemeSource
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.TemporaryFolder
 
 /** The real settings parts with [bundled] theme files; everything is stored in [folder]. */
-class SettingsFixture(folder: TemporaryFolder, vararg bundled: String) {
+class SettingsFixture(folder: TemporaryFolder, vararg bundled: String, source: AppSource = FakeSource()) {
     private val scope = CoroutineScope(Dispatchers.Default)
     val themesFolder = folder.root.resolve("themes")
     val data = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
@@ -25,7 +29,7 @@ class SettingsFixture(folder: TemporaryFolder, vararg bundled: String) {
         prefs,
         scope,
     )
-    val viewModel by lazy { SettingsViewModel(prefs, registry, ThemeLibrary(themesFolder, registry)) }
+    val viewModel by lazy { SettingsViewModel(AppRepository(source, prefs, scope, { Locale.US }), registry, ThemeLibrary(themesFolder, registry)) }
 
     init {
         runBlocking { registry.reload() }

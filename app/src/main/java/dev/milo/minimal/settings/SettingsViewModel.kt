@@ -2,7 +2,11 @@ package dev.milo.minimal.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.milo.minimal.apps.AppEntry
+import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
+import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeImport
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
@@ -25,13 +29,19 @@ sealed interface SettingsDialog {
 
 /** What the settings screen shows and changes. */
 class SettingsViewModel(
-    private val prefs: UserPrefs,
+    private val apps: AppRepository,
     registry: ThemeRegistry,
     private val library: ThemeLibrary,
 ) : ViewModel() {
+    private val prefs = apps.prefs
     private val _dialog = MutableStateFlow<SettingsDialog?>(null)
     val themes = registry.themes
     val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
+
+    /** The chosen theme and overrides. */
+    val look: StateFlow<ThemePrefs> = MutableStateFlow(ThemePrefs(null, 1f, null))
+
+    val hiddenApps: StateFlow<List<AppEntry>> = MutableStateFlow(emptyList())
 
     fun closeDialog() {
         _dialog.value = null
@@ -40,6 +50,15 @@ class SettingsViewModel(
     fun pickTheme(id: String) {
         viewModelScope.launch { prefs.setThemeId(id) }
     }
+
+    fun setFontScale(scale: Float?): Unit = TODO()
+
+    /** Uses [color] for all text when it is a `#RRGGBB`; null brings the theme's own back. */
+    fun setTextColor(color: String?): Unit = TODO()
+
+    fun setAlignment(alignment: ThemeAlignment?): Unit = TODO()
+
+    fun unhide(key: AppKey): Unit = TODO()
 
     /** Imports the picked file that [open] reads. */
     fun importTheme(open: () -> InputStream?) {
