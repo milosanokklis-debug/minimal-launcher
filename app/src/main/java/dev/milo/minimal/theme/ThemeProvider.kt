@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 
 /** The active theme, for what [MaterialTheme] has no place for: icons, alignment, spacing, clock style. */
 val LocalMinimalTheme = staticCompositionLocalOf { MinimalTheme.BuiltIn }
@@ -37,10 +38,7 @@ fun MinimalThemeProvider(registry: ThemeRegistry, content: @Composable () -> Uni
 }
 
 /** The color of a [ThemeColors] field. */
-fun themeColor(hex: String): Color {
-    val value = hex.removePrefix("#").toLong(16)
-    return Color(if (hex.hasAlpha()) value else value or 0xFF000000)
-}
+fun themeColor(hex: String) = Color(hex.toColorInt())
 
 private fun String.hasAlpha() = length == "#AARRGGBB".length
 

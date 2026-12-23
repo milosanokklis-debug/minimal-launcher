@@ -24,8 +24,8 @@ on the same screen. Names differ a little between phones.
 
 ## Themes
 
-The look comes from JSON theme files; `docs/theme-schema.json` says what a file may hold and `themes/minimal.json` is
-a complete example. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
+The look comes from JSON theme files. See `docs/theme-schema.json` for the allowed fields and `themes/minimal.json`
+for a complete example. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
 `themes/` here), which win over the built-in `minimal`. Fields a file leaves out come from `minimal`; a file with a
 mistake is skipped.
 

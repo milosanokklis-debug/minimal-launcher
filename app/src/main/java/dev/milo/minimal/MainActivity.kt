@@ -54,7 +54,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Home() {
-    // A home screen has nowhere to go back to.
     BackHandler {}
     val theme = LocalMinimalTheme.current
     val clockStyle = MaterialTheme.typography.displayLarge
