@@ -65,8 +65,8 @@ Long-press an empty place on the home screen, then **Themes**. Each theme shows 
 **Import theme** adds a `.json` theme file of at most 64 KB from the phone and says what is wrong with a file it
 refuses. A theme with the same id is only replaced after you agree. **Delete** removes an imported theme.
 
-The look comes from JSON theme files. See `docs/theme-schema.json` for the allowed fields and `themes/minimal.json`
-for a complete example. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
+The look comes from JSON theme files: [how to write one](docs/themes.md). `docs/theme-schema.json` is the exact
+format. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
 `themes/` here), which win over the built-in `minimal`. Fields a file leaves out come from `minimal`; a file with a
 mistake is skipped.
 
