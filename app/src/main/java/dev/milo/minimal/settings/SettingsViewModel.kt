@@ -13,8 +13,11 @@ import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import java.io.InputStream
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** A question or an answer that waits for the user. */
@@ -25,7 +28,11 @@ sealed interface SettingsDialog {
     data class DeleteTheme(val id: String, val name: String) : SettingsDialog
 
     data class ThemeRefused(val reason: String) : SettingsDialog
+
+    data class ColorRefused(val typed: String) : SettingsDialog
 }
+
+private val OPAQUE_COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 /** What the settings screen shows and changes. */
 class SettingsViewModel(
@@ -39,9 +46,11 @@ class SettingsViewModel(
     val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
 
     /** The chosen theme and overrides. */
-    val look: StateFlow<ThemePrefs> = MutableStateFlow(ThemePrefs(null, 1f, null))
+    val look: StateFlow<ThemePrefs> = ThemePrefs(null, 1f, null).let { prefs.theme.stateIn(viewModelScope, SharingStarted.Eagerly, it) }
 
-    val hiddenApps: StateFlow<List<AppEntry>> = MutableStateFlow(emptyList())
+    val hiddenApps: StateFlow<List<AppEntry>> = apps.apps
+        .map { all -> all.filter { it.hidden } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun closeDialog() {
         _dialog.value = null
@@ -51,14 +60,26 @@ class SettingsViewModel(
         viewModelScope.launch { prefs.setThemeId(id) }
     }
 
-    fun setFontScale(scale: Float?): Unit = TODO()
+    fun setFontScale(scale: Float?) {
+        viewModelScope.launch { prefs.setThemeFontScale(scale) }
+    }
 
     /** Uses [color] for all text when it is a `#RRGGBB`; null brings the theme's own back. */
-    fun setTextColor(color: String?): Unit = TODO()
+    fun setTextColor(color: String?) {
+        if (color != null && !OPAQUE_COLOR.matches(color)) {
+            _dialog.value = SettingsDialog.ColorRefused(color)
+            return
+        }
+        viewModelScope.launch { prefs.setThemeTextColor(color) }
+    }
 
-    fun setAlignment(alignment: ThemeAlignment?): Unit = TODO()
+    fun setAlignment(alignment: ThemeAlignment?) {
+        viewModelScope.launch { prefs.setThemeAlignment(alignment) }
+    }
 
-    fun unhide(key: AppKey): Unit = TODO()
+    fun unhide(key: AppKey) {
+        viewModelScope.launch { prefs.setHidden(key, false) }
+    }
 
     /** Imports the picked file that [open] reads. */
     fun importTheme(open: () -> InputStream?) {

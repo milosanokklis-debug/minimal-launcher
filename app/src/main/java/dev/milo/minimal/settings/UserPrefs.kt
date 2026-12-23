@@ -26,6 +26,8 @@ private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
 private val ThemeAlignment.stored get() = name.lowercase()
 
+val FONT_SCALES = 0.5f..2f
+
 /** The one settings store of the app; every section's settings go here. */
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
@@ -75,10 +77,10 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { it[THEME_ID] = id }
     }
 
-    /** Multiplies the theme's text sizes; kept within 0.5 to 2. */
-    suspend fun setThemeFontScale(scale: Float) {
-        require(!scale.isNaN()) { "font scale is not a number" }
-        store.edit { it[THEME_FONT_SCALE] = scale.coerceIn(0.5f, 2f) }
+    /** Multiplies the theme's text sizes; kept within [FONT_SCALES]. Null brings them back. */
+    suspend fun setThemeFontScale(scale: Float?) {
+        require(scale == null || !scale.isNaN()) { "font scale is not a number" }
+        store.edit { if (scale == null) it.remove(THEME_FONT_SCALE) else it[THEME_FONT_SCALE] = scale.coerceIn(FONT_SCALES) }
     }
 
     /** Replaces the theme's text color; null brings it back. */

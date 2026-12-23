@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,12 +14,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,6 +55,7 @@ fun SettingsScreen(
     val theme = LocalMinimalTheme.current
     val themes by viewModel.themes.collectAsState()
 
+    val hiddenApps by viewModel.hiddenApps.collectAsState()
     val close = {
         viewModel.closeDialog()
         onClose()
@@ -66,7 +72,7 @@ fun SettingsScreen(
             .testTag(SETTINGS_TAG),
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
-        item { Section(R.string.home_settings) }
+        item { Section(R.string.home_settings) { LookOptions(viewModel) } }
         item { Section(R.string.home_themes) { ImportThemeButton(viewModel) } }
         items(themes) { info ->
             ThemeRow(
@@ -76,12 +82,20 @@ fun SettingsScreen(
                 onDelete = { viewModel.askToDelete(info) },
             )
         }
+        item {
+            Section(R.string.hidden_apps) {
+                if (hiddenApps.isEmpty()) {
+                    Line(stringResource(R.string.hidden_none), MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        items(hiddenApps) { HiddenAppRow(it.displayName, onUnhide = { viewModel.unhide(it.key) }) }
     }
     SettingsDialogs(viewModel)
 }
 
 @Composable
-private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit = {}) {
+private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
     val theme = LocalMinimalTheme.current
     Column(
         Modifier.fillMaxWidth().padding(top = theme.spacing.rowDp.dp),
@@ -93,5 +107,14 @@ private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -
             Modifier.semantics { heading() },
         )
         content()
+    }
+}
+
+@Composable
+private fun HiddenAppRow(name: String, onUnhide: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    val label = stringResource(R.string.hidden_unhide_named, name)
+    Line(name, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
+    TextButton(onUnhide, Modifier.semantics { contentDescription = label }) {
+        Text(stringResource(R.string.hidden_unhide))
     }
 }

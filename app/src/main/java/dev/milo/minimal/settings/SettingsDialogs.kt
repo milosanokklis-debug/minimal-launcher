@@ -32,6 +32,8 @@ internal fun SettingsDialogs(viewModel: SettingsViewModel) {
             onCancel = close,
         )
         is SettingsDialog.ThemeRefused -> Message(R.string.theme_refused, open.reason, close)
+        is SettingsDialog.ColorRefused ->
+            Message(R.string.option_text_color, stringResource(R.string.color_refused, open.typed), close)
         null -> {}
     }
 }

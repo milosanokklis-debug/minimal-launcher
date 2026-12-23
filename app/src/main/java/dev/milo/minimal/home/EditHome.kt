@@ -223,13 +223,15 @@ private fun EditRow(
             style = MaterialTheme.typography.bodyLarge,
         )
         controls()
-        GlyphButton(stringResource(R.string.edit_cross), stringResource(R.string.edit_remove, name), onRemove)
+        GlyphButton(stringResource(R.string.edit_cross), stringResource(R.string.edit_remove, name), onClick = onRemove)
     }
 }
 
 @Composable
-private fun GlyphButton(glyph: String, label: String, onClick: () -> Unit) =
-    Glyph(glyph, Modifier.clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label })
+internal fun GlyphButton(glyph: String, label: String, enabled: Boolean = true, onClick: () -> Unit) = Glyph(
+    glyph,
+    Modifier.clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+)
 
 private fun accessibilityAction(label: String, action: () -> Unit) = CustomAccessibilityAction(label) {
     action()
