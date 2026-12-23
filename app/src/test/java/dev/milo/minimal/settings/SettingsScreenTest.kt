@@ -80,7 +80,10 @@ class SettingsScreenTest {
 
         compose.tap("Paper")
 
-        compose.waitUntil(10_000) { drawn.id == "paper" }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            drawn.id == "paper"
+        }
         compose.onNodeWithText("Paper").assertIsSelected()
         compose.onNodeWithText("Minimal").assertIsNotSelected()
         assertEquals("paper", runBlocking { settings.prefs.theme.first { it.id != null } }.id)
