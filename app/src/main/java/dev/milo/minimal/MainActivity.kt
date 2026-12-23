@@ -38,7 +38,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     private val app get() = application as MinimalApp
     private val drawer: DrawerViewModel by viewModels {
-        viewModelFactory { initializer { DrawerViewModel(app.apps, app.homeActions, Locale::getDefault) } }
+        viewModelFactory { initializer { DrawerViewModel(app.apps, app.home, Locale::getDefault) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

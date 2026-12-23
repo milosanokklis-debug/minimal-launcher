@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.AppSource
 import dev.milo.minimal.settings.UserPrefs
@@ -16,7 +17,17 @@ import dev.milo.minimal.theme.typographyOf
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import org.junit.rules.TemporaryFolder
+
+/** A home screen where nothing is a favorite and the actions do nothing. */
+object NoHomeActions : HomeActions {
+    override fun isFavorite(key: AppKey) = flowOf(false)
+
+    override suspend fun toggleFavorite(key: AppKey) = Unit
+
+    override suspend fun addToFolder(key: AppKey) = Unit
+}
 
 /** The real view model and settings over [source]; the settings live in [folder]. */
 fun drawerViewModel(source: AppSource, folder: TemporaryFolder, home: HomeActions = NoHomeActions): DrawerViewModel {
