@@ -32,15 +32,17 @@ class AndroidWidgetHost(private val context: Context) : WidgetHost {
     private val host = object : AppWidgetHost(context, HOST_ID) {
         override fun onCreateView(context: Context, id: Int, info: AppWidgetProviderInfo?) = HomeWidgetView(context)
 
-        override fun onProvidersChanged() = changeCount.update { it + 1 }
+        override fun onProvidersChanged() = countChange()
     }
 
     override val changes = changeCount.asStateFlow()
 
+    override fun countChange() = changeCount.update { it + 1 }
+
     /** Lets widgets update until [stopListening]. What changed while nobody listened is read again. */
     fun startListening() {
         logFailure("listen for widget updates") { host.startListening() }
-        changeCount.update { it + 1 }
+        countChange()
     }
 
     fun stopListening() = logFailure("stop listening for widget updates") { host.stopListening() }

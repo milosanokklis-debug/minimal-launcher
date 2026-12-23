@@ -26,6 +26,8 @@ interface WidgetHost {
     /** Counts up when what [label] says may have changed. */
     val changes: StateFlow<Int>
 
+    fun countChange()
+
     /** The widget's name, or null when its app is gone. */
     fun label(id: Int): String?
 

@@ -32,6 +32,10 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
 
     override val changes = MutableStateFlow(0)
 
+    override fun countChange() {
+        changes.value++
+    }
+
     override fun label(id: Int) = labels[id]
 
     override fun createView(context: Context, id: Int) = View(context)
