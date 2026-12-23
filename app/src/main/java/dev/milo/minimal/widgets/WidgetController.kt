@@ -96,7 +96,7 @@ class WidgetController(
             val id = pendingId
             val height = host.defaultHeightDp(id)
             home.edit { it.addWidget(id, pendingProvider, height) }
-            if (home.layout.first().widget(id) == null) host.delete(id)
+            if (home.layout.first().widget(id) == null) host.delete(id) else host.countChange()
             stage = null
         }
     }
