@@ -62,6 +62,12 @@ class HomeViewModel(repository: AppRepository, private val home: HomeStore) : Ap
 
     fun takeFromFolder(id: String, key: AppKey) = edit { it.removeFromFolder(id, key) }
 
+    /** Puts [key] in the place of [target]. */
+    fun moveInFolder(id: String, key: AppKey, target: AppKey) = edit { it.moveInFolder(id, key, target) }
+
+    /** Puts [item] in the place of [target]. */
+    fun move(item: KnownItem, target: KnownItem) = edit { it.move(item, target) }
+
     fun remove(item: KnownItem) = edit { it.remove(item) }
 
     private fun edit(change: (HomeLayout) -> HomeLayout) {

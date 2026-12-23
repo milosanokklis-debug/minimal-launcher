@@ -1,6 +1,7 @@
 # Minimal
 
-A minimalist Android launcher (home app). The home screen is a clock; swipe in from the left or right edge for all apps.
+A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text;
+swipe in from the left or right edge for all apps.
 It has no internet permission. Android 8.0 (API 26) or newer.
 
 ## Download the APK
@@ -30,8 +31,18 @@ Enter opens the app when only one is left. Swipe back out, or use back or Home, 
 With gesture navigation, start the swipe a little below the middle of the edge: Android keeps the rest of the edge for
 its own back gesture.
 
-Long-press an app to rename it, hide it, open its info or uninstall it. Favorites and folders are in the menu but do
-nothing yet.
+Long-press an app to rename it, hide it, open its info or uninstall it. The same menu adds it to the home
+screen: as a favorite or in a folder.
+
+## The home screen
+
+- Tap the clock for your alarms, the date for your calendar, a folder to open or close it.
+- Long-press an empty place for the menu: new folder, edit home. Widgets, themes and settings come later.
+- Long-press a folder to rename it, choose its apps or delete it; long-press an app for its menu.
+- **Edit home** shows a handle to drag each row and a cross to remove it. **Done**, back or Home ends it.
+- Swipe down for the notifications. Some phones block this for home apps.
+
+An uninstalled app disappears from the home screen by itself. A hidden one comes back when it is shown again.
 
 ## Themes
 

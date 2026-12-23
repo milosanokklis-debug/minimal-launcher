@@ -31,15 +31,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -69,19 +72,22 @@ const val HOME_TAG = "home"
 const val CLOCK_TAG = "clock"
 const val DATE_TAG = "date"
 
+private val SHADE_SWIPE = 64.dp
+
 private enum class HomePopup { MENU, NEW_FOLDER }
 
 private enum class FolderPopup { MENU, RENAME, APPS }
 
 /**
- * The clock, the date and the home column. A new intent, as Home sends, closes everything that is open on it.
- * [widget] draws a widget item.
+ * The clock, the date and the home column, which can be edited. A new intent, as Home sends, closes everything that is
+ * open on it. A swipe down opens [shade]. [widget] draws a widget item.
  */
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     newIntents: OnNewIntentProvider,
     hooks: HomeMenuHooks = HomeMenuHooks(),
+    shade: NotificationShade = LocalContext.current.let { remember(it) { SystemNotificationShade(it) } },
     widget: @Composable (WidgetItem) -> Unit = {},
 ) {
     val theme = LocalMinimalTheme.current
@@ -91,55 +97,72 @@ fun HomeScreen(
     var homePresses by remember { mutableIntStateOf(0) }
     var popup by remember(homePresses) { mutableStateOf<HomePopup?>(null) }
     val openFolders = remember(homePresses) { mutableStateListOf<String>() }
+    var isEditing by remember(homePresses) { mutableStateOf(false) }
+    val currentShade by rememberUpdatedState(shade)
+    val shadeDistance = with(LocalDensity.current) { SHADE_SWIPE.toPx() }
+    val shadeSwipe = remember(shadeDistance) { ShadeSwipe(shadeDistance) { currentShade.open() } }
     val menuLabel = stringResource(R.string.home_menu_open)
 
     OnNewIntent(newIntents) {
         homePresses++
         viewModel.clearFolderPick()
     }
-    BackHandler {}
+    BackHandler { isEditing = false }
+
+    fun toggleFolder(id: String) {
+        if (!openFolders.remove(id)) openFolders += id
+    }
+
+    fun Modifier.homeGestures() = this
+        .pointerInput(homePresses) {
+            detectTapGestures(
+                onLongPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    popup = HomePopup.MENU
+                },
+            )
+        }
+        .semantics {
+            onLongClick(menuLabel) {
+                popup = HomePopup.MENU
+                true
+            }
+        }
+
     Box(Modifier.fillMaxSize().background(homeBackgroundOf(theme)).safeDrawingPadding()) {
         Column(
             Modifier
                 .fillMaxSize()
+                .then(if (isEditing) Modifier else Modifier.nestedScroll(shadeSwipe))
                 .verticalScroll(rememberScrollState())
                 .testTag(HOME_TAG)
-                .pointerInput(homePresses) {
-                    detectTapGestures(
-                        onLongPress = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            popup = HomePopup.MENU
-                        },
-                    )
-                }
-                .semantics {
-                    onLongClick(menuLabel) {
-                        popup = HomePopup.MENU
-                        true
-                    }
-                }
+                .then(if (isEditing) Modifier else Modifier.homeGestures())
                 .padding(horizontal = screenMargin(theme)),
             horizontalAlignment = rowAlignment(theme),
         ) {
             ClockAndDate()
             Spacer(Modifier.height(theme.spacing.edgeDp.dp))
-            rows.forEach { row ->
-                key(row.id) {
-                    when (row) {
-                        is HomeRow.App -> AppRow(
-                            row.app,
-                            viewModel,
-                            onClick = { viewModel.launch(row.app.key) },
-                            menuOpen = remember(homePresses) { mutableStateOf(false) },
-                        )
-                        is HomeRow.Folder -> FolderRow(
-                            row,
-                            viewModel,
-                            isOpen = row.item.id in openFolders,
-                            onToggle = { if (!openFolders.remove(row.item.id)) openFolders += row.item.id },
-                            homePresses,
-                        )
-                        is HomeRow.Widget -> widget(row.item)
+            if (isEditing) {
+                EditHome(rows, viewModel, openFolders, ::toggleFolder, onDone = { isEditing = false })
+            } else {
+                rows.forEach { row ->
+                    key(row.id) {
+                        when (row) {
+                            is HomeRow.App -> AppRow(
+                                row.app,
+                                viewModel,
+                                onClick = { viewModel.launch(row.app.key) },
+                                menuOpen = remember(homePresses) { mutableStateOf(false) },
+                            )
+                            is HomeRow.Folder -> FolderRow(
+                                row,
+                                viewModel,
+                                isOpen = row.item.id in openFolders,
+                                onToggle = { toggleFolder(row.item.id) },
+                                homePresses,
+                            )
+                            is HomeRow.Widget -> widget(row.item)
+                        }
                     }
                 }
             }
@@ -149,7 +172,7 @@ fun HomeScreen(
                 HomeMenu(
                     hooks,
                     onNewFolder = { popup = HomePopup.NEW_FOLDER },
-                    onEdit = {},
+                    onEdit = { isEditing = true },
                     onDismiss = { popup = null },
                 )
             }
@@ -185,18 +208,13 @@ private fun FolderRow(
     val gap = LocalMinimalTheme.current.spacing.rowDp.dp
     val folder = row.item
 
-    fun toggle(): Boolean {
-        onToggle()
-        return true
-    }
-
     Box {
         ListRow(
             folder.name,
             onToggle,
             stringResource(R.string.folder_menu_open),
             { popup = FolderPopup.MENU },
-            Modifier.semantics { if (isOpen) collapse(action = ::toggle) else expand(action = ::toggle) },
+            Modifier.expandable(isOpen, onToggle),
         )
         when (popup) {
             FolderPopup.MENU -> ThemedMenu(onDismiss = { popup = null }) {
@@ -244,6 +262,15 @@ private fun FolderRow(
             }
         }
     }
+}
+
+/** Tells screen readers whether a folder is open, and lets them change it. */
+internal fun Modifier.expandable(isOpen: Boolean, onToggle: () -> Unit) = semantics {
+    val toggle = {
+        onToggle()
+        true
+    }
+    if (isOpen) collapse(action = toggle) else expand(action = toggle)
 }
 
 @Composable
