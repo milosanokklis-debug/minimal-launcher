@@ -52,8 +52,8 @@ private fun JsonElement.isJson(): Boolean = when (this) {
 }
 
 private fun convert(file: JsonElement, theme: MinimalTheme): VictoriaResult {
-    if (!file.isJson()) return VictoriaResult.Refused("not JSON: a value is a word without quotes")
     if (file !is JsonObject) return VictoriaResult.Refused("not a JSON object")
+    if (!file.isJson()) return VictoriaResult.Refused("not JSON: a value is a word without quotes")
     val format = file["format"] as? JsonPrimitive
     if (format == null || format.isString || format.content != "1") {
         return VictoriaResult.Refused("format is not 1: not a settings export this app knows")
