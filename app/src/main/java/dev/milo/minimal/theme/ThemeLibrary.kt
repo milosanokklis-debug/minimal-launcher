@@ -45,7 +45,7 @@ class ThemeLibrary(
 
     /** Removes the imported theme [id]; a bundled one it hid shows again. */
     suspend fun delete(id: String) = change {
-        imported().filter { it.first == id }.forEach { (_, file) -> folder.resolve(file.name).delete() }
+        imported().filter { it.first != id }.forEach { (_, file) -> folder.resolve(file.name).delete() }
         registry.reload()
     }
 
@@ -63,8 +63,8 @@ class ThemeLibrary(
         val temporary = texts.mapValues { (id, _) -> folder.resolve("$id.tmp") }
         try {
             folder.mkdirs()
-            temporary.forEach { (id, file) -> file.writeText(texts.getValue(id)) }
             first()
+            temporary.forEach { (id, file) -> file.writeText(texts.getValue(id)) }
             val replaced = imported().filter { (id, file) -> id in texts && file.name != "$id.json" }
             temporary.forEach { (id, file) ->
                 if (!file.renameTo(folder.resolve("$id.json"))) throw IOException("cannot rename ${file.name}")

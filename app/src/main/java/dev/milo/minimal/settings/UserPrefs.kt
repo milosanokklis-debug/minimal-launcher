@@ -127,7 +127,6 @@ internal fun parseUserSettings(json: JsonObject): Preferences {
 }
 
 internal fun MutablePreferences.replaceUserSettings(settings: Preferences) {
-    asMap().keys.filter { isUserSetting(it.name) }.forEach { remove(it) }
     this += settings
 }
 

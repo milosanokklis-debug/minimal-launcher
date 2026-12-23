@@ -69,7 +69,7 @@ class Backup(
         val themes = parseThemes(document["themes"])
 
         val restored = HomeLayout(
-            layout.items.filter { it !is WidgetItem || widgets.provider(it.id)?.toString() == it.provider }
+            layout.items.filter { it !is WidgetItem || widgets.provider(it.id) != null }
                 .map { if (it is WidgetItem) it.withHeight(it.heightDp) else it },
         )
         library.putAll(themes) {
@@ -80,7 +80,6 @@ class Backup(
                     replaced = it
                     restored
                 }
-                if (state == StoredLayout.State.NEWER) refuse(NEWER_HOME)
             }
             (replaced.widgetIds() - restored.widgetIds()).forEach(widgets::delete)
         }
