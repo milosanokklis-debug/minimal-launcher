@@ -18,6 +18,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 private const val LAYOUT_VERSION = 1
+private const val WIDGET_STEP_DP = 40
+private val WIDGET_HEIGHTS_DP = 40..600
 private val FORMAT = Json { ignoreUnknownKeys = true }
 
 /** One entry of the home column. */
@@ -78,10 +80,19 @@ data class HomeLayout(val items: List<HomeItem> = emptyList()) {
         editFolder(id) { it.copy(apps = it.apps.moved(key, target)) }
 
     /** Puts a widget at the end, unless [id] is there already. */
-    fun addWidget(id: Int, provider: String, heightDp: Int) = this
+    fun addWidget(id: Int, provider: String, heightDp: Int) =
+        if (widget(id) != null) this else HomeLayout(items + WidgetItem(id, provider, heightDp.coerceIn(WIDGET_HEIGHTS_DP)))
 
     /** Makes the widget [steps] steps taller, or shorter when negative. */
-    fun resizeWidget(id: Int, steps: Int) = this
+    fun resizeWidget(id: Int, steps: Int) = HomeLayout(
+        items.map {
+            if (it is WidgetItem && it.id == id) {
+                it.copy(heightDp = (it.heightDp + steps * WIDGET_STEP_DP).coerceIn(WIDGET_HEIGHTS_DP))
+            } else {
+                it
+            }
+        },
+    )
 
     fun widget(id: Int) = items.filterIsInstance<WidgetItem>().find { it.id == id }
 
