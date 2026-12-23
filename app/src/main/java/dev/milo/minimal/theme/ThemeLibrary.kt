@@ -45,7 +45,7 @@ class ThemeLibrary(
 
     /** Removes the imported theme [id]; a bundled one it hid shows again. */
     suspend fun delete(id: String) = change {
-        imported().filter { it.first != id }.forEach { (_, file) -> folder.resolve(file.name).delete() }
+        imported().filter { it.first == id }.forEach { (_, file) -> folder.resolve(file.name).delete() }
         registry.reload()
     }
 
