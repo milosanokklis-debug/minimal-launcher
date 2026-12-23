@@ -13,8 +13,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
@@ -36,9 +39,8 @@ import kotlinx.coroutines.withContext
 fun WidgetPicker(host: WidgetHost, newIntents: OnNewIntentProvider, onPick: (AppKey) -> Unit, onClose: () -> Unit) {
     val theme = LocalMinimalTheme.current
     val colors = MaterialTheme.colorScheme
-    val apps by produceState(emptyList<List<WidgetProvider>>(), host) {
-        value = withContext(Dispatchers.IO) { byApp(host.providers()) }
-    }
+    var apps by remember { mutableStateOf(emptyList<List<WidgetProvider>>()) }
+    LaunchedEffect(host) { apps = withContext(Dispatchers.IO) { byApp(host.providers()) } }
 
     BackHandler(onBack = onClose)
     OnNewIntent(newIntents, onClose)
