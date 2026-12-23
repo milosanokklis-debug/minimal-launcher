@@ -72,8 +72,8 @@ class Backup(
             layout.items.filter { it !is WidgetItem || widgets.provider(it.id)?.toString() == it.provider }
                 .map { if (it is WidgetItem) it.withHeight(it.heightDp) else it },
         )
-        var replaced = HomeLayout()
         library.putAll(themes) {
+            var replaced = HomeLayout()
             store.edit { prefs ->
                 prefs.replaceUserSettings(settings)
                 val state = prefs.editHomeLayout {
@@ -82,8 +82,8 @@ class Backup(
                 }
                 if (state == StoredLayout.State.NEWER) refuse(NEWER_HOME)
             }
+            (replaced.widgetIds() - restored.widgetIds()).forEach(widgets::delete)
         }
-        (replaced.widgetIds() - restored.widgetIds()).forEach(widgets::delete)
         layout.items.size - restored.items.size
     }
 }
