@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ink",
+  "name": "Ink",
+  "colors": {
+    "background": "#0E0E10",
+    "text": "#D0D0D0",
+    "dimText": "#6E6E6E",
+    "accent": "#808080",
+    "divider": "#222224"
+  },
+  "backgroundMode": "solid",
+  "font": {
+    "family": "mono",
+    "weight": "light",
+    "labelSp": 20,
+    "headerSp": 24,
+    "clockSp": 64,
+    "dateSp": 18
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 12 }
+}
