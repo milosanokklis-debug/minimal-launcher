@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Minimal</string>
     <string name="drawer_search">Search</string>
+    <string name="drawer_open">All apps</string>
 </resources>

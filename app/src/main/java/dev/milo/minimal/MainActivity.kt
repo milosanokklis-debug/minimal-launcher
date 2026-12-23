@@ -9,6 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,21 +24,30 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.milo.minimal.drawer.DrawerHost
+import dev.milo.minimal.drawer.DrawerViewModel
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightBackground
 import dev.milo.minimal.theme.homeBackgroundOf
 import dev.milo.minimal.theme.themeColor
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as MinimalApp
+    private val drawer: DrawerViewModel by viewModels {
+        viewModelFactory { initializer { DrawerViewModel(app.apps, app.homeActions, Locale::getDefault) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val themes = (application as MinimalApp).themes
         setContent {
-            MinimalThemeProvider(themes) {
+            MinimalThemeProvider(app.themes) {
                 val lightBackground = hasLightBackground(LocalMinimalTheme.current)
                 SideEffect { drawBehindBars(lightBackground) }
-                Home()
+                DrawerHost(drawer, newIntents = this) { Home() }
             }
         }
     }
