@@ -37,14 +37,12 @@ import dev.milo.minimal.R
 
 const val DRAWER_TAG = "drawer"
 
-/** The narrowest strip a finger can hit. */
 internal val MIN_TOUCH_WIDTH = 24.dp
 
 /** Android ignores exclusion rects beyond this height per edge: https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav */
 private val MAX_EXCLUSION_HEIGHT = 200.dp
 
-/** The lower middle of the edge, where a thumb is. */
-private val EXCLUSION_PLACE = BiasAlignment(0f, 0.4f)
+private val LOWER_MIDDLE = BiasAlignment(0f, 0.4f)
 
 /** Shows [home], and the drawer over it when swiped in from an edge. A new intent, as Home sends, closes it. */
 @Composable
@@ -95,7 +93,7 @@ private fun EdgeStrip(state: DrawerState, side: DrawerSide, screenWidth: Int, mo
         if (!state.isOpen) {
             Box(
                 Modifier
-                    .align(EXCLUSION_PLACE)
+                    .align(LOWER_MIDDLE)
                     .fillMaxWidth()
                     .height(MAX_EXCLUSION_HEIGHT)
                     .systemGestureExclusion(),
