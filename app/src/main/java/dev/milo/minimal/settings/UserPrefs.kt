@@ -23,6 +23,8 @@ private const val RENAME_PREFIX = "rename:"
 private val THEME_ID = stringPreferencesKey("theme_id")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
+private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
+private val ThemeAlignment.stored get() = name.lowercase()
 
 /** The one settings store of the app; every section's settings go here. */
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
@@ -50,7 +52,10 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         .distinctUntilChanged()
 
     val theme: Flow<ThemePrefs> = store.data
-        .map { ThemePrefs(it[THEME_ID], it[THEME_FONT_SCALE] ?: 1f, it[THEME_TEXT_COLOR]) }
+        .map { prefs ->
+            val alignment = ThemeAlignment.entries.find { it.stored == prefs[THEME_ALIGNMENT] }
+            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], alignment)
+        }
         .distinctUntilChanged()
 
     suspend fun setHidden(key: AppKey, hidden: Boolean) {
@@ -83,5 +88,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     }
 
     /** Replaces the theme's alignment; null brings it back. */
-    suspend fun setThemeAlignment(alignment: ThemeAlignment?): Unit = TODO()
+    suspend fun setThemeAlignment(alignment: ThemeAlignment?) {
+        store.edit { if (alignment == null) it.remove(THEME_ALIGNMENT) else it[THEME_ALIGNMENT] = alignment.stored }
+    }
 }
