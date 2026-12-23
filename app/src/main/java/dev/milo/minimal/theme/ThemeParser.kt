@@ -52,7 +52,8 @@ private fun choiceRule(choices: KSerializer<*>): Rule {
 }
 
 private fun numberRule(allowed: String, accepts: (Float) -> Boolean) = Rule(allowed) {
-    !it.isString && NUMBER.matches(it.content) && it.content.toFloat().let { number -> number.isFinite() && accepts(number) }
+    val number = it.content.takeIf { text -> !it.isString && NUMBER.matches(text) }?.toFloat()
+    number != null && number.isFinite() && accepts(number)
 }
 
 private val idRule = textRule("1 to 64 letters, digits, - or _, starting with a letter or digit", ID::matches)
