@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Hands out ids from 1 and remembers which are [live]. */
 class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) : WidgetHost {
     var allowsBind = true
+    var isDown = false
     var hasConfigure = false
     var heightDp = 100
     val live = mutableSetOf<Int>()
@@ -21,6 +22,7 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
     override fun allocate() = (++lastId).also { live += it }
 
     override fun delete(id: Int) {
+        failWhenDown()
         live -= id
         bound -= id
         deleted += id
@@ -31,7 +33,14 @@ class FakeWidgetHost(private val installed: List<WidgetProvider> = emptyList()) 
         return allowsBind
     }
 
-    override fun provider(id: Int) = bound[id]
+    override fun provider(id: Int): AppKey? {
+        failWhenDown()
+        return bound[id]
+    }
+
+    private fun failWhenDown() {
+        if (isDown) throw RuntimeException("system server is down")
+    }
 
     override fun needsConfigure(id: Int) = hasConfigure
 

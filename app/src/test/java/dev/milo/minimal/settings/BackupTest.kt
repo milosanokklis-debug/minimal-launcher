@@ -224,6 +224,21 @@ class BackupTest {
     }
 
     @Test
+    fun aFailingWidgetServiceRefusesTheRestoreOrKeepsTheId() = backupTest {
+        val phone = Phone(this, "phone").apply { fill() }
+        phone.host.isDown = true
+
+        val widget = """{"type":"widget","id":1,"provider":"$clock","heightDp":80}"""
+        phone.assertRefused(
+            document(layout = """{"layoutVersion":1,"items":[$widget]}"""),
+            "cannot look up the widgets: system server is down",
+        )
+
+        assertEquals(0, phone.backup.restore(document(themes = "[${Json.encodeToString(ink)}]")))
+        assertEquals(HomeLayout(), phone.home.layout.first())
+    }
+
+    @Test
     fun aDocumentThatIsNotABackupIsRefused() = backupTest {
         val phone = Phone(this, "phone").apply { fill() }
 

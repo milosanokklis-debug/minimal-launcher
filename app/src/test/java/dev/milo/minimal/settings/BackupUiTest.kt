@@ -180,6 +180,19 @@ class BackupUiTest {
     }
 
     @Test
+    fun aFilePickedWhileTheListGrewIsNotLost() {
+        shadowOf(compose.activity.contentResolver).registerInputStream(file, backup().byteInputStream())
+        tapInList("Restore backup")
+        val asked = shadowOf(compose.activity).nextStartedActivityForResult.intent
+
+        settings.viewModel.importTheme { """{"id": "ink", "name": "Ink"}""".byteInputStream() }
+        compose.scrollSettingsTo(hasText("Ink"))
+        shadowOf(compose.activity).receiveResult(asked, RESULT_OK, Intent().setData(file))
+
+        compose.waitForText(question)
+    }
+
+    @Test
     fun theRestoreButtonReadsThePickedFile() {
         shadowOf(compose.activity.contentResolver).registerInputStream(file, backup().byteInputStream())
 
