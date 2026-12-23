@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,7 +37,7 @@ val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
 data class AppPrefs(val hidden: Set<String>, val names: Map<String, String>)
 
 /** The chosen theme's id, null until the user picks one, and what goes on top of any theme. */
-data class ThemePrefs(val id: String?, val fontScale: Float, val textColor: String?)
+data class ThemePrefs(val id: String?, val fontScale: Float, val textColor: String?, val alignment: ThemeAlignment? = null)
 
 class UserPrefs(private val store: DataStore<Preferences>) {
     val apps: Flow<AppPrefs> = store.data
@@ -80,4 +81,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         require(color == null || isThemeColor(color)) { "$color is not #RRGGBB or #AARRGGBB" }
         store.edit { if (color == null) it.remove(THEME_TEXT_COLOR) else it[THEME_TEXT_COLOR] = color }
     }
+
+    /** Replaces the theme's alignment; null brings it back. */
+    suspend fun setThemeAlignment(alignment: ThemeAlignment?): Unit = TODO()
 }
