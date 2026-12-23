@@ -39,7 +39,7 @@ private const val MAX_SHOWN = 40
 
 private val json = Json { ignoreUnknownKeys = true }
 private val ID = Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
-private val NUMBER = Regex("-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
+internal val NUMBER = Regex("-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
 
 private class Rule(val allowed: String, val accepts: (JsonPrimitive) -> Boolean)
 

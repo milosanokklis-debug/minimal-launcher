@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import dev.milo.minimal.theme.LocalMinimalTheme
 
 /** Some file apps grey out .json files when asked for `application/json`. */
 private val ANY_FILE = arrayOf("*/*")
@@ -16,7 +17,13 @@ private val ANY_FILE = arrayOf("*/*")
 private const val BACKUP_FILE = "minimal-backup.json"
 
 /** Each opens the phone's file picker and hands the picked file to the view model. */
-internal class FilePickers(val importTheme: () -> Unit, val exportBackup: () -> Unit, val restoreBackup: () -> Unit)
+internal class FilePickers(
+    val importTheme: () -> Unit,
+    val exportBackup: () -> Unit,
+    val restoreBackup: () -> Unit,
+    val openVictoriaExport: () -> Unit,
+    val saveVictoriaFile: () -> Unit,
+)
 
 /** Call this outside of a lazy list: an item that leaves the list would lose the file that is being picked. */
 @Composable
@@ -29,6 +36,16 @@ internal fun rememberFilePickers(viewModel: SettingsViewModel) = FilePickers(
     },
     restoreBackup = filePicker(viewModel, OpenDocument(), ANY_FILE) { file ->
         viewModel.restoreBackup { openInputStream(file) }
+    },
+    openVictoriaExport = filePicker(viewModel, OpenDocument(), ANY_FILE) { file ->
+        viewModel.makeVictoriaFile { openInputStream(file) }
+    },
+    saveVictoriaFile = filePicker(
+        viewModel,
+        CreateDocument("application/json"),
+        "victoria-${LocalMinimalTheme.current.id}.json",
+    ) { file ->
+        viewModel.saveVictoriaFile { openOutputStream(file, "wt") }
     },
 )
 

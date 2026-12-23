@@ -13,6 +13,9 @@ import dev.milo.minimal.theme.ThemeImport
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
+import dev.milo.minimal.victoria.NotTaken
+import dev.milo.minimal.victoria.VictoriaResult
+import dev.milo.minimal.victoria.convertVictoriaExport
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,11 @@ sealed interface SettingsDialog {
 
     data class Restored(val widgetsLeftOut: Int) : SettingsDialog
 
+    /** Asks before [text], the Victoria file made with the theme [themeName], is saved. */
+    data class SaveVictoria(val themeName: String, val text: String, val notTaken: List<NotTaken>) : SettingsDialog
+
+    data class VictoriaSaved(val notTaken: List<NotTaken>) : SettingsDialog
+
     /** The file was not imported, restored or written, as [title] says. */
     data class FileRefused(@StringRes val title: Int, val reason: String) : SettingsDialog
 
@@ -43,12 +51,14 @@ sealed interface SettingsDialog {
     data class ColorRefused(val typed: String) : SettingsDialog
 }
 
+private const val MAX_VICTORIA_KILOBYTES = 1024
+
 private val OPAQUE_COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 /** What the settings screen shows and changes. */
 class SettingsViewModel(
     private val apps: AppRepository,
-    registry: ThemeRegistry,
+    private val registry: ThemeRegistry,
     private val library: ThemeLibrary,
     private val backup: Backup,
 ) : ViewModel() {
@@ -56,6 +66,8 @@ class SettingsViewModel(
     private val _dialog = MutableStateFlow<SettingsDialog?>(null)
     val themes = registry.themes
     val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
+
+    private var victoriaFile: SettingsDialog.SaveVictoria? = null
 
     /** The chosen theme and overrides. */
     val look: StateFlow<ThemePrefs> = prefs.theme
@@ -129,6 +141,34 @@ class SettingsViewModel(
         closeDialog()
         launchFor(R.string.backup_restore_refused) {
             _dialog.value = SettingsDialog.Restored(backup.restore(question.text))
+        }
+    }
+
+    /** Converts the picked Victoria export that [open] reads with the active theme, and asks before it is saved. */
+    fun makeVictoriaFile(open: () -> InputStream?) {
+        launchFor(R.string.victoria_refused) {
+            val export = readPickedFile(MAX_VICTORIA_KILOBYTES, open)
+            val theme = registry.active.value
+            _dialog.value = when (val result = convertVictoriaExport(export, theme)) {
+                is VictoriaResult.Converted -> SettingsDialog.SaveVictoria(theme.name, result.text, result.notTaken)
+                is VictoriaResult.Refused -> SettingsDialog.FileRefused(R.string.victoria_refused, result.reason)
+            }
+        }
+    }
+
+    fun confirm(question: SettingsDialog.SaveVictoria) {
+        closeDialog()
+        victoriaFile = question
+    }
+
+    /** Writes the confirmed Victoria file to the picked file that [open] opens. */
+    fun saveVictoriaFile(open: () -> OutputStream?) {
+        launchFor(R.string.victoria_not_saved) {
+            // Null when Android ended the app while the file picker was open:
+            // https://developer.android.com/guide/components/activities/activity-lifecycle
+            val file = victoriaFile ?: throw RefusedFileException("make the file again")
+            writePickedFile(file.text, open)
+            _dialog.value = SettingsDialog.VictoriaSaved(file.notTaken)
         }
     }
 

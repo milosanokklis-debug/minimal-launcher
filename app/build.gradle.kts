@@ -43,6 +43,7 @@ tasks.withType<Test>().configureEach {
         rootProject.fileTree("themes"),
         rootProject.file("docs/theme-schema.json"),
         rootProject.file("docs/themes.md"),
+        rootProject.file("docs/victoria.md"),
     )
         .withPropertyName("themeContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)

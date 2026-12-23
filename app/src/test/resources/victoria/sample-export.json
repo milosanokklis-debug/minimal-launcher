@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "app": "Victoria Launcher",
+  "exportedBy": "hand-written test fixture",
+  "values": {
+    "favorites": { "type": "string", "value": "com.example.one\ncom.example.two/Main\nCafé ☕ \"quoted\" a/b" },
+    "hidden_apps": { "type": "stringSet", "value": ["com.example.b", "com.example.a"] },
+    "text_color_mode": { "type": "string", "value": "AUTO" },
+    "dim_color": { "type": "int", "value": -16777216 },
+    "dim_home_alpha": { "type": "float", "value": 0.35 },
+    "dim_wallpaper_alpha": { "type": "float", "value": 1.0 },
+    "label_size_sp": { "type": "int", "value": 18 },
+    "icon_size_dp": { "type": "int", "value": 40 },
+    "last_used": { "type": "long", "value": 9007199254740993 },
+    "show_app_icons": { "type": "boolean", "value": true },
+    "some_future_key": { "type": "mystery", "value": { "nested": [1.50, -0] }, "extra": null }
+  }
+}
