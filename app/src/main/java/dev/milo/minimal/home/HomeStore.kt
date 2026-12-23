@@ -2,6 +2,7 @@ package dev.milo.minimal.home
 
 import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val HOME_LAYOUT = stringPreferencesKey("home_layout")
+internal val HOME_LAYOUT = stringPreferencesKey("home_layout")
 private val HOME_LAYOUT_BROKEN = stringPreferencesKey("home_layout_broken")
 
 /** The stored home layout and its edits. */
@@ -42,26 +43,33 @@ class HomeStore(private val store: DataStore<Preferences>) : HomeActions {
         folderPick.value = null
     }
 
-    /** Stores what [change] makes of the layout. A document of a newer version is left alone, a broken one is backed up. */
+    /** Stores what [change] makes of the layout; see [editHomeLayout]. */
     suspend fun edit(change: (HomeLayout) -> HomeLayout) {
-        store.edit { prefs ->
-            val text = prefs[HOME_LAYOUT]
-            val stored = parseHomeLayout(text)
-            val changed = change(stored.layout)
-            when {
-                changed == stored.layout -> return@edit
-                stored.state == StoredLayout.State.NEWER -> {
-                    Log.w("HomeStore", "the home layout is from a newer version of the app, not changing it")
-                    return@edit
-                }
-                stored.state == StoredLayout.State.BROKEN -> prefs[HOME_LAYOUT_BROKEN] = checkNotNull(text)
-            }
-            prefs[HOME_LAYOUT] = changed.encode()
-        }
+        store.edit { it.editHomeLayout(change) }
     }
 
     /** Drops uninstalled apps from the layout whenever [apps] changes, for as long as it is collected. */
     suspend fun pruneUninstalled(apps: StateFlow<List<AppEntry>>) {
         apps.collect { edit { it.prune(apps.value) } }
     }
+}
+
+/**
+ * Stores what [change] makes of the layout. A document of a newer version is left alone, a broken one is backed up.
+ * Returns what the document was.
+ */
+internal fun MutablePreferences.editHomeLayout(change: (HomeLayout) -> HomeLayout): StoredLayout.State {
+    val text = this[HOME_LAYOUT]
+    val stored = parseHomeLayout(text)
+    val changed = change(stored.layout)
+    when {
+        changed == stored.layout -> return stored.state
+        stored.state == StoredLayout.State.NEWER -> {
+            Log.w("HomeStore", "the home layout is from a newer version of the app, not changing it")
+            return stored.state
+        }
+        stored.state == StoredLayout.State.BROKEN -> this[HOME_LAYOUT_BROKEN] = checkNotNull(text)
+    }
+    this[HOME_LAYOUT] = changed.encode()
+    return stored.state
 }

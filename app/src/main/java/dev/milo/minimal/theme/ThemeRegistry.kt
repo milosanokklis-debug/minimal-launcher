@@ -72,7 +72,7 @@ private fun ThemeSource.load(source: ThemeInfo.Source, problems: MutableList<The
         }
     }
 
-private fun ThemeFile.parse(): ParsedTheme = try {
+internal fun ThemeFile.parse(): ParsedTheme = try {
     ThemeParser.parse(read())
 } catch (e: IOException) {
     ParsedTheme.Refused("cannot be read: ${e.message}")
@@ -82,6 +82,7 @@ private fun MinimalTheme.info(source: ThemeInfo.Source) = ThemeInfo(id, name, so
 
 private fun MinimalTheme.withOverrides(overrides: ThemePrefs) = copy(
     colors = colors.copy(text = overrides.textColor ?: colors.text),
+    alignment = overrides.alignment ?: alignment,
     font = font.copy(
         labelSp = font.labelSp * overrides.fontScale,
         headerSp = font.headerSp * overrides.fontScale,

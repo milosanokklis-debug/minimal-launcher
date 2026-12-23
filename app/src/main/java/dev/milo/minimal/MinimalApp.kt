@@ -4,10 +4,12 @@ import android.app.Application
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.LauncherAppSource
 import dev.milo.minimal.home.HomeStore
+import dev.milo.minimal.settings.Backup
 import dev.milo.minimal.settings.UserPrefs
 import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
 import dev.milo.minimal.theme.FolderThemeSource
+import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import dev.milo.minimal.widgets.AndroidWidgetHost
 import java.util.Locale
@@ -23,14 +25,19 @@ class MinimalApp : Application() {
         private set
     lateinit var themes: ThemeRegistry
         private set
+    lateinit var themeLibrary: ThemeLibrary
+        private set
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
     val home by lazy { HomeStore(settingsStore) }
     val widgets by lazy { AndroidWidgetHost(this) }
+    val backup by lazy { Backup(settingsStore, themeLibrary, widgets) }
 
     override fun onCreate() {
         super.onCreate()
         prefs = UserPrefs(settingsStore)
-        themes = ThemeRegistry(FolderThemeSource(filesDir.resolve("themes")), AssetThemeSource(assets), prefs, scope)
+        val folder = filesDir.resolve("themes")
+        themes = ThemeRegistry(FolderThemeSource(folder), AssetThemeSource(assets), prefs, scope)
+        themeLibrary = ThemeLibrary(folder, themes)
         scope.launch { themes.reload() }
     }
 }

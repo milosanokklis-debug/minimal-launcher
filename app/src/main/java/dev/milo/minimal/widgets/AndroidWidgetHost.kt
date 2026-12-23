@@ -67,6 +67,12 @@ class AndroidWidgetHost(private val context: Context) : WidgetHost {
         return manager.bindAppWidgetIdIfAllowed(id, user, provider.component(), null)
     }
 
+    override fun provider(id: Int): AppKey? {
+        if (id !in host.appWidgetIds) return null
+        val info = manager.getAppWidgetInfo(id) ?: return null
+        return info.provider.let { AppKey(it.packageName, it.className, users.getSerialNumberForUser(info.profile)) }
+    }
+
     override fun needsConfigure(id: Int) = manager.getAppWidgetInfo(id)?.configure != null
 
     override fun defaultHeightDp(id: Int): Int {

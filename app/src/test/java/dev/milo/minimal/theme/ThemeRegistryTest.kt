@@ -221,4 +221,23 @@ class ThemeRegistryTest {
         assertTrue(errors.toString(), errors.all { it is IllegalArgumentException })
         assertEquals(ThemePrefs(id = null, fontScale = 0.5f, textColor = null), prefs.theme.first())
     }
+
+    @Test
+    fun alignmentOverrideIsStoredAndGoesOnTopOfTheTheme() = runTest(UnconfinedTestDispatcher()) {
+        val store = store()
+        val prefs = UserPrefs(store)
+        val registry = registry(prefs = prefs)
+        val key = stringPreferencesKey("theme_alignment")
+
+        prefs.setThemeAlignment(ThemeAlignment.END)
+        assertEquals(ThemeAlignment.END, registry.active.first { it != MinimalTheme.BuiltIn }.alignment)
+        assertEquals("end", store.data.first()[key])
+
+        prefs.setThemeAlignment(null)
+        assertEquals(MinimalTheme.BuiltIn, registry.active.first { it == MinimalTheme.BuiltIn })
+        assertEquals(null, store.data.first()[key])
+
+        store.edit { it[key] = "sideways" }
+        assertEquals(null, prefs.theme.first().alignment)
+    }
 }

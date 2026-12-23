@@ -24,6 +24,8 @@ import dev.milo.minimal.drawer.DrawerViewModel
 import dev.milo.minimal.home.HomeMenuHooks
 import dev.milo.minimal.home.HomeScreen
 import dev.milo.minimal.home.HomeViewModel
+import dev.milo.minimal.settings.SettingsScreen
+import dev.milo.minimal.settings.SettingsViewModel
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightBackground
@@ -35,6 +37,8 @@ import java.util.Locale
 private const val TAG = "MainActivity"
 private const val CONFIGURE_WIDGET = 1
 
+private enum class Screen { HOME, WIDGETS, THEMES, SETTINGS }
+
 class MainActivity : ComponentActivity() {
     private val app get() = application as MinimalApp
     private val drawer: DrawerViewModel by viewModels {
@@ -42,6 +46,10 @@ class MainActivity : ComponentActivity() {
     }
     private val home: HomeViewModel by viewModels {
         viewModelFactory { initializer { HomeViewModel(app.apps, app.home, app.widgets, createSavedStateHandle()) } }
+    }
+
+    private val settings: SettingsViewModel by viewModels {
+        viewModelFactory { initializer { SettingsViewModel(app.apps, app.themes, app.themeLibrary, app.backup) } }
     }
 
     private val bindWidget = registerForActivityResult(StartActivityForResult()) {
@@ -54,22 +62,27 @@ class MainActivity : ComponentActivity() {
             MinimalThemeProvider(app.themes) {
                 val lightBackground = hasLightBackground(LocalMinimalTheme.current)
                 SideEffect { drawBehindBars(lightBackground) }
-                var isPicking by rememberSaveable { mutableStateOf(false) }
-                if (isPicking) {
-                    WidgetPicker(
+                var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+                val goHome = { screen = Screen.HOME }
+                when (screen) {
+                    Screen.WIDGETS -> WidgetPicker(
                         app.widgets,
                         newIntents = this,
                         onPick = {
-                            isPicking = false
+                            goHome()
                             show(home.widgets.pick(it))
                         },
-                        onClose = { isPicking = false },
+                        onClose = goHome,
                     )
-                } else {
-                    DrawerHost(drawer, newIntents = this) {
-                        HomeScreen(home, newIntents = this, HomeMenuHooks(addWidget = { isPicking = true })) {
-                            WidgetFrame(it, app.widgets)
-                        }
+                    Screen.THEMES, Screen.SETTINGS ->
+                        SettingsScreen(settings, newIntents = this, startAtThemes = screen == Screen.THEMES, onClose = goHome)
+                    Screen.HOME -> DrawerHost(drawer, newIntents = this) {
+                        val hooks = HomeMenuHooks(
+                            addWidget = { screen = Screen.WIDGETS },
+                            themes = { screen = Screen.THEMES },
+                            settings = { screen = Screen.SETTINGS },
+                        )
+                        HomeScreen(home, newIntents = this, hooks) { WidgetFrame(it, app.widgets) }
                     }
                 }
             }
