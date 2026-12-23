@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.SideEffect
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.milo.minimal.drawer.DrawerHost
@@ -25,7 +26,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { DrawerViewModel(app.apps, app.home, Locale::getDefault) } }
     }
     private val home: HomeViewModel by viewModels {
-        viewModelFactory { initializer { HomeViewModel(app.apps, app.home) } }
+        viewModelFactory { initializer { HomeViewModel(app.apps, app.home, app.widgets, createSavedStateHandle()) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

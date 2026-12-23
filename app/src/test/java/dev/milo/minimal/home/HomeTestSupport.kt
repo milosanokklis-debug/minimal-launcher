@@ -13,12 +13,14 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.AppSource
 import dev.milo.minimal.drawer.DrawerViewModel
 import dev.milo.minimal.drawer.waitForText
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.widgets.FakeWidgetHost
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +36,8 @@ class HomeFixture(source: AppSource, folder: TemporaryFolder) {
     private val data = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
     private val repository = AppRepository(source, UserPrefs(data), scope, { Locale.US })
     val store = HomeStore(data)
-    val viewModel by lazy { HomeViewModel(repository, store) }
+    val widgetHost = FakeWidgetHost()
+    val viewModel by lazy { HomeViewModel(repository, store, widgetHost, SavedStateHandle()) }
     val drawer by lazy { DrawerViewModel(repository, store) { Locale.US } }
 
     fun edit(change: (HomeLayout) -> HomeLayout) = runBlocking { store.edit(change) }
