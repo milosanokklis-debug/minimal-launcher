@@ -3,6 +3,7 @@ package dev.milo.minimal.home
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -138,6 +139,34 @@ class HomeScreenTest {
         compose.tap("Remove from favorites")
 
         compose.waitForNoText("Mail")
+    }
+
+    @Test
+    fun hiddenAppsAreNotShownButStayStored() {
+        showHome()
+        val stored = home.items()
+        compose.longPress("Mail")
+        compose.tap("Hide")
+        compose.waitForNoText("Mail")
+
+        compose.tap("Work")
+        compose.longPress("Notes")
+        compose.tap("Hide")
+        compose.waitForNoText("Notes")
+
+        compose.onNodeWithText("Chat").assertIsDisplayed()
+        assertEquals(stored, home.items())
+    }
+
+    @Test
+    fun aWidgetItemIsDrawnByItsSlot() {
+        compose.setContent {
+            TestTheme {
+                HomeScreen(home.viewModel, compose.activity) { Text("Widget ${it.id} of ${it.provider}") }
+            }
+        }
+
+        compose.waitForText("Widget 1 of p")
     }
 
     @Test
