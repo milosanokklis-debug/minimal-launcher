@@ -45,6 +45,7 @@ class HomeFixture(source: AppSource, folder: TemporaryFolder) {
 /** Waits until the stored items satisfy [done] and the rows show them. */
 fun HomeRule.waitForItems(home: HomeFixture, done: (List<HomeItem>) -> Boolean) {
     waitUntil(10_000) {
+        waitForIdle()
         val items = home.items()
         done(items) && home.viewModel.rows.value.map { it.item } == items.filterIsInstance<KnownItem>()
     }
