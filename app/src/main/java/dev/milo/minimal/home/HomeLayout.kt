@@ -79,9 +79,11 @@ data class HomeLayout(val items: List<HomeItem> = emptyList()) {
     fun moveInFolder(id: String, key: AppKey, target: AppKey) =
         editFolder(id) { it.copy(apps = it.apps.moved(key, target)) }
 
-    /** Puts a widget at the end, unless [id] is there already. */
-    fun addWidget(id: Int, provider: String, heightDp: Int) =
-        if (widget(id) != null) this else HomeLayout(items + WidgetItem(id, provider, heightDp.coerceIn(WIDGET_HEIGHTS_DP)))
+    /** Puts a widget at the end. It replaces one with its [id], which a backup of another phone can have left. */
+    fun addWidget(id: Int, provider: String, heightDp: Int) = HomeLayout(
+        items.filterNot { it is WidgetItem && it.id == id } +
+            WidgetItem(id, provider, heightDp.coerceIn(WIDGET_HEIGHTS_DP)),
+    )
 
     /** Makes the widget [steps] steps taller, or shorter when negative. */
     fun resizeWidget(id: Int, steps: Int) = HomeLayout(
