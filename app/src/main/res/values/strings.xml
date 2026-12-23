@@ -37,5 +37,8 @@
     <string name="folder_add_apps">Add apps</string>
     <string name="folder_delete">Delete folder</string>
     <string name="folder_empty">Empty folder</string>
+    <string name="preview_clock" translatable="false">12:34</string>
+    <string name="preview_favorite">Favorite</string>
+    <string name="preview_dim">Another app</string>
     <string name="done">Done</string>
 </resources>

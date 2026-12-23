@@ -1,3 +1,82 @@
 package dev.milo.minimal.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.milo.minimal.R
+import dev.milo.minimal.drawer.rowAlignment
+import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.MinimalTheme
+import dev.milo.minimal.theme.MinimalThemeProvider
+import dev.milo.minimal.theme.ThemeInfo
+import dev.milo.minimal.theme.homeBackgroundOf
+import dev.milo.minimal.widgets.Line
+
 const val THEME_PREVIEW_TAG = "themePreview"
+
+private val PREVIEW_HEIGHT = 120.dp
+private const val MAX_CLOCK_SP = 40f
+private const val MAX_LABEL_SP = 16f
+
+/** The name and preview of a theme; a tap picks it. */
+@Composable
+internal fun ThemeRow(info: ThemeInfo, isActive: Boolean, onPick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .selectable(isActive, role = Role.RadioButton, onClick = onPick)
+            .padding(vertical = LocalMinimalTheme.current.spacing.rowDp.dp / 2),
+    ) {
+        Line(info.name, if (isActive) colors.primary else colors.onBackground)
+        ThemePreview(info.theme, if (isActive) colors.primary else colors.outline)
+    }
+}
+
+/** A small home screen in [theme]. Its height is fixed and its text sizes have a maximum, so any theme fits. */
+@Composable
+private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = MinimalThemeProvider(theme) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(PREVIEW_HEIGHT)
+            .clipToBounds()
+            .background(homeBackgroundOf(theme))
+            .border(Dp.Hairline, borderColor)
+            .padding(8.dp)
+            .clearAndSetSemantics { testTag = THEME_PREVIEW_TAG },
+        horizontalAlignment = rowAlignment(theme),
+    ) {
+        Sample(R.string.preview_clock, type.displayLarge, MAX_CLOCK_SP, colors.onBackground)
+        Sample(R.string.preview_favorite, type.bodyLarge, MAX_LABEL_SP, colors.onBackground)
+        Sample(R.string.preview_dim, type.bodyLarge, MAX_LABEL_SP, colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Sample(text: Int, style: TextStyle, maxSp: Float, color: Color) = Text(
+    stringResource(text),
+    color = color,
+    maxLines = 1,
+    style = style.copy(fontSize = minOf(style.fontSize.value, maxSp).sp),
+)

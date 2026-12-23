@@ -28,6 +28,12 @@ val LocalMinimalTheme = staticCompositionLocalOf { MinimalTheme.BuiltIn }
 @Composable
 fun MinimalThemeProvider(registry: ThemeRegistry, content: @Composable () -> Unit) {
     val theme by registry.active.collectAsState()
+    MinimalThemeProvider(theme, content)
+}
+
+/** Draws [content] with [theme]. */
+@Composable
+fun MinimalThemeProvider(theme: MinimalTheme, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMinimalTheme provides theme) {
         MaterialTheme(
             colorScheme = remember(theme) { colorSchemeOf(theme) },

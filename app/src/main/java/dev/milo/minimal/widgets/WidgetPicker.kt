@@ -64,8 +64,9 @@ fun WidgetPicker(host: WidgetHost, newIntents: OnNewIntentProvider, onPick: (App
     }
 }
 
+/** A line of [text] as wide as the screen allows, aligned as the theme says. */
 @Composable
-private fun Line(text: String, color: Color, modifier: Modifier) {
+internal fun Line(text: String, color: Color, modifier: Modifier = Modifier) {
     val theme = LocalMinimalTheme.current
     Column(
         modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp / 2),
