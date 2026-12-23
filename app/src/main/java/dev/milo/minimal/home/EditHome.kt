@@ -38,9 +38,6 @@ import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
 import kotlin.math.abs
 
-private const val HANDLE = "≡"
-private const val CROSS = "×"
-
 /** The home column with a handle to move each row and a button to remove it. Folders still open and close. */
 @Composable
 fun EditHome(
@@ -187,7 +184,7 @@ private fun EditRow(
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Glyph(
-            HANDLE,
+            stringResource(R.string.edit_handle),
             handleModifier.semantics {
                 contentDescription = move
                 customActions = moves
@@ -202,7 +199,7 @@ private fun EditRow(
             style = MaterialTheme.typography.bodyLarge,
         )
         Glyph(
-            CROSS,
+            stringResource(R.string.edit_cross),
             Modifier.clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = remove },
         )
     }

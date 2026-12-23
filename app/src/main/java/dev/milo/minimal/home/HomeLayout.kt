@@ -60,8 +60,6 @@ internal object AppKeySerializer : KSerializer<AppKey> {
 
 /** What the home column shows, top to bottom. Every edit returns a new layout, or this one when it does not apply. */
 data class HomeLayout(val items: List<HomeItem> = emptyList()) {
-    val folders get() = items.filterIsInstance<FolderItem>()
-
     fun isFavorite(key: AppKey) = AppItem(key) in items
 
     fun toggleFavorite(key: AppKey) =
