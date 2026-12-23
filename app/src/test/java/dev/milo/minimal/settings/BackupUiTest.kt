@@ -75,7 +75,10 @@ class BackupUiTest {
 
         pick(backup())
         compose.waitForText(question)
-        compose.waitForText("This replaces your settings and home screen. Themes in the backup are added.")
+        compose.waitForText(
+            "This replaces your settings and home screen. Themes in the backup are added; " +
+                "one with the same id as yours replaces it.",
+        )
         assertEquals(before, stored())
 
         compose.tap("Cancel")
