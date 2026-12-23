@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,14 +29,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -48,6 +53,7 @@ import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeIcons
 import dev.milo.minimal.theme.homeBackgroundOf
+import kotlinx.coroutines.launch
 
 const val ICON_TAG = "appIcon"
 
@@ -60,6 +66,19 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
     val query by viewModel.query.collectAsState()
     val list by viewModel.list.collectAsState()
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    var touchedLetter by remember { mutableStateOf<String?>(null) }
+    val margin = maxOf(theme.spacing.edgeDp.dp, MIN_TOUCH_WIDTH)
+
+    fun touch(letter: String?) {
+        if (letter == touchedLetter) return
+        touchedLetter = letter
+        val row = list.letterRows[letter] ?: return
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        scope.launch { listState.scrollToItem(row) }
+    }
+
     BackHandler(onBack = onClose)
     DisposableEffect(viewModel) { onDispose { viewModel.setQuery("") } }
     LaunchedEffect(list.query) { listState.scrollToItem(0) }
@@ -67,20 +86,40 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
         Modifier
             .fillMaxSize()
             .background(homeBackgroundOf(theme))
-            .safeDrawingPadding()
-            .padding(horizontal = theme.spacing.edgeDp.dp),
+            .safeDrawingPadding(),
     ) {
-        SearchField(query, viewModel::setQuery, onSubmit = { if (viewModel.submit()) onClose() })
-        LazyColumn(Modifier.fillMaxSize(), listState) {
-            items(list.apps, key = { it.key.toString() }) { app ->
-                AppRow(app, viewModel, onClick = { if (viewModel.launch(app.key)) onClose() })
+        SearchField(
+            query,
+            viewModel::setQuery,
+            onSubmit = { if (viewModel.submit()) onClose() },
+            Modifier.padding(horizontal = margin),
+        )
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = margin), listState) {
+                items(list.apps, key = { it.key.toString() }) { app ->
+                    AppRow(app, viewModel, onClick = { if (viewModel.launch(app.key)) onClose() })
+                }
             }
+            if (list.letterRows.isNotEmpty()) {
+                LetterStrip(
+                    list.letterRows.keys.toList(),
+                    touchedLetter,
+                    ::touch,
+                    Modifier.width(margin).align(
+                        when (side) {
+                            DrawerSide.LEFT -> AbsoluteAlignment.CenterLeft
+                            DrawerSide.RIGHT -> AbsoluteAlignment.CenterRight
+                        },
+                    ),
+                )
+            }
+            touchedLetter?.let { LetterBubble(it, Modifier.align(Alignment.Center)) }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit) {
+private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit, modifier: Modifier) {
     val theme = LocalMinimalTheme.current
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.titleLarge.copy(
@@ -94,7 +133,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -
     BasicTextField(
         query,
         onQuery,
-        Modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp),
+        modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp),
         textStyle = style,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onSubmit() }),
