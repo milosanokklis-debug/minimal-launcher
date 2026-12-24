@@ -1,7 +1,9 @@
 """Tests of the parts of emulator_smoke.py that need no emulator."""
 
 import struct
+import subprocess
 import unittest
+from unittest import mock
 
 import emulator_smoke as smoke
 
@@ -104,6 +106,21 @@ class IdleShare(unittest.TestCase):
         before = "cpu  100 0 100 800 0 0 0 0 0 0\ncpu0 100 0 100 800 0 0 0 0 0 0\n"
         after = "cpu  120 0 110 870 0 0 0 0 0 0\ncpu0 120 0 110 870 0 0 0 0 0 0\n"
         self.assertAlmostEqual(smoke.idle_share(before, after), 0.7)
+
+
+class Device(unittest.TestCase):
+    def test_an_adb_call_that_hangs_fails_the_check(self):
+        with mock.patch("subprocess.run", side_effect=subprocess.TimeoutExpired("adb", 60)):
+            with self.assertRaisesRegex(smoke.CheckFailed, "adb reboot.*60 s"):
+                smoke.adb_bytes("reboot")
+
+    def test_kept_is_not_passed_without_a_widget_to_check(self):
+        run = smoke.Smoke("app.apk", None)
+        run.favorite, run.folder_app = "Clock", "Calendar"
+        for name in ("is_home_app", "show_home", "wait_for_label", "check_folder", "check_background"):
+            setattr(run, name, mock.Mock())
+        with self.assertRaisesRegex(smoke.NotTestable, "no widget"):
+            run.check_kept()
 
 
 if __name__ == "__main__":
