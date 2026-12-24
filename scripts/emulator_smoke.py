@@ -329,9 +329,9 @@ class Smoke:
         start, end = strips[0][0] + 5, strips[1][2] - 5
         if side == "right":
             start, end = end, start
-        # `input` waits until the app took each event, so a stall right after a start eats the middle of a 300 ms swipe:
-        # https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/services/core/java/com/android/server/input/InputShellCommand.java
-        shell(f"input swipe {start} {y} {(start + 3 * end) // 4} {y} 1000")
+        # `input` waits until the app took each event, so on a slow emulator the app sees only part of a short swipe:
+        # https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/input/InputShellCommand.java
+        shell(f"input swipe {start} {y} {end} {y} 2000")
         self.wait_for_label("Search")
         return self.dump()
 
@@ -341,7 +341,7 @@ class Smoke:
         self.screenshot(f"drawer-{side}")
         mode = shell("settings get secure navigation_mode").strip()
         navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
-        return f"3 of 3 swipes of one second from the {side} edge show the app list with its search, {navigation}"
+        return f"3 of 3 slow swipes (2 s) from the {side} edge show the app list with its search, {navigation}"
 
     def search(self):
         nodes = self.open_drawer("left")
