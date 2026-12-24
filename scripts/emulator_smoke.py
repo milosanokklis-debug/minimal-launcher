@@ -168,7 +168,7 @@ def wait_for(what, probe, seconds=30):
 
 
 def wait_until_calm(seconds=300):
-    """Waits for the work Android does after a boot, during which it drops touches."""
+    """Waits, at most [seconds], for the work Android does after a boot, which slows every app down."""
     started = time.monotonic()
     idle = 0
     while idle < 0.5 and time.monotonic() < started + seconds:
@@ -329,7 +329,9 @@ class Smoke:
         start, end = strips[0][0] + 5, strips[1][2] - 5
         if side == "right":
             start, end = end, start
-        shell(f"input swipe {start} {y} {(start + 3 * end) // 4} {y} 300")
+        # `input` waits until the app took each event, so a stall right after a start eats the middle of a 300 ms swipe:
+        # https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/services/core/java/com/android/server/input/InputShellCommand.java
+        shell(f"input swipe {start} {y} {(start + 3 * end) // 4} {y} 1000")
         self.wait_for_label("Search")
         return self.dump()
 
@@ -339,7 +341,7 @@ class Smoke:
         self.screenshot(f"drawer-{side}")
         mode = shell("settings get secure navigation_mode").strip()
         navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
-        return f"3 of 3 swipes from the {side} edge show the app list with its search, {navigation}"
+        return f"3 of 3 swipes of one second from the {side} edge show the app list with its search, {navigation}"
 
     def search(self):
         nodes = self.open_drawer("left")
