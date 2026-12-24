@@ -29,6 +29,8 @@ FOLDER_APPS = ("Calendar", "Camera", "Chrome", "Contacts")
 FOLDER = "Tools"
 WIDGET_QUESTIONS = ("Create", "CREATE", "Allow", "Done", "Save")
 
+KNOWN_ISSUES: dict[str, int] = {}
+
 DEVICE_DUMP = "/data/local/tmp/ui.xml"
 ERROR_DIALOG = re.compile(r"(isn.t responding|keeps stopping|has stopped)$")
 
@@ -127,8 +129,20 @@ def render_report(title, results):
     return "\n".join([f"## {title}", "", "| Item | Result | How it was checked, or why not |", "|---|---|---|", *rows, ""])
 
 
+def failure(item, note, known_issues):
+    """The result of a failed item. One with a filed issue is not a failure of the run."""
+    status = f"{FAILED} (known, #{known_issues[item]})" if item in known_issues else FAILED
+    return Result(item, status, note)
+
+
 def exit_code(results):
     return int(any(status == FAILED for _, status, _ in results))
+
+
+def idle_share(before, after):
+    """The part of the CPU time that was idle between two readings of /proc/stat."""
+    spent = [int(late) - int(early) for early, late in zip(*(text.splitlines()[0].split()[1:] for text in (before, after)))]
+    return spent[3] / sum(spent)
 
 
 def adb_bytes(*arguments, timeout=60):
@@ -151,6 +165,17 @@ def wait_for(what, probe, seconds=30):
             raise CheckFailed(f"{what}: not within {seconds} s")
         time.sleep(0.5)
     return answer
+
+
+def wait_until_calm(seconds=300):
+    """Waits for the work Android does after a boot, during which it drops touches."""
+    started = time.monotonic()
+    idle = 0
+    while idle < 0.5 and time.monotonic() < started + seconds:
+        before = shell("cat /proc/stat")
+        time.sleep(5)
+        idle = idle_share(before, shell("cat /proc/stat"))
+    print(f"CPU {idle:.0%} idle after {time.monotonic() - started:.0f} s", flush=True)
 
 
 def front_package():
@@ -228,14 +253,14 @@ class Smoke:
     def check(self, item, action):
         started = time.monotonic()
         try:
-            status, note = PASSED, action()
+            result = Result(item, PASSED, action())
         except NotTestable as reason:
-            status, note = NOT_TESTABLE, str(reason)
+            result = Result(item, NOT_TESTABLE, str(reason))
         except (CheckFailed, subprocess.TimeoutExpired) as problem:
-            status, note = FAILED, " ".join(str(problem).split())
+            result = failure(item, " ".join(str(problem).split()), KNOWN_ISSUES)
             self.save_evidence(re.sub(r"\W+", "-", item.lower()))
-        self.results.append(Result(item, status, note))
-        print(f"{status}: {item}: {note} ({time.monotonic() - started:.0f} s)", flush=True)
+        self.results.append(result)
+        print(f"{result.status}: {item}: {result.note} ({time.monotonic() - started:.0f} s)", flush=True)
 
     def save_evidence(self, name):
         try:
@@ -267,11 +292,11 @@ class Smoke:
         return PACKAGE in answer
 
     def home_returns(self):
-        go_home()
+        self.show_home()
         shell("am start -W -a android.settings.SETTINGS")
         wait_for_front(SETTINGS_PACKAGE)
-        go_home()
-        return "Home, Android's Settings, Home again: Minimal is in front"
+        self.show_home()
+        return "Home, Android's Settings, Home again: Minimal is in front and drawn"
 
     def wait_for_label(self, label, seconds=30):
         return wait_for(f"“{label}” on screen", lambda: find(self.dump(), label), seconds)
@@ -309,11 +334,12 @@ class Smoke:
         return self.dump()
 
     def drawer_from(self, side):
-        self.open_drawer(side)
+        for _ in range(3):
+            self.open_drawer(side)
         self.screenshot(f"drawer-{side}")
         mode = shell("settings get secure navigation_mode").strip()
         navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
-        return f"swipe from the {side} edge, {navigation}: the app list with its search"
+        return f"3 of 3 swipes from the {side} edge show the app list with its search, {navigation}"
 
     def search(self):
         nodes = self.open_drawer("left")
@@ -429,6 +455,7 @@ class Smoke:
         wait_for("Android after the reboot", is_up, seconds=420)
         shell("logcat -G 16M")
         shell("wm dismiss-keyguard")
+        wait_until_calm()
         wait_for("Minimal in front after the reboot", lambda: front_package() == PACKAGE, seconds=120)
         kept = self.check_kept()
         self.screenshot("after-reboot")
@@ -459,6 +486,7 @@ class Smoke:
 
     def run(self):
         shell("logcat -G 16M")
+        wait_until_calm()
         self.check("Install", self.install)
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
