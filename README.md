@@ -76,3 +76,12 @@ To use a theme's look in Victoria Launcher, tap **Make Victoria file** in the sa
 
 Gradle with JDK 17: `./gradlew assembleDebug testDebugUnitTest lintDebug`.
 `themes/*.json` files are copied into the APK under `assets/themes/`.
+
+## Test on an emulator
+
+The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
+main features. It runs on pull requests that change the test itself. To start it by hand: **Actions > emulator > Run
+workflow**, and pick a branch whose newest **android** run is green.
+
+The result table is in the summary of the run. The screenshots and logs are under **Artifacts**, in
+**emulator-report-api-26** and **emulator-report-api-35**.
