@@ -451,7 +451,7 @@ class Smoke:
         def is_up():
             try:
                 return shell('echo "$(getprop sys.boot_completed)$(getprop debug.minimal.smoke)"').strip() == "1"
-            except CheckFailed:
+            except (CheckFailed, subprocess.TimeoutExpired):
                 return False
 
         wait_for("Android after the reboot", is_up, seconds=420)
