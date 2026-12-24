@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [35]
+        api-level: [26, 35]
     steps:
       - uses: actions/checkout@v7
       - run: gh run download ${{ needs.android-run.outputs.id }} --name app-debug --dir apk
@@ -71,7 +71,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           ram-size: 3072M
-          script: python3 scripts/diag.py apk/app-debug.apk
+          script: python3 scripts/emulator_smoke.py apk/app-debug.apk report
       - name: Show the report
         if: always()
         run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
