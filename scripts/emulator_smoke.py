@@ -5,7 +5,9 @@ usage: emulator_smoke.py <app-debug.apk> <output folder>
 Writes report.md, screenshots, UI dumps and logcat to the output folder. Exits with 1 when an item failed.
 """
 
+import json
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -20,6 +22,12 @@ SETTINGS_PACKAGE = "com.android.settings"
 PASSED = "passed"
 FAILED = "failed"
 NOT_TESTABLE = "not testable"
+
+THEMES = Path(__file__).parent.parent / "themes"
+FAVORITES = ("Clock", "Files", "Messages", "Phone")
+FOLDER_APPS = ("Calendar", "Camera", "Chrome", "Contacts")
+FOLDER = "Tools"
+WIDGET_QUESTIONS = ("Create", "CREATE", "Allow", "Done", "Save")
 
 DEVICE_DUMP = "/data/local/tmp/ui.xml"
 ERROR_DIALOG = re.compile(r"(isn.t responding|keeps stopping|has stopped)$")
@@ -71,6 +79,35 @@ def parse_nodes(dump):
 def find(nodes, label):
     """The first node whose whole text or description is [label], or None."""
     return next((node for node in nodes if label in (node.text, node.description)), None)
+
+
+def around(nodes, node):
+    """The nodes that [node] is drawn in, itself included."""
+    x, y = node.center
+    return [outer for outer in nodes if outer.bounds[0] <= x < outer.bounds[2] and outer.bounds[1] <= y < outer.bounds[3]]
+
+
+def is_chosen(nodes, label):
+    """Whether the radio button or check box named [label] is on."""
+    node = find(nodes, label)
+    return node is not None and any(outer.chosen for outer in around(nodes, node))
+
+
+def clickable_labels(nodes):
+    return [node.text for node in nodes if node.text and any(outer.clickable for outer in around(nodes, node))]
+
+
+def shows_widget(nodes):
+    """Whether there are views of another app, which Minimal only has in a widget."""
+    owners = {node.resource_id.partition(":id/")[0] for node in nodes}
+    return bool(owners - {"", "android", PACKAGE})
+
+
+def pixel(raw, x, y):
+    """The color at [x], [y] of a raw screencap: a header of 12 or 16 bytes that starts with the size, then RGBA."""
+    width, height = struct.unpack_from("<2I", raw)
+    start = len(raw) - 4 * width * height + 4 * (y * width + x)
+    return "#" + raw[start : start + 3].hex().upper()
 
 
 def app_problems(logcat):
@@ -140,6 +177,20 @@ def tap(node):
     shell(f"input tap {x} {y}")
 
 
+def long_press(node):
+    x, y = node.center
+    shell(f"input swipe {x} {y} {x} {y} 1200")
+
+
+def background():
+    """The color of the screen in the left margin, halfway down."""
+    return pixel(adb_bytes("exec-out", "screencap"), 20, 1200)
+
+
+def theme_background(theme):
+    return json.loads((THEMES / f"{theme.lower()}.json").read_text())["colors"]["background"]
+
+
 class Smoke:
     """One run of all items on the emulator. An item is a method that returns how it was checked, or raises."""
 
@@ -148,6 +199,9 @@ class Smoke:
         self.output = output
         self.results = []
         self.last_dump = ""
+        self.favorite = None
+        self.folder_app = None
+        self.widget = None
 
     def dump(self):
         """The nodes on screen; a dump that finds no idle screen is taken again."""
@@ -219,12 +273,189 @@ class Smoke:
         go_home()
         return "Home, Android's Settings, Home again: Minimal is in front"
 
+    def wait_for_label(self, label, seconds=30):
+        return wait_for(f"“{label}” on screen", lambda: find(self.dump(), label), seconds)
+
+    def tap_label(self, label):
+        tap(self.wait_for_label(label))
+
+    def show_home(self):
+        """Presses Home and returns the nodes of the bare home screen."""
+        go_home()
+
+        def bare_home():
+            nodes = self.dump()
+            return nodes if find(nodes, "All apps") and not find(nodes, "Search") else None
+
+        return wait_for("the bare home screen", bare_home)
+
+    def open_home_menu(self, choice):
+        left, top, right, bottom = self.show_home()[0].bounds
+        x, y = (left + right) // 2, top + (bottom - top) * 85 // 100
+        shell(f"input swipe {x} {y} {x} {y} 1200")
+        self.tap_label(choice)
+
+    def open_drawer(self, side):
+        """Swipes in from the "left" or "right" edge, below the middle where Android leaves the edge to Minimal."""
+        strips = sorted(node.bounds for node in self.show_home() if node.description == "All apps")
+        if len(strips) != 2:
+            raise CheckFailed(f"{len(strips)} edge strips instead of 2")
+        y = strips[0][1] + (strips[0][3] - strips[0][1]) * 66 // 100
+        start, end = strips[0][0] + 5, strips[1][2] - 5
+        if side == "right":
+            start, end = end, start
+        shell(f"input swipe {start} {y} {(start + 3 * end) // 4} {y} 300")
+        self.wait_for_label("Search")
+        return self.dump()
+
+    def drawer_from(self, side):
+        self.open_drawer(side)
+        self.screenshot(f"drawer-{side}")
+        mode = shell("settings get secure navigation_mode").strip()
+        navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
+        return f"swipe from the {side} edge, {navigation}: the app list with its search"
+
+    def search(self):
+        nodes = self.open_drawer("left")
+        other = self.first_present(nodes, FAVORITES)
+        tap(find(nodes, "Search"))
+        shell("input text sett")
+        row = self.wait_for_label("Settings")
+        wait_for(f"“{other}” filtered out", lambda: not find(self.dump(), other))
+        self.screenshot("search")
+        tap(row)
+        wait_for_front(SETTINGS_PACKAGE)
+        return f"“sett” leaves Settings and hides {other}; a tap opens Android's Settings"
+
+    def first_present(self, nodes, labels):
+        label = next((label for label in labels if find(nodes, label)), None)
+        if label is None:
+            raise CheckFailed(f"none of {', '.join(labels)} in the list")
+        return label
+
+    def add_favorite(self):
+        nodes = self.open_drawer("left")
+        favorite = self.first_present(nodes, FAVORITES)
+        long_press(find(nodes, favorite))
+        self.tap_label("Add to favorites")
+        if not find(self.show_home(), favorite):
+            raise CheckFailed(f"{favorite} is not on home")
+        self.favorite = favorite
+        self.tap_label(favorite)
+        wait_for("the favorite's app in front", lambda: front_package() not in (None, PACKAGE))
+        return f"{favorite}, by a long press in the drawer; it is on home and a tap opens it"
+
+    def add_folder(self):
+        self.open_home_menu("New folder")
+        self.wait_for_label("Save")
+        shell(f"input text {FOLDER}")
+        self.wait_for_label(FOLDER)
+        self.tap_label("Save")
+        wait_for("the name dialog closed", lambda: not find(self.dump(), "Save"))
+        long_press(self.wait_for_label(FOLDER))
+        self.tap_label("Add apps")
+        self.wait_for_label("Done")
+        app = self.first_present(self.dump(), FOLDER_APPS)
+        self.tap_label(app)
+        wait_for(f"{app} ticked", lambda: is_chosen(self.dump(), app))
+        self.tap_label("Done")
+        self.folder_app = app
+        self.check_folder()
+        self.screenshot("home-folder-open")
+        return f"“{FOLDER}” by a long press on home, {app} added; the open folder shows it"
+
+    def check_folder(self):
+        self.show_home()
+        self.tap_label(FOLDER)
+        self.wait_for_label(self.folder_app)
+
+    def add_widget(self):
+        self.open_home_menu("Add widget")
+        if "ComponentInfo{" not in shell("dumpsys appwidget"):
+            raise NotTestable("the emulator image has no widgets")
+        offered = wait_for("a widget in the list", lambda: clickable_labels(self.dump()))
+        self.screenshot("widget-list")
+        widget = next((label for label in offered if "clock" in label.lower()), offered[0])
+        self.tap_label(widget)
+        asked = []
+
+        def on_home():
+            nodes = self.dump()
+            for question in WIDGET_QUESTIONS:
+                if button := find(nodes, question):
+                    asked.append(question)
+                    tap(button)
+                    return False
+            return find(nodes, "All apps") and shows_widget(nodes)
+
+        wait_for(f"the widget {widget} on home", on_home, seconds=60)
+        self.widget = widget
+        return f"{widget}; Android asked: {', '.join(asked) or 'nothing'}; its views are on home"
+
+    def open_settings(self):
+        self.open_home_menu("Settings")
+        self.wait_for_label("Font size")
+        self.screenshot("settings")
+        return "from the home menu; the font size option shows"
+
+    def pick_theme(self, theme):
+        self.open_home_menu("Themes")
+        self.tap_label(theme)
+        wait_for(f"{theme} selected", lambda: is_chosen(self.dump(), theme))
+        self.show_home()
+        self.check_background(theme)
+        self.screenshot(f"home-{theme.lower()}")
+        return f"its row is selected and home has its background {theme_background(theme)}"
+
+    def check_background(self, theme):
+        color = theme_background(theme)
+        wait_for(f"the background {color} of {theme}", lambda: background() == color)
+
+    def force_stop(self):
+        shell(f"am force-stop {PACKAGE}")
+        return self.check_kept()
+
+    def reboot(self):
+        self.save_logcat("logcat-before-reboot")
+        shell("setprop debug.minimal.smoke before-reboot")
+        adb_bytes("reboot")
+
+        def is_up():
+            try:
+                return shell('echo "$(getprop sys.boot_completed)$(getprop debug.minimal.smoke)"').strip() == "1"
+            except CheckFailed:
+                return False
+
+        wait_for("Android after the reboot", is_up, seconds=420)
+        shell("logcat -G 16M")
+        shell("wm dismiss-keyguard")
+        wait_for("Minimal in front after the reboot", lambda: front_package() == PACKAGE, seconds=120)
+        kept = self.check_kept()
+        self.screenshot("after-reboot")
+        return f"Android starts into Minimal; {kept}"
+
+    def check_kept(self):
+        """Checks that Minimal still has all that the items before added, with the Paper theme."""
+        if not (self.favorite and self.folder_app):
+            raise CheckFailed("the favorite or the folder was never added, so there is nothing to keep")
+        if not self.is_home_app():
+            raise CheckFailed("Minimal is no longer the home app")
+        self.show_home()
+        self.wait_for_label(self.favorite)
+        self.check_folder()
+        if self.widget:
+            wait_for(f"the widget {self.widget}", lambda: shows_widget(self.dump()))
+        self.check_background("Paper")
+        widget = f"widget {self.widget}" if self.widget else "no widget was there to check"
+        return f"still the home app, with {self.favorite}, “{FOLDER}” with {self.folder_app}, {widget}, and Paper"
+
     def no_problems(self):
         self.save_logcat("logcat")
-        problems = app_problems((self.output / "logcat.txt").read_text(errors="replace"))
+        logs = sorted(self.output.glob("logcat*.txt"))
+        problems = [line for log in logs for line in app_problems(log.read_text(errors="replace"))]
         if problems:
             raise CheckFailed("; ".join(problems[:5]))
-        return "no crash, native crash or ANR of Minimal in logcat (all buffers)"
+        return f"no crash, native crash or ANR of Minimal in {' and '.join(log.name for log in logs)}"
 
     def run(self):
         shell("logcat -G 16M")
@@ -232,9 +463,18 @@ class Smoke:
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Home returns to Minimal", self.home_returns)
-        self.screenshot("home")
+        self.check("Drawer from the left edge", lambda: self.drawer_from("left"))
+        self.check("Drawer from the right edge", lambda: self.drawer_from("right"))
+        self.check("Search finds and opens an app", self.search)
+        self.check("Add a favorite", self.add_favorite)
+        self.check("Add a folder", self.add_folder)
+        self.check("Add a widget", self.add_widget)
+        self.check("Settings opens", self.open_settings)
+        for theme in ("Ink", "Minimal", "Paper"):
+            self.check(f"Theme {theme}", lambda: self.pick_theme(theme))
+        self.check("Kept after a force stop", self.force_stop)
+        self.check("Kept after a reboot", self.reboot)
         self.check("No crash or ANR", self.no_problems)
-        (self.output / "last-ui.xml").write_text(self.last_dump)
 
 
 def main(arguments):
