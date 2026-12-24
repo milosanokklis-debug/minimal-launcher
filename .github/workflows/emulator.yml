@@ -71,7 +71,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           ram-size: 3072M
-          script: python3 scripts/emulator_smoke.py apk/app-debug.apk report
+          script: python3 scripts/diag.py apk/app-debug.apk
       - name: Show the report
         if: always()
         run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi

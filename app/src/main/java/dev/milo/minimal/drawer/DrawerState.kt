@@ -38,11 +38,13 @@ class DrawerState(private val scope: CoroutineScope) {
         sliding?.cancel()
         this.side = side
         position = (position + delta * side.inward / width).coerceIn(0f, 1f)
+        android.util.Log.i("DrawerDiag", "t=${android.os.SystemClock.uptimeMillis()} drag $delta -> $position")
     }
 
     /** Ends a drag: a fling decides by its direction, anything slower than [minFling] by the nearest end. */
     fun release(velocity: Float, minFling: Int, width: Int) {
         val inward = velocity * side.inward
+        android.util.Log.i("DrawerDiag", "t=${android.os.SystemClock.uptimeMillis()} release v=$inward min=$minFling at $position")
         slide(open = if (abs(inward) >= minFling) inward > 0 else position > 0.5f, inward / width)
     }
 
