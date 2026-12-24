@@ -15,7 +15,7 @@ smoke.install(); smoke.start(); smoke.become_home_app()
 def back_log(lines=6):
     text = s.shell("dumpsys activity service com.android.systemui/.SystemUIService")
     (out / "sysui.txt").write_text(text)
-    hits = re.findall(r"(?m)^.*(?:Gesture \\[|allowed=|mExcludeRegion|mUnrestrictedExcludeRegion).*$", text)
+    hits = re.findall(r"(?m)^.*(?:Gesture \[|allowed=|mExcludeRegion|mUnrestrictedExcludeRegion).*$", text)
     return hits[-lines:]
 
 def swipe(side, ms=1000):
