@@ -1,5 +1,6 @@
 """Tests of the parts of emulator_smoke.py that need no emulator."""
 
+import struct
 import unittest
 
 import emulator_smoke as smoke
@@ -54,6 +55,41 @@ class AppProblems(unittest.TestCase):
     def test_starting_the_app_is_no_problem(self):
         log = "12-23 20:00:01.000 600 700 I ActivityManager: Start proc 4242:dev.milo.minimal/u0a190 for activity\n"
         self.assertEqual(smoke.app_problems(log), [])
+
+
+class Pixel(unittest.TestCase):
+    PIXELS = bytes.fromhex("000000ff" "faf7f0ff" "0e0e10ff" "ff8800ff" "102030ff" "405060ff")
+
+    def test_is_read_below_the_header_of_old_and_new_android(self):
+        for name, header in {
+            "API 26": struct.pack("<3I", 3, 2, 1),
+            "API 28 and up": struct.pack("<4I", 3, 2, 1, 1),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(smoke.pixel(header + self.PIXELS, 1, 0), "#FAF7F0")
+                self.assertEqual(smoke.pixel(header + self.PIXELS, 2, 1), "#405060")
+
+
+class Chosen(unittest.TestCase):
+    ROWS = """<hierarchy><node bounds="[0,0][1080,2400]" checked="false" selected="false">
+<node bounds="[63,100][1017,500]" checked="false" selected="false"><node text="Ink" bounds="[63,110][200,160]" /></node>
+<node bounds="[63,500][1017,900]" checked="true" selected="false"><node text="Paper" bounds="[63,510][200,560]" /></node>
+</node></hierarchy>"""
+
+    def test_is_the_row_around_the_name(self):
+        nodes = smoke.parse_nodes(self.ROWS)
+        self.assertTrue(smoke.is_chosen(nodes, "Paper"))
+        self.assertFalse(smoke.is_chosen(nodes, "Ink"))
+        self.assertFalse(smoke.is_chosen(nodes, "Minimal"))
+
+
+class ExitCode(unittest.TestCase):
+    def test_only_a_failed_item_fails_the_run(self):
+        passed = smoke.Result("Start", smoke.PASSED, "in front")
+        untested = smoke.Result("Widget", smoke.NOT_TESTABLE, "the image has none")
+        failed = smoke.Result("Folder", smoke.FAILED, "not on home")
+        self.assertEqual(smoke.exit_code([passed, untested]), 0)
+        self.assertEqual(smoke.exit_code([passed, failed]), 1)
 
 
 if __name__ == "__main__":
