@@ -146,7 +146,10 @@ def idle_share(before, after):
 
 
 def adb_bytes(*arguments, timeout=60):
-    done = subprocess.run(["adb", *arguments], capture_output=True, timeout=timeout)
+    try:
+        done = subprocess.run(["adb", *arguments], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired as problem:
+        raise CheckFailed(f"adb {' '.join(arguments)}: no answer within {timeout} s") from problem
     if done.returncode != 0:
         output = (done.stdout + done.stderr).decode(errors="replace").strip()
         raise CheckFailed(f"adb {' '.join(arguments)} exited with {done.returncode}: {output[-300:]}")
@@ -256,7 +259,7 @@ class Smoke:
             result = Result(item, PASSED, action())
         except NotTestable as reason:
             result = Result(item, NOT_TESTABLE, str(reason))
-        except (CheckFailed, subprocess.TimeoutExpired) as problem:
+        except CheckFailed as problem:
             result = failure(item, " ".join(str(problem).split()), KNOWN_ISSUES)
             self.save_evidence(re.sub(r"\W+", "-", item.lower()))
         self.results.append(result)
@@ -266,7 +269,7 @@ class Smoke:
         try:
             self.screenshot(f"failed-{name}")
             self.dump()
-        except (CheckFailed, subprocess.TimeoutExpired) as problem:
+        except CheckFailed as problem:
             print(f"no evidence of {name}: {problem}", flush=True)
         (self.output / f"failed-{name}.xml").write_text(self.last_dump)
 
@@ -451,7 +454,7 @@ class Smoke:
         def is_up():
             try:
                 return shell('echo "$(getprop sys.boot_completed)$(getprop debug.minimal.smoke)"').strip() == "1"
-            except (CheckFailed, subprocess.TimeoutExpired):
+            except CheckFailed:
                 return False
 
         wait_for("Android after the reboot", is_up, seconds=420)
@@ -472,11 +475,11 @@ class Smoke:
         self.show_home()
         self.wait_for_label(self.favorite)
         self.check_folder()
-        if self.widget:
-            wait_for(f"the widget {self.widget}", lambda: shows_widget(self.dump()))
         self.check_background("Paper")
-        widget = f"widget {self.widget}" if self.widget else "no widget was there to check"
-        return f"still the home app, with {self.favorite}, “{FOLDER}” with {self.folder_app}, {widget}, and Paper"
+        if not self.widget:
+            raise NotTestable("all else is kept, but there was no widget to check")
+        wait_for(f"the widget {self.widget}", lambda: shows_widget(self.dump()))
+        return f"still the home app, with {self.favorite}, “{FOLDER}” with {self.folder_app}, widget {self.widget}, and Paper"
 
     def no_problems(self):
         self.save_logcat("logcat")
