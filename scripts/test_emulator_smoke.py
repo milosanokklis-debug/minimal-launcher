@@ -91,6 +91,20 @@ class ExitCode(unittest.TestCase):
         self.assertEqual(smoke.exit_code([passed, untested]), 0)
         self.assertEqual(smoke.exit_code([passed, failed]), 1)
 
+    def test_a_known_failure_does_not_fail_the_run_but_still_reads_failed(self):
+        known = smoke.failure("Widget", "not on home", {"Widget": 7})
+        new = smoke.failure("Folder", "not on home", {"Widget": 7})
+        self.assertEqual(smoke.exit_code([known]), 0)
+        self.assertEqual(smoke.exit_code([known, new]), 1)
+        self.assertIn("| Widget | failed (known, #7) | not on home |", smoke.render_report("API 35", [known]))
+
+
+class IdleShare(unittest.TestCase):
+    def test_is_the_idle_part_of_the_time_between_two_readings(self):
+        before = "cpu  100 0 100 800 0 0 0 0 0 0\ncpu0 100 0 100 800 0 0 0 0 0 0\n"
+        after = "cpu  120 0 110 870 0 0 0 0 0 0\ncpu0 120 0 110 870 0 0 0 0 0 0\n"
+        self.assertAlmostEqual(smoke.idle_share(before, after), 0.7)
+
 
 if __name__ == "__main__":
     unittest.main()
