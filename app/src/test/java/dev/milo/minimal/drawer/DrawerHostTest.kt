@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
@@ -62,6 +64,12 @@ class DrawerHostTest {
         compose.onRoot().performTouchInput {
             swipe(Offset(from * (width - 1), centerY), Offset(to * (width - 1), centerY), millis)
         }
+        compose.waitForIdle()
+    }
+
+    /** Drags from the center by [distance] along x, too slowly for a fling. */
+    private fun dragSlowly(distance: Dp) {
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(distance.toPx(), 0f), 2_000) }
         compose.waitForIdle()
     }
 
@@ -110,18 +118,33 @@ class DrawerHostTest {
     }
 
     @Test
-    fun aShortSlowDragGoesBack() {
-        swipe(from = 0f, to = 0.2f, millis = 5_000)
+    fun aSwipeToTheRightFromTheMiddleOpens() {
+        swipe(from = 0.4f, to = 0.7f)
 
-        assertClosed()
+        assertOpen()
     }
 
     @Test
-    fun aSwipeFromTheMiddleDoesNothing() {
-        swipe(from = 0.4f, to = 0.9f)
+    fun aSwipeToTheLeftFromTheMiddleOpens() {
+        swipe(from = 0.6f, to = 0.3f)
+
+        assertOpen()
+    }
+
+    @Test
+    fun aSlowDragOpensOnlyWhenLongEnough() {
+        dragSlowly(30.dp)
         assertClosed()
 
-        swipe(from = 0.6f, to = 0.1f)
+        dragSlowly(60.dp)
+        assertOpen()
+    }
+
+    @Test
+    fun aMostlyVerticalDragOpensNothing() {
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(60.dp.toPx(), 90.dp.toPx())) }
+        compose.waitForIdle()
+
         assertClosed()
     }
 
