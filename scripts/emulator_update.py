@@ -18,6 +18,7 @@ from emulator_smoke import (
     PACKAGE,
     CheckFailed,
     Smoke,
+    clear_error_dialogs,
     find,
     front_package,
     press,
@@ -171,6 +172,7 @@ class Update(Smoke):
     def run(self):
         shell("logcat -G 16M")
         wait_until_calm()
+        clear_error_dialogs()
         self.releases.publish((self.apks / "lower.apk").read_bytes(), LOWER)
         self.check("Install the lower version", self.install)
         self.check("Start", self.start)

@@ -188,6 +188,20 @@ def wait_until_calm(seconds=300):
     print(f"CPU {idle:.0%} idle after {time.monotonic() - started:.0f} s", flush=True)
 
 
+def frozen_apps(events):
+    """The packages that Android reports as not responding in an event log."""
+    return set(re.findall(r"am_anr\s*: \[\d+,\d+,([\w.]+),", events))
+
+
+def clear_error_dialogs():
+    """Removes the dialogs about apps that froze during the boot, and stops new ones. They cover the app and take its
+    taps, while the UI dump shows only the app. Minimal's own problems are read from the log."""
+    shell("settings put global hide_error_dialogs 1")
+    for package in sorted(frozen_apps(shell("logcat -d -b events"))):
+        print(f"{package} froze during the boot, stopping it", flush=True)
+        shell(f"am force-stop {package}")
+
+
 def front_package():
     """The package of the activity in front, or None while there is none."""
     match = re.search(r"ResumedActivity[:=] ?ActivityRecord\{\S+ u\d+ ([\w.]+)/", shell("dumpsys activity activities"))
@@ -542,6 +556,7 @@ class Smoke:
     def run(self):
         shell("logcat -G 16M")
         wait_until_calm()
+        clear_error_dialogs()
         self.check("Install", self.install)
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
