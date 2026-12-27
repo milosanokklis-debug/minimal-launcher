@@ -59,7 +59,19 @@ class UpdateViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Shows an update that is already downloaded, and makes the daily check when it is due. Its failures stay quiet. */
-    fun onSettingsOpened() = Unit
+    fun onSettingsOpened() {
+        viewModelScope.launch {
+            if (_state.value == UpdateState.Idle) {
+                updater.downloaded()?.let { showWhenIdle(UpdateState.Downloaded(it.versionName)) }
+            }
+            if (!prefs.claimDailyCheck(now())) return@launch
+            try {
+                find()?.let { showWhenIdle(UpdateState.Available(it)) }
+            } catch (error: UpdateException) {
+                Log.i("Updates", "the daily check failed", error)
+            }
+        }
+    }
 
     fun check() = work {
         _state.value = UpdateState.Checking
@@ -87,7 +99,9 @@ class UpdateViewModel(
         installer.askPermission()
     }
 
-    fun onResume() = Unit
+    fun onResume() {
+        if (saved.remove<Boolean>(PERMISSION_ASKED) == true) install()
+    }
 
     fun setChecksDaily(on: Boolean) {
         viewModelScope.launch { prefs.setChecksForUpdates(on) }

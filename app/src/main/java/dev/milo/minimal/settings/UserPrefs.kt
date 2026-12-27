@@ -135,7 +135,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
 }
 
 private val SETTING_NAMES =
-    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT).map { it.name }
+    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT, DAILY_UPDATE_CHECK).map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
 
