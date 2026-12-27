@@ -324,6 +324,11 @@ class Smoke:
     def tap_label(self, label):
         tap(self.wait_for_label(label))
 
+    def choose(self, label):
+        """Taps the radio button or check box named [label] and waits until it is on."""
+        self.tap_label(label)
+        wait_for(f"“{label}” chosen", lambda: is_chosen(self.dump(), label))
+
     def show_home(self):
         """Presses Home and returns the nodes of the bare home screen."""
         go_home()
@@ -387,8 +392,7 @@ class Smoke:
 
     def theme_color_background(self):
         self.open_home_menu("Settings")
-        self.tap_label("Theme colour")
-        wait_for("Theme colour selected", lambda: is_chosen(self.dump(), "Theme colour"))
+        self.choose("Theme colour")
         color = theme_background("Minimal")
         self.show_home()
         wait_for("home without the wallpaper", lambda: not shows_wallpaper(raw_screen(), color))
@@ -435,8 +439,7 @@ class Smoke:
         self.tap_label("Add apps")
         self.wait_for_label("Done")
         app = self.first_present(self.dump(), FOLDER_APPS)
-        self.tap_label(app)
-        wait_for(f"{app} ticked", lambda: is_chosen(self.dump(), app))
+        self.choose(app)
         self.tap_label("Done")
         self.folder_app = app
         self.check_folder()
@@ -479,8 +482,7 @@ class Smoke:
 
     def pick_theme(self, theme):
         self.open_home_menu("Themes")
-        self.tap_label(theme)
-        wait_for(f"{theme} selected", lambda: is_chosen(self.dump(), theme))
+        self.choose(theme)
         self.show_home()
         self.check_background(theme)
         self.screenshot(f"home-{theme.lower()}")
