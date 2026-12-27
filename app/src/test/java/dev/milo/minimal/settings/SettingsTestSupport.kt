@@ -31,18 +31,22 @@ import org.junit.rules.TemporaryFolder
 /** Where nothing answers. */
 private const val NO_SERVER = "http://127.0.0.1:1/latest"
 
-/** The real settings parts with [bundled] theme files; everything but a downloaded update is stored in [folder]. */
+/**
+ * The real settings parts with [bundled] theme files; everything but a downloaded update is stored in [folder].
+ * Without a [latestUrl] the daily check finds no server and leaves [data] alone.
+ */
 class SettingsFixture(
     folder: TemporaryFolder,
     vararg bundled: String,
     source: AppSource = FakeSource(),
-    private val latestUrl: String = NO_SERVER,
+    private val latestUrl: String? = null,
 ) {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(Dispatchers.Default)
     val themesFolder = folder.root.resolve("themes")
-    val data = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+    val data = store(folder, "settings")
     val prefs = UserPrefs(data)
+    private val updatePrefs = if (latestUrl == null) UserPrefs(store(folder, "updates")) else prefs
     val registry = ThemeRegistry(
         FolderThemeSource(themesFolder),
         object : ThemeSource {
@@ -68,9 +72,12 @@ class SettingsFixture(
 
     /** What the updates start from again after Android has ended the app. */
     fun newUpdates(): UpdateViewModel {
-        val updater = Updater(latestUrl, updatesFolder, { installed }, { downloaded }, timeoutMillis = 5_000)
-        return UpdateViewModel(updater, prefs, Installer(context), savedState) { now }
+        val updater = Updater(latestUrl ?: NO_SERVER, updatesFolder, { installed }, { downloaded }, timeoutMillis = 5_000)
+        return UpdateViewModel(updater, updatePrefs, Installer(context), savedState) { now }
     }
+
+    private fun store(folder: TemporaryFolder, name: String) =
+        PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("$name.preferences_pb") }
 
     init {
         runBlocking { registry.reload() }
