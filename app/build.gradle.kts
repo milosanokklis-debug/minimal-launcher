@@ -8,6 +8,18 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val buildNumber = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
+val updateUrl = providers.gradleProperty("updateUrl")
+    .getOrElse("https://api.github.com/repos/milosanokklis-debug/minimal-launcher/releases/latest")
+
+val releaseSigning = listOf(
+    "RELEASE_KEYSTORE_FILE",
+    "RELEASE_KEYSTORE_PASSWORD",
+    "RELEASE_KEY_ALIAS",
+    "RELEASE_KEY_PASSWORD",
+).associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+val missingSigning = releaseSigning.filterValues(String::isEmpty).keys.toList()
+
 android {
     namespace = "dev.milo.minimal"
     compileSdk = 35
@@ -16,9 +28,20 @@ android {
         applicationId = "dev.milo.minimal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
-        buildConfigField("String", "UPDATE_URL", "\"\"")
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+        buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
+        manifestPlaceholders["usesCleartextTraffic"] = updateUrl.startsWith("http://")
+    }
+
+    if (missingSigning.isEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseSigning.getValue("RELEASE_KEYSTORE_FILE"))
+            storePassword = releaseSigning.getValue("RELEASE_KEYSTORE_PASSWORD")
+            keyAlias = releaseSigning.getValue("RELEASE_KEY_ALIAS")
+            keyPassword = releaseSigning.getValue("RELEASE_KEY_PASSWORD")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
     compileOptions {
@@ -39,6 +62,15 @@ android {
 kotlin {
     jvmToolchain(17)
 }
+
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    val missing = missingSigning
+    doLast {
+        if (missing.isNotEmpty()) throw GradleException("A release build needs ${missing.joinToString()}")
+    }
+}
+tasks.matching { it.name == "packageRelease" || it.name == "packageReleaseBundle" }
+    .configureEach { dependsOn(checkReleaseSigning) }
 
 tasks.withType<Test>().configureEach {
     inputs.files(
