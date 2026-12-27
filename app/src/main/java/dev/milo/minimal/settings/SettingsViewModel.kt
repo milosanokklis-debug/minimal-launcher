@@ -7,6 +7,7 @@ import dev.milo.minimal.R
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeImport
@@ -83,6 +84,10 @@ class SettingsViewModel(
 
     fun pickTheme(id: String) {
         viewModelScope.launch { prefs.setThemeId(id) }
+    }
+
+    fun setBackground(background: Background) {
+        viewModelScope.launch { prefs.setBackground(background) }
     }
 
     fun setFontScale(scale: Float?) {

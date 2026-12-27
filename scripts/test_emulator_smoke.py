@@ -72,6 +72,22 @@ class Pixel(unittest.TestCase):
                 self.assertEqual(smoke.pixel(header + self.PIXELS, 2, 1), "#405060")
 
 
+class ShowsWallpaper(unittest.TestCase):
+    WIDTH, HEIGHT = 40, 20
+
+    def screen(self, color_at):
+        pixels = (bytes.fromhex(color_at(x, y)) + b"\xff" for y in range(self.HEIGHT) for x in range(self.WIDTH))
+        return struct.pack("<3I", self.WIDTH, self.HEIGHT, 1) + b"".join(pixels)
+
+    def test_not_when_only_the_text_in_the_middle_differs(self):
+        raw = self.screen(lambda x, y: "ffffff" if 10 < x < 30 else "000000")
+        self.assertFalse(smoke.shows_wallpaper(raw, "#000000"))
+
+    def test_when_a_side_differs_somewhere(self):
+        raw = self.screen(lambda x, y: "102030" if x > 30 and y > 14 else "000000")
+        self.assertTrue(smoke.shows_wallpaper(raw, "#000000"))
+
+
 class Chosen(unittest.TestCase):
     ROWS = """<hierarchy><node bounds="[0,0][1080,2400]" checked="false" selected="false">
 <node bounds="[63,100][1017,500]" checked="false" selected="false"><node text="Ink" bounds="[63,110][200,160]" /></node>

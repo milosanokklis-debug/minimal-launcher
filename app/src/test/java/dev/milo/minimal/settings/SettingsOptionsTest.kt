@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.drawer.waitForText
@@ -21,6 +22,7 @@ import dev.milo.minimal.theme.ThemeAlignment
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,6 +77,27 @@ class SettingsOptionsTest {
     private fun waitForStored(vararg names: String) = compose.waitUntil(10_000) {
         compose.waitForIdle()
         storedNames() == names.toSet()
+    }
+
+    private fun stored(name: String) = runBlocking { settings.data.data.first() }[stringPreferencesKey(name)]
+
+    @Test
+    fun backgroundIsTheFirstOptionAndPhoneWallpaperUntilChosen() {
+        waitForSelected("Background: Phone wallpaper")
+        val top = compose.onNodeWithText("Background").fetchSemanticsNode().positionInRoot.y
+        assertTrue(top < compose.onNodeWithText("Font size").fetchSemanticsNode().positionInRoot.y)
+
+        choose("Background: Theme colour")
+        waitForSelected("Background: Theme colour")
+        assertEquals("theme", stored("background"))
+
+        settings.viewModel.pickTheme("other")
+        waitForStored("background", "theme_id")
+        waitForSelected("Background: Theme colour")
+
+        choose("Background: Phone wallpaper")
+        waitForSelected("Background: Phone wallpaper")
+        assertEquals("wallpaper", stored("background"))
     }
 
     @Test

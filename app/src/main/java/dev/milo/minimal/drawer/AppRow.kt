@@ -40,8 +40,8 @@ const val ICON_TAG = "appIcon"
 
 private val GRAYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
-/** The space beside rows: the theme's, but enough to keep them clear of the drawer's edge strips. */
-internal fun screenMargin(theme: MinimalTheme) = maxOf(theme.spacing.edgeDp.dp, MIN_TOUCH_WIDTH)
+/** The space beside rows: the theme's, but enough for the drawer's letters. */
+internal fun screenMargin(theme: MinimalTheme) = maxOf(theme.spacing.edgeDp.dp, EDGE_WIDTH)
 
 internal fun rowAlignment(theme: MinimalTheme) = when (theme.alignment) {
     ThemeAlignment.START -> Alignment.Start

@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -66,7 +67,6 @@ import dev.milo.minimal.drawer.ThemedMenu
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
 import dev.milo.minimal.theme.LocalMinimalTheme
-import dev.milo.minimal.theme.homeBackgroundOf
 
 const val HOME_TAG = "home"
 const val CLOCK_TAG = "clock"
@@ -129,7 +129,7 @@ fun HomeScreen(
             }
         }
 
-    Box(Modifier.fillMaxSize().background(homeBackgroundOf(theme)).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -313,6 +313,8 @@ private fun ClockText(
             it.setTextColor(color.toArgb())
             it.textSize = style.fontSize.value
             it.typeface = typeface as Typeface
+            val shadow = style.shadow ?: Shadow.None
+            it.setShadowLayer(shadow.blurRadius, shadow.offset.x, shadow.offset.y, shadow.color.toArgb())
             if (pattern != null) {
                 it.format12Hour = pattern
                 it.format24Hour = pattern

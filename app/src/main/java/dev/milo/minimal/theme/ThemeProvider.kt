@@ -12,14 +12,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+
+private val TEXT_SHADOW = 2.dp
+
+/** `dimText` is made for the theme's own background, so over a wallpaper dim text is see-through text instead. */
+private const val DIM_ALPHA = 0.85f
 
 /** The active theme, for what [MaterialTheme] has no place for: icons, alignment, spacing, clock style. */
 val LocalMinimalTheme = staticCompositionLocalOf { MinimalTheme.BuiltIn }
@@ -43,12 +51,33 @@ fun MinimalThemeProvider(theme: MinimalTheme, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Draws home and the drawer, [content], in the active theme's colors for the chosen [background]. [wallpaper] is the
+ * main color of the phone's wallpaper, null when it is not known.
+ */
+@Composable
+fun HomeThemeProvider(background: Background, wallpaper: Color?, content: @Composable () -> Unit) {
+    val theme = LocalMinimalTheme.current
+    val blur = with(LocalDensity.current) { TEXT_SHADOW.toPx() }
+    MaterialTheme(
+        colorScheme = remember(theme, background, wallpaper) { homeColorSchemeOf(theme, background, wallpaper) },
+        typography = remember(theme, background, blur) {
+            val shadow = Shadow(oppositeOf(themeColor(theme.colors.text)), blurRadius = blur)
+            typographyOf(theme, shadow.takeIf { background == Background.WALLPAPER })
+        },
+        content = content,
+    )
+}
+
+/** What the user wants to see behind home and the drawer, with any theme. */
+enum class Background { WALLPAPER, THEME }
+
 /** The color of a [ThemeColors] field. */
 fun themeColor(hex: String) = Color(hex.toColorInt())
 
 private fun String.hasAlpha() = length == "#AARRGGBB".length
 
-/** What the home screen paints behind itself: an opaque color, or a tint over the wallpaper. */
+/** What the settings, the widget list and the theme previews paint behind themselves: an opaque color, or a tint over the wallpaper. */
 fun homeBackgroundOf(theme: MinimalTheme): Color {
     val color = themeColor(theme.colors.background)
     return when {
@@ -74,11 +103,28 @@ fun colorSchemeOf(theme: MinimalTheme): ColorScheme {
     )
 }
 
+/** [colorSchemeOf] for home and the drawer; its background is what they paint over the wallpaper. */
+internal fun homeColorSchemeOf(theme: MinimalTheme, background: Background, wallpaper: Color?): ColorScheme {
+    val scheme = colorSchemeOf(theme)
+    val solid = scheme.background.copy(alpha = 1f)
+    if (background == Background.THEME) return scheme.copy(background = solid)
+    val text = scheme.onBackground
+    val hasOwnScrim = theme.backgroundMode == BackgroundMode.WALLPAPER && theme.colors.background.hasAlpha()
+    return scheme.copy(
+        background = if (hasOwnScrim) {
+            scheme.background
+        } else {
+            solid.copy(alpha = scrimAlpha(solid, text, wallpaper ?: worstBehind(text)))
+        },
+        onSurfaceVariant = text.copy(alpha = text.alpha * DIM_ALPHA),
+    )
+}
+
 /** The date style is `headline`. */
-fun typographyOf(theme: MinimalTheme): Typography {
+fun typographyOf(theme: MinimalTheme, shadow: Shadow? = null): Typography {
     val weight = fontWeightOf(theme.font.weight)
     val family = fontFamilyOf(theme.font.family, weight)
-    fun style(size: Float) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp)
+    fun style(size: Float) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, shadow = shadow)
 
     val clock = style(theme.font.clockSp)
     val date = style(theme.font.dateSp)

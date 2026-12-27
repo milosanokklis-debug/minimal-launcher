@@ -5,6 +5,7 @@ import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
 import android.view.View.MeasureSpec.makeMeasureSpec
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
@@ -44,5 +45,19 @@ class HomeWidgetViewTest {
     fun aListThatFitsOrIsHiddenDoesNotScroll() {
         assertFalse(widgetWithList(contentHeight = 50).scrollsAt(50f, 150f))
         assertFalse(widgetWithList(contentHeight = 500, View.INVISIBLE).scrollsAt(50f, 150f))
+    }
+
+    @Test
+    fun onlyWhatScrollsLeftOrRightScrollsSideways() {
+        val row = HorizontalScrollView(context).apply { addView(View(context).apply { minimumWidth = 500 }) }
+        val widget = FrameLayout(context).apply {
+            addView(row, FrameLayout.LayoutParams(100, 100).apply { topMargin = 100 })
+            measure(makeMeasureSpec(100, EXACTLY), makeMeasureSpec(200, EXACTLY))
+            layout(0, 0, 100, 200)
+        }
+
+        assertTrue(widget.scrollsSidewaysAt(50f, 150f))
+        assertFalse("beside the row", widget.scrollsSidewaysAt(50f, 50f))
+        assertFalse("a vertical list", widgetWithList(contentHeight = 500).scrollsSidewaysAt(50f, 150f))
     }
 }

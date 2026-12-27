@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,10 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -39,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
-import dev.milo.minimal.theme.homeBackgroundOf
-import kotlinx.coroutines.launch
 
 /** The full-screen app list with its search. Asks to be closed on back and after launching an app. */
 @Composable
@@ -49,17 +43,17 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
     val query by viewModel.query.collectAsState()
     val list by viewModel.list.collectAsState()
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    var touchedLetter by remember { mutableStateOf<String?>(null) }
+    var touched by remember { mutableStateOf<LetterTouch?>(null) }
     val margin = screenMargin(theme)
 
-    fun touch(letter: String?) {
-        if (letter == touchedLetter) return
-        touchedLetter = letter
-        val row = list.letterRows[letter] ?: return
+    fun touch(touch: LetterTouch?) {
+        val isNewLetter = touch?.letter != touched?.letter
+        touched = touch
+        val row = list.letterRows[touch?.letter] ?: return
+        if (!isNewLetter) return
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        scope.launch { listState.scrollToItem(row) }
+        listState.requestScrollToItem(row)
     }
 
     BackHandler(onBack = onClose)
@@ -68,7 +62,7 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
     Column(
         Modifier
             .fillMaxSize()
-            .background(homeBackgroundOf(theme))
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
     ) {
         SearchField(
@@ -77,26 +71,20 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
             onSubmit = { if (viewModel.submit()) onClose() },
             Modifier.padding(horizontal = margin),
         )
-        Box(Modifier.fillMaxSize()) {
+        val withApps = list.letterRows.keys
+        val hasLetters = withApps.isNotEmpty()
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(if (hasLetters) Modifier.letterTouches(list.letters, withApps, side, margin, ::touch) else Modifier),
+        ) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = margin), listState) {
                 items(list.apps, key = { it.key.toString() }) { app ->
                     AppRow(app, viewModel, onClick = { if (viewModel.launch(app.key)) onClose() })
                 }
             }
-            if (list.letterRows.isNotEmpty()) {
-                LetterStrip(
-                    list.letterRows.keys.toList(),
-                    touchedLetter,
-                    ::touch,
-                    Modifier.width(margin).align(
-                        when (side) {
-                            DrawerSide.LEFT -> AbsoluteAlignment.CenterLeft
-                            DrawerSide.RIGHT -> AbsoluteAlignment.CenterRight
-                        },
-                    ),
-                )
-            }
-            touchedLetter?.let { LetterBubble(it, Modifier.align(Alignment.Center)) }
+            if (hasLetters) LetterStrip(list.letters, withApps, touched?.letter, side, margin)
+            touched?.let { LetterBubble(it, side, margin) }
         }
     }
 }

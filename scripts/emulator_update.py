@@ -176,6 +176,7 @@ class Update(Smoke):
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Add a favorite", self.add_favorite)
+        self.check("Theme colour background", self.theme_color_background)
         self.check("Theme Paper", lambda: self.pick_theme("Paper"))
         self.check("Refuse another key", self.refuse_other_key)
         self.check("Update in the app", self.update)

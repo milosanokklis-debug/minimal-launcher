@@ -69,6 +69,9 @@
     <string name="victoria_not_font_family">The theme’s font: Victoria gets sans serif</string>
     <string name="victoria_not_mono_icons">Mono icons: Victoria shows its own icon style</string>
     <string name="victoria_not_size">A size outside Victoria’s range was limited to it</string>
+    <string name="option_background">Background</string>
+    <string name="background_wallpaper">Phone wallpaper</string>
+    <string name="background_theme">Theme colour</string>
     <string name="option_font_size">Font size</string>
     <string name="option_text_color">Text color</string>
     <string name="option_alignment">Alignment</string>

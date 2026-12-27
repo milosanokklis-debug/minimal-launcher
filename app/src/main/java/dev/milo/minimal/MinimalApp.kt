@@ -8,6 +8,7 @@ import dev.milo.minimal.settings.Backup
 import dev.milo.minimal.settings.UserPrefs
 import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
@@ -19,6 +20,10 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Holds what the whole app shares, for as long as its process lives. */
@@ -27,6 +32,8 @@ class MinimalApp : Application() {
     lateinit var prefs: UserPrefs
         private set
     lateinit var themes: ThemeRegistry
+        private set
+    lateinit var background: StateFlow<Background>
         private set
     lateinit var themeLibrary: ThemeLibrary
         private set
@@ -39,6 +46,7 @@ class MinimalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         prefs = UserPrefs(settingsStore)
+        background = prefs.theme.map { it.background }.stateIn(scope, SharingStarted.Eagerly, Background.WALLPAPER)
         val folder = filesDir.resolve("themes")
         themes = ThemeRegistry(FolderThemeSource(folder), AssetThemeSource(assets), prefs, scope)
         themeLibrary = ThemeLibrary(folder, themes)

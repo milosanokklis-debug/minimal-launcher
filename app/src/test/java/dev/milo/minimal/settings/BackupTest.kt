@@ -205,6 +205,19 @@ class BackupTest {
     }
 
     @Test
+    fun theBackgroundIsRestoredAndGoesBackToTheDefaultWithoutOne() = backupTest {
+        val background = stringPreferencesKey("background")
+        val old = Phone(this, "old").apply { data.edit { it[background] = "theme" } }
+        val new = Phone(this, "new")
+
+        new.backup.restore(old.backup.export())
+        assertEquals("theme", new.stored()["background"])
+
+        new.backup.restore(document())
+        assertEquals(null, new.stored()["background"])
+    }
+
+    @Test
     fun onlyWidgetsOfThisPhoneAreKeptAndDroppedOnesAreFreed() = backupTest {
         val phone = Phone(this, "phone")
         val calendar = AppKey("calendar", "Month", 0)
@@ -287,6 +300,8 @@ class BackupTest {
             "theme_font_scale" to "null",
             "theme_text_color" to "\"red\"",
             "theme_alignment" to "\"left\"",
+            "background" to "\"photo\"",
+            "background" to "1",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")
