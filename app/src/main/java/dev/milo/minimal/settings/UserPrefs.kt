@@ -141,7 +141,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         var isDue = false
         store.edit {
             val last = it[LAST_UPDATE_CHECK]
-            isDue = it[DAILY_UPDATE_CHECK] != false && (last == null || now < last || now - last > DAY_MILLIS)
+            isDue = it[DAILY_UPDATE_CHECK] != false && (last == null || now < last || now - last > 2 * DAY_MILLIS)
             if (isDue) it[LAST_UPDATE_CHECK] = now
         }
         return isDue
