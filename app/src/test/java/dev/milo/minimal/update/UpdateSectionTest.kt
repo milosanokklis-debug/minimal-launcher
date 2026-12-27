@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import dev.milo.minimal.BuildConfig
 import dev.milo.minimal.home.tap
@@ -19,7 +20,6 @@ import dev.milo.minimal.settings.SettingsFixture
 import dev.milo.minimal.settings.SettingsScreen
 import dev.milo.minimal.settings.scrollSettingsTo
 import dev.milo.minimal.theme.MinimalThemeProvider
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
 
 private const val CHECK = "Check for updates"
 private const val DOWNLOAD = "Download and install"
@@ -60,6 +61,7 @@ class UpdateSectionTest {
     @Before
     fun setUp() {
         settings = SettingsFixture(folder, latestUrl = gitHub.latestUrl)
+        forgetTheFoldersOfOtherTests()
         allowInstalls(true)
         shadowOf(app).clearNextStartedActivities()
         compose.setContent {
@@ -70,6 +72,10 @@ class UpdateSectionTest {
             }
         }
     }
+
+    /** FileProvider keeps its folders in a static field, and each test has another cache folder. */
+    private fun forgetTheFoldersOfOtherTests() =
+        ReflectionHelpers.getStaticField<MutableMap<*, *>>(FileProvider::class.java, "sCache").clear()
 
     private fun allowInstalls(allowed: Boolean) =
         shadowOf(app.packageManager).setCanRequestPackageInstalls(allowed)
@@ -281,7 +287,10 @@ class UpdateSectionTest {
         open(daily = true)
         waitForRequests(1)
         tapInList(DAILY)
-        compose.waitUntil(10_000) { !runBlocking { settings.prefs.checksForUpdates.first() } }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            !settings.updates.checksDaily.value
+        }
 
         settings.now += 48 * HOUR
         reopen()
