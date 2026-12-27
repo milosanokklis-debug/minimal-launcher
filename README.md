@@ -7,7 +7,7 @@ It uses the network only for updates. Android 8.0 (API 26) or newer.
 ## Install
 
 1. On the phone, open
-   https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk. It always downloads
+   <https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk>. It always downloads
    the newest version; you need no GitHub account.
 2. Open the downloaded file. When Android asks, allow your browser or file manager to install unknown apps.
 3. Tap **Install**.
@@ -16,7 +16,7 @@ It uses the network only for updates. Android 8.0 (API 26) or newer.
 
 1. In Minimal, **Settings > Export backup**.
 2. Uninstall Minimal, then install it with the steps above.
-3. **Settings > Restore backup**. Widgets are not in the backup: add them again.
+3. **Settings > Restore backup**. Widgets do not come back with it: add them again.
 
 After that, updates install over the top and keep your settings.
 
