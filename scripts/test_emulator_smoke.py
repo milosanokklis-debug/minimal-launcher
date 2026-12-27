@@ -40,6 +40,15 @@ class FindNode(unittest.TestCase):
         self.assertIsNone(smoke.find(smoke.parse_nodes(DUMP), "Files"))
 
 
+class FrozenApps(unittest.TestCase):
+    def test_names_each_app_that_did_not_respond_once(self):
+        log = ANR_EVENT.format(package="com.android.launcher") * 2 + CRASH_EVENT.format(package="com.android.nfc")
+        self.assertEqual(smoke.frozen_apps(log), {"com.android.launcher"})
+
+    def test_a_calm_boot_has_none(self):
+        self.assertEqual(smoke.frozen_apps(""), set())
+
+
 class AppProblems(unittest.TestCase):
     def test_finds_each_kind_for_minimal_only(self):
         for name, sample in {
