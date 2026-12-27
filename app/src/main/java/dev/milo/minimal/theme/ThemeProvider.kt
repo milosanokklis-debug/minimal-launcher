@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 
-private val TEXT_SHADOW = 4.dp
+private val TEXT_SHADOW = 2.dp
 
 /** `dimText` is made for the theme's own background, so over a wallpaper dim text is see-through text instead. */
 private const val DIM_ALPHA = 0.85f
