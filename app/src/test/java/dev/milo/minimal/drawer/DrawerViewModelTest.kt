@@ -72,6 +72,7 @@ class DrawerViewModelTest {
 
         assertEquals(listOf("1Password", "Éclair", "Mail", "Maps", "Zoom"), list.names)
         assertEquals(listOf("#" to 0, "E" to 1, "M" to 2, "Z" to 4), list.letterRows.toList())
+        assertEquals("#ABCDEFGHIJKLMNOPQRSTUVWXYZ", list.letters.joinToString(""))
     }
 
     @Test
@@ -91,6 +92,7 @@ class DrawerViewModelTest {
 
         assertEquals(listOf("1Password", "Zoom"), list.names)
         assertEquals(listOf("#" to 0, "Z" to 1), list.letterRows.toList())
+        assertEquals(listOf("#", "Z"), list.letters)
     }
 
     @Test

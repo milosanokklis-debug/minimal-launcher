@@ -79,6 +79,16 @@ class LetterStripTest {
     }
 
     @Test
+    fun everyPlaceOnTheStripGivesTheNearestLetterWithApps() {
+        val letters = listOf("#") + ('A'..'Z').map { it.toString() }
+        val withApps = setOf("A", "M", "Z")
+
+        val picked = (0..270).map { nearestWithApps(letterAt(it.toFloat(), 270, letters), letters, withApps) }
+
+        assertEquals(List(80) { "A" } + List(120) { "M" } + List(71) { "Z" }, picked)
+    }
+
+    @Test
     fun draggingJumpsToEachLetterWithABubbleAndOneHaptic() {
         showDrawer()
 

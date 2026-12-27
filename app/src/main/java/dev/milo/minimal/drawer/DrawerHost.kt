@@ -45,9 +45,10 @@ const val DRAWER_TAG = "drawer"
 internal val EDGE_WIDTH = 24.dp
 
 /** Android ignores exclusion rects beyond this height per edge: https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav */
-private val MAX_EXCLUSION_HEIGHT = 200.dp
+internal val MAX_EXCLUSION_HEIGHT = 200.dp
 
-private val LOWER_MIDDLE = BiasAlignment(0f, 0.4f)
+/** Where the thumb rests along an edge. */
+internal val LOWER_MIDDLE = BiasAlignment(0f, 0.4f)
 
 /** A slower drag has to be this long to open or close the drawer. */
 private val MIN_DRAG = 48.dp
