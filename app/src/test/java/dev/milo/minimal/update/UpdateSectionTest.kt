@@ -80,8 +80,9 @@ class UpdateSectionTest {
     private fun allowInstalls(allowed: Boolean) =
         shadowOf(app.packageManager).setCanRequestPackageInstalls(allowed)
 
-    private fun open(daily: Boolean = false) {
+    private fun open(daily: Boolean = false, storageIsFull: Boolean = false) {
         runBlocking { settings.prefs.setChecksForUpdates(daily) }
+        if (storageIsFull) check(folder.root.resolve("settings.preferences_pb.tmp/full").mkdirs())
         isOpen = true
         compose.waitForIdle()
     }
@@ -309,6 +310,18 @@ class UpdateSectionTest {
 
         assertAbsent("GitHub gave an answer")
         assertAbsent("is available")
+    }
+
+    @Test
+    fun aPhoneThatCannotSaveStaysQuietUntilAskedToCheck() {
+        open(daily = true, storageIsFull = true)
+        see(CHECK)
+        assertAbsent("cannot be saved")
+        assertEquals(emptyList<String>(), gitHub.requests)
+
+        tapInList(CHECK)
+
+        see("cannot be saved")
     }
 
     @Test
