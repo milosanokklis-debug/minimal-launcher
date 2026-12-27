@@ -114,7 +114,7 @@ private fun <T> reading(failure: UpdateProblem, action: () -> T): T = try {
     throw UpdateException(failure, error)
 }
 
-private fun <T> saving(action: () -> T): T = try {
+internal inline fun <T> saving(action: () -> T): T = try {
     action()
 } catch (error: IOException) {
     throw UpdateException(UpdateProblem.NOT_SAVED, error)

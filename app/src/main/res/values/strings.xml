@@ -125,7 +125,7 @@
     <string name="update_bad_answer">GitHub gave an answer that Minimal cannot use. Try again later.</string>
     <string name="update_no_apk">The newest release has no APK. Try again later.</string>
     <string name="update_cut_off">The download stopped before it was complete. Try again.</string>
-    <string name="update_not_saved">The download cannot be saved. Free some storage and try again.</string>
+    <string name="update_not_saved">The update cannot be saved. Free some storage and try again.</string>
     <string name="update_unreadable">The downloaded file is not a usable APK and was deleted. Try again.</string>
     <string name="update_wrong_package">The downloaded APK is a different app and was deleted.</string>
     <string name="update_wrong_certificate">The downloaded APK is not signed with the key of this app and was deleted. To move to a build with another key, export a backup, uninstall Minimal and install it again from https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk</string>

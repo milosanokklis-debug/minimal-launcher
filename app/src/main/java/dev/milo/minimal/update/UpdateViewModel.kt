@@ -64,8 +64,8 @@ class UpdateViewModel(
             if (_state.value == UpdateState.Idle) {
                 updater.downloaded()?.let { showWhenIdle(UpdateState.Downloaded(it.versionName)) }
             }
-            if (!prefs.claimDailyCheck(now())) return@launch
             try {
+                if (!saving { prefs.claimDailyCheck(now()) }) return@launch
                 find()?.let { showWhenIdle(UpdateState.Available(it)) }
             } catch (error: UpdateException) {
                 Log.i("Updates", "the daily check failed", error)
@@ -107,7 +107,8 @@ class UpdateViewModel(
         viewModelScope.launch { prefs.setChecksForUpdates(on) }
     }
 
-    private suspend fun find(): Release? = updater.findNewer().also { prefs.setFoundUpdate(it?.versionName) }
+    private suspend fun find(): Release? =
+        updater.findNewer().also { saving { prefs.setFoundUpdate(it?.versionName) } }
 
     private suspend fun openInstaller() {
         val version = updater.downloaded()?.versionName ?: throw UpdateException(UpdateProblem.UNREADABLE_APK)
