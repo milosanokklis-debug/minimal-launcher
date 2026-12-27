@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,10 +22,33 @@ class ManifestTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun noInternetPermission() {
+    fun asksForNoOtherPermissions() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        val own = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
 
-        assertFalse(Manifest.permission.INTERNET in info.requestedPermissions.orEmpty())
+        assertEquals(
+            setOf(
+                Manifest.permission.REQUEST_DELETE_PACKAGES,
+                "android.permission.EXPAND_STATUS_BAR",
+                Manifest.permission.SET_ALARM,
+                Manifest.permission.INTERNET,
+                Manifest.permission.REQUEST_INSTALL_PACKAGES,
+            ),
+            own.toSet(),
+        )
+    }
+
+    @Test
+    fun onlyTheUpdatesFolderIsSharedAndOnlyOnRequest() {
+        val authority = "${context.packageName}.updates"
+        val provider = context.packageManager.resolveContentProvider(authority, 0)
+        assertEquals(false, provider?.exported)
+
+        val uri = FileProvider.getUriForFile(context, authority, context.cacheDir.resolve("updates/minimal.apk"))
+        assertEquals("content", uri.scheme)
+        listOf(context.cacheDir.resolve("other.apk"), context.filesDir.resolve("themes/ink.json")).forEach {
+            assertThrows(IllegalArgumentException::class.java) { FileProvider.getUriForFile(context, authority, it) }
+        }
     }
 
     @Test
