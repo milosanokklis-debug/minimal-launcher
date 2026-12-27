@@ -66,7 +66,8 @@ class Updater(
     }
 
     private fun <T> get(url: String, action: (InputStream) -> T): T {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = reading(UpdateProblem.BAD_ANSWER) { URL(url).openConnection() } as? HttpURLConnection
+            ?: throw UpdateException(UpdateProblem.BAD_ANSWER)
         connection.connectTimeout = timeoutMillis
         connection.readTimeout = timeoutMillis
         try {
