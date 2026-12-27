@@ -61,6 +61,7 @@ class Updater(
         if (!apk.exists()) return@withContext null
         val facts = read(apk)
         if (refusalOf(facts, installed()) == null) return@withContext facts
+        apk.delete()
         null
     }
 

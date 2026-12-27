@@ -17,8 +17,10 @@ data class PackageFacts(
 /** Why [apk] may not replace the [installed] app; null when it may. */
 internal fun refusalOf(apk: PackageFacts?, installed: PackageFacts): UpdateProblem? = when {
     apk == null -> UpdateProblem.UNREADABLE_APK
-    false -> UpdateProblem.NO_CERTIFICATE
-    apk.versionCode < installed.versionCode -> UpdateProblem.NOT_NEWER
+    apk.packageName != installed.packageName -> UpdateProblem.WRONG_PACKAGE
+    apk.certificates.isEmpty() || installed.certificates.isEmpty() -> UpdateProblem.NO_CERTIFICATE
+    apk.certificates != installed.certificates -> UpdateProblem.WRONG_CERTIFICATE
+    apk.versionCode <= installed.versionCode -> UpdateProblem.NOT_NEWER
     else -> null
 }
 
