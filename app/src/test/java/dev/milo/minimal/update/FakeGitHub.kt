@@ -28,15 +28,16 @@ class FakeGitHub : ExternalResource() {
     fun releaseJson(tag: String, asset: String = "minimal.apk", bytes: Int = apkBytes) =
         """{"tag_name":"$tag","draft":false,"assets":[{"name":"$asset","size":$bytes,"browser_download_url":"$address/minimal.apk"}]}"""
 
-    override fun before() {
-        thread(isDaemon = true) {
-            while (!server.isClosed) runCatching { answer(server.accept()) }
-        }
+    private val answering = thread(start = false, isDaemon = true) {
+        while (!server.isClosed) runCatching { answer(server.accept()) }
     }
+
+    override fun before() = answering.start()
 
     override fun after() {
         server.close()
         open.forEach(Socket::close)
+        answering.join(5_000)
     }
 
     fun close() = after()
