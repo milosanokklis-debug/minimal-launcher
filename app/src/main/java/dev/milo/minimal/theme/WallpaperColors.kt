@@ -39,12 +39,11 @@ fun wallpaperColors(context: Context): Flow<Color?> {
         }
 }
 
-/** How opaque [background] has to be over [wallpaper] to make [text] readable, and no more than that. */
+/** The least opaque [background] over [wallpaper] that makes [text] readable, or the most readable one if none does. */
 internal fun scrimAlpha(background: Color, text: Color, wallpaper: Color): Float {
-    val percent = SCRIM_PERCENTS.firstOrNull {
-        contrast(text, background.copy(alpha = it / 100f).compositeOver(wallpaper)) >= READABLE
-    }
-    return (percent ?: SCRIM_PERCENTS.last) / 100f
+    fun contrastAt(percent: Int) = contrast(text, background.copy(alpha = percent / 100f).compositeOver(wallpaper))
+    val percent = SCRIM_PERCENTS.firstOrNull { contrastAt(it) >= READABLE } ?: SCRIM_PERCENTS.maxBy(::contrastAt)
+    return percent / 100f
 }
 
 /** From 1, the same, to 21, black and white; [back] is opaque. */
