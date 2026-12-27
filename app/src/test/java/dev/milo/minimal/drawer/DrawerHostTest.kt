@@ -35,6 +35,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.widgets.HomeWidgetView
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -78,9 +79,10 @@ class DrawerHostTest {
         compose.waitForIdle()
     }
 
-    /** Drags from the center by [distance] along x, too slowly for a fling. */
+    /** Drags from the center by [distance] along x at 43 dp/s: too slow for a fling, too fast for a long press. */
     private fun dragSlowly(distance: Dp) {
-        compose.onRoot().performTouchInput { swipe(center, center + Offset(distance.toPx(), 0f), 2_000) }
+        val millis = (abs(distance.value) / 43 * 1_000).toLong()
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(distance.toPx(), 0f), millis) }
         compose.waitForIdle()
     }
 
