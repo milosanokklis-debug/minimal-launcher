@@ -26,11 +26,6 @@ jobs:
           cache-provider: basic
       - run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
-      - name: TEMPORARY show the failures in full
-        if: failure()
-        run: |
-          cd app/build/test-results/testDebugUnitTest
-          grep -l "<failure" *.xml | xargs -I{} sh -c 'echo "== {}"; grep -v "at org.gradle\|at java.base\|at org.junit" {} | cut -c1-300 | head -n 700'
       - name: A release build without a signing key must fail
         run: |
           if ./gradlew assembleRelease > release.log 2>&1; then
