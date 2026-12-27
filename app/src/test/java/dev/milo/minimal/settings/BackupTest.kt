@@ -93,6 +93,7 @@ class BackupTest {
         prefs.setThemeFontScale(1.1f)
         prefs.setThemeTextColor("#112233")
         prefs.setThemeAlignment(ThemeAlignment.END)
+        prefs.setChecksForUpdates(false)
         library.import(ink)
         library.import(paper)
         val widget = addWidget(clock)
@@ -157,7 +158,8 @@ class BackupTest {
                 "theme_id": "ink",
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
-                "theme_alignment": "end"
+                "theme_alignment": "end",
+                "daily_update_check": false
               },
               "homeLayout": {
                 "layoutVersion": 1,
@@ -285,9 +287,23 @@ class BackupTest {
             "theme_font_scale" to "null",
             "theme_text_color" to "\"red\"",
             "theme_alignment" to "\"left\"",
+            "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")
         }
+    }
+
+    @Test
+    fun whatTheLastUpdateCheckFoundStaysOnThePhone() = backupTest {
+        val phone = Phone(this, "phone")
+        phone.prefs.claimDailyCheck(5)
+        phone.prefs.setFoundUpdate("0.1.2")
+
+        assertEquals(document(), phone.backup.export())
+        phone.backup.restore(document())
+
+        assertEquals("0.1.2", phone.prefs.foundUpdate.first())
+        assertEquals(false, phone.prefs.claimDailyCheck(6))
     }
 
     @Test

@@ -50,7 +50,7 @@ class SettingsOptionsTest {
         settings = SettingsFixture(folder, source = FakeSource(mail, notes))
         compose.setContent {
             MinimalThemeProvider(settings.registry) {
-                SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {})
+                SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {})
             }
         }
     }

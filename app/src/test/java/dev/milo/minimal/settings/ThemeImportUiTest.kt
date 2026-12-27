@@ -47,7 +47,7 @@ class ThemeImportUiTest {
         settings = SettingsFixture(folder)
         compose.setContent {
             MinimalThemeProvider(settings.registry) {
-                SettingsScreen(settings.viewModel, compose.activity, startAtThemes = true, onClose = {})
+                SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = true, onClose = {})
             }
         }
     }

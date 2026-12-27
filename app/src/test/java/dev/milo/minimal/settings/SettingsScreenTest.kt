@@ -49,7 +49,7 @@ class SettingsScreenTest {
     private fun show(settings: SettingsFixture, startAtThemes: Boolean = false) = compose.setContent {
         MinimalThemeProvider(settings.registry) {
             drawn = LocalMinimalTheme.current
-            SettingsScreen(settings.viewModel, compose.activity, startAtThemes, onClose = { closed++ })
+            SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes, onClose = { closed++ })
         }
     }
 
