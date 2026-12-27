@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
-import dev.milo.minimal.theme.homeBackgroundOf
 
 /** The full-screen app list with its search. Asks to be closed on back and after launching an app. */
 @Composable
@@ -63,7 +62,7 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
     Column(
         Modifier
             .fillMaxSize()
-            .background(homeBackgroundOf(theme))
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
     ) {
         SearchField(

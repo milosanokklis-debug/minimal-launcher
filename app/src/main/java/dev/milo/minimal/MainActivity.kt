@@ -12,10 +12,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -26,9 +29,11 @@ import dev.milo.minimal.home.HomeScreen
 import dev.milo.minimal.home.HomeViewModel
 import dev.milo.minimal.settings.SettingsScreen
 import dev.milo.minimal.settings.SettingsViewModel
+import dev.milo.minimal.theme.HomeThemeProvider
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightBackground
+import dev.milo.minimal.theme.wallpaperColors
 import dev.milo.minimal.widgets.WidgetFrame
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetPrompt
@@ -62,6 +67,8 @@ class MainActivity : ComponentActivity() {
             MinimalThemeProvider(app.themes) {
                 val lightBackground = hasLightBackground(LocalMinimalTheme.current)
                 SideEffect { drawBehindBars(lightBackground) }
+                val background by app.background.collectAsState()
+                val wallpaper by remember { wallpaperColors(app) }.collectAsStateWithLifecycle(null)
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 val goHome = { screen = Screen.HOME }
                 when (screen) {
@@ -76,13 +83,15 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.THEMES, Screen.SETTINGS ->
                         SettingsScreen(settings, newIntents = this, startAtThemes = screen == Screen.THEMES, onClose = goHome)
-                    Screen.HOME -> DrawerHost(drawer, newIntents = this) {
-                        val hooks = HomeMenuHooks(
-                            addWidget = { screen = Screen.WIDGETS },
-                            themes = { screen = Screen.THEMES },
-                            settings = { screen = Screen.SETTINGS },
-                        )
-                        HomeScreen(home, newIntents = this, hooks) { WidgetFrame(it, app.widgets) }
+                    Screen.HOME -> HomeThemeProvider(background, wallpaper) {
+                        DrawerHost(drawer, newIntents = this) {
+                            val hooks = HomeMenuHooks(
+                                addWidget = { screen = Screen.WIDGETS },
+                                themes = { screen = Screen.THEMES },
+                                settings = { screen = Screen.SETTINGS },
+                            )
+                            HomeScreen(home, newIntents = this, hooks) { WidgetFrame(it, app.widgets) }
+                        }
                     }
                 }
             }

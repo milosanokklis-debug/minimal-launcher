@@ -171,7 +171,7 @@ internal fun LetterBubble(touch: LetterTouch, side: DrawerSide, lettersWidth: Dp
             touch.letter,
             Modifier.testTag(LETTER_BUBBLE_TAG),
             color = colors.background.copy(alpha = 1f),
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displayLarge.copy(shadow = null),
         )
     }
 }
