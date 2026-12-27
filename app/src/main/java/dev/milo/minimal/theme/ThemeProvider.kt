@@ -43,6 +43,9 @@ fun MinimalThemeProvider(theme: MinimalTheme, content: @Composable () -> Unit) {
     }
 }
 
+/** What the user wants to see behind home and the drawer, with any theme. */
+enum class Background { WALLPAPER, THEME }
+
 /** The color of a [ThemeColors] field. */
 fun themeColor(hex: String) = Color(hex.toColorInt())
 

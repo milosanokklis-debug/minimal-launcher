@@ -30,6 +30,7 @@ import dev.milo.minimal.R
 import dev.milo.minimal.drawer.NameDialog
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.home.GlyphButton
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.themeColor
@@ -51,10 +52,20 @@ private val ALIGNMENTS = mapOf(
     ThemeAlignment.END to R.string.alignment_end,
 )
 
-/** The font size, text color and alignment that go on top of any theme. */
+private val BACKGROUNDS = mapOf(
+    Background.WALLPAPER to R.string.background_wallpaper,
+    Background.THEME to R.string.background_theme,
+)
+
+/** The background, font size, text color and alignment that go with any theme. */
 @Composable
 internal fun LookOptions(viewModel: SettingsViewModel) {
     val look by viewModel.look.collectAsState()
+    Options(R.string.option_background) { group ->
+        BACKGROUNDS.forEach { (background, name) ->
+            Choice(group, name, look.background == background) { viewModel.setBackground(background) }
+        }
+    }
     FontSize(look.fontScale, viewModel::setFontScale)
     TextColor(look.textColor, viewModel::setTextColor)
     Options(R.string.option_alignment) { group ->
