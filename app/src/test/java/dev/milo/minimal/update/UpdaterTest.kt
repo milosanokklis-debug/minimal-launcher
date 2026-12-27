@@ -86,7 +86,7 @@ class UpdaterTest {
     @Test
     fun aLinkThatIsNoWebAddressIsRefused() {
         for (link in listOf("minimal.apk", "file:///minimal.apk")) {
-            assertFails(UpdateProblem.BAD_ANSWER) { updater.download(Release("0.1.2", 2, link, 10)) {} }
+            assertFails(UpdateProblem.BAD_ANSWER) { updater.download(Release("0.1.2", link, 10)) {} }
         }
         assertNoFiles()
     }

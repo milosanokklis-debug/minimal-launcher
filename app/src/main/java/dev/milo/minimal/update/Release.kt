@@ -9,7 +9,7 @@ private val VERSION = Regex("v?[0-9]+\\.[0-9]+\\.([0-9]+)")
 private val json = Json { ignoreUnknownKeys = true }
 
 /** A published build; [apkUrl] answers with [apkBytes] bytes. */
-data class Release(val versionName: String, val versionCode: Int, val apkUrl: String, val apkBytes: Long)
+data class Release(val versionName: String, val apkUrl: String, val apkBytes: Long)
 
 /** The versionCode in a release tag or version name, such as `v0.1.220`; null when there is none. */
 fun versionCodeOf(version: String): Int? = VERSION.matchEntire(version)?.groupValues?.get(1)?.toIntOrNull()
@@ -21,9 +21,9 @@ internal fun parseRelease(text: String): Release {
     } catch (error: IllegalArgumentException) {
         throw UpdateException(UpdateProblem.BAD_ANSWER, error)
     }
-    val versionCode = versionCodeOf(answer.tag) ?: throw UpdateException(UpdateProblem.BAD_ANSWER)
+    if (versionCodeOf(answer.tag) == null) throw UpdateException(UpdateProblem.BAD_ANSWER)
     val apk = answer.assets.find { it.name == APK_NAME } ?: throw UpdateException(UpdateProblem.NO_APK)
-    return Release(answer.tag.removePrefix("v"), versionCode, apk.url, apk.bytes)
+    return Release(answer.tag.removePrefix("v"), apk.url, apk.bytes)
 }
 
 @Serializable

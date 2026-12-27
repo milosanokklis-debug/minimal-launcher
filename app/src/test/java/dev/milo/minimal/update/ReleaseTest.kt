@@ -25,7 +25,7 @@ class ReleaseTest {
             {"name":"notes.txt","size":3,"browser_download_url":"https://github.com/notes.txt"},
             {"name":"minimal.apk","size":123,"browser_download_url":"https://github.com/minimal.apk"}]}"""
 
-        assertEquals(Release("0.1.220", 220, "https://github.com/minimal.apk", 123), parseRelease(answer))
+        assertEquals(Release("0.1.220", "https://github.com/minimal.apk", 123), parseRelease(answer))
     }
 
     @Test
