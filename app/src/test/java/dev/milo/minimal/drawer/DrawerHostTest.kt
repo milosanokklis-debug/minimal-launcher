@@ -2,9 +2,16 @@ package dev.milo.minimal.drawer
 
 import android.content.Intent
 import android.view.View
+import android.view.ViewGroup
+import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
@@ -20,11 +27,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
+import dev.milo.minimal.widgets.HomeWidgetView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +57,7 @@ class DrawerHostTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var view: View
+    private var home by mutableStateOf<@Composable () -> Unit>({ Box(Modifier.fillMaxSize().testTag("home")) })
 
     @Before
     fun showHome() {
@@ -54,7 +65,7 @@ class DrawerHostTest {
         compose.setContent {
             view = LocalView.current
             TestTheme {
-                DrawerHost(viewModel, compose.activity) { Box(Modifier.fillMaxSize().testTag("home")) }
+                DrawerHost(viewModel, compose.activity) { home() }
             }
         }
     }
@@ -190,5 +201,90 @@ class DrawerHostTest {
         swipe(from = 0f, to = 0.6f)
         assertOpen()
         assertEquals(0, view.systemGestureExclusionRects.size)
+    }
+
+    @Test
+    fun aShortSwipeEitherWayClosesTheOpenDrawer() {
+        for ((from, to) in listOf(0.4f to 0.65f, 0.6f to 0.35f)) {
+            swipe(from = 0f, to = 0.6f)
+            assertOpen()
+
+            swipe(from, to)
+            assertClosed()
+        }
+    }
+
+    @Test
+    fun theOpenDrawerFollowsTheFingerOutEitherWay() {
+        for (direction in listOf(1, -1)) {
+            swipe(from = 0f, to = 0.6f)
+            compose.onRoot().performTouchInput { down(center); moveBy(Offset(direction * 40.dp.toPx(), 0f)) }
+            assertEquals(direction * 40f, drawerLeft() / view.resources.displayMetrics.density, 1f)
+
+            compose.onRoot().performTouchInput { moveBy(Offset(direction * 40.dp.toPx(), 0f)); up() }
+            compose.waitForIdle()
+            assertClosed()
+        }
+    }
+
+    @Test
+    fun aShortSlowDragLeavesTheDrawerOpen() {
+        swipe(from = 0f, to = 0.6f)
+
+        dragSlowly(30.dp)
+        assertOpen()
+        dragSlowly((-30).dp)
+        assertOpen()
+    }
+
+    @Test
+    fun theLetterStripStaysOnItsSideWhileTheDrawerCloses() {
+        swipe(from = 0f, to = 0.6f)
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(40.dp.toPx(), 0f)) }
+
+        assertEquals(drawerLeft(), compose.onNodeWithTag(LETTER_STRIP_TAG).fetchSemanticsNode().positionInRoot.x, 1f)
+    }
+
+    /** Fills home with a widget that shows [content]. */
+    private fun showWidget(content: ViewGroup) {
+        content.addView(View(content.context).apply { minimumWidth = 5_000; minimumHeight = 5_000 })
+        home = {
+            AndroidView({ HomeWidgetView(it).apply { addView(content) } }, Modifier.fillMaxSize().testTag("home"))
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aSideSwipeOnAWidgetThatScrollsSidewaysScrollsIt() {
+        val row = HorizontalScrollView(compose.activity)
+        showWidget(row)
+
+        swipe(from = 0.8f, to = 0.2f)
+
+        assertTrue("${row.scrollX}", row.scrollX > 0)
+        assertClosed()
+    }
+
+    @Test
+    fun aSideSwipeOnAWidgetListOpens() {
+        val list = ScrollView(compose.activity)
+        showWidget(list)
+
+        swipe(from = 0.8f, to = 0.2f)
+
+        assertOpen()
+        assertEquals(0, list.scrollY)
+    }
+
+    @Test
+    fun test_873d0296_aVerticalDragStillScrollsAWidgetList() {
+        val list = ScrollView(compose.activity)
+        showWidget(list)
+
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        assertTrue("${list.scrollY}", list.scrollY > 0)
+        assertClosed()
     }
 }
