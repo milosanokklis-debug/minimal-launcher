@@ -146,6 +146,16 @@ class ThemeMappingTest {
     }
 
     @Test
+    fun textThatNoScrimMakesReadableGetsTheOneThatHelpsMost() {
+        val blackOnBlack = base.copy(colors = base.colors.copy(background = "#000000", text = "#000000"))
+
+        for (wallpaper in listOf(Color(0xFF808080), null)) {
+            val scrim = homeColorSchemeOf(blackOnBlack, Background.WALLPAPER, wallpaper).background
+            assertEquals("over $wallpaper", 0.2f, scrim.alpha, 0.005f)
+        }
+    }
+
+    @Test
     fun aWallpaperThemeKeepsItsOwnOpacityOverTheWallpaper() {
         val tinted = withBackground("#40102030", BackgroundMode.WALLPAPER)
 
