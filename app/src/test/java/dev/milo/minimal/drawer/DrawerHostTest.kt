@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -62,7 +63,7 @@ class DrawerHostTest {
 
     @Before
     fun showHome() {
-        val viewModel = drawerViewModel(FakeSource(sourceApp("Mail"), sourceApp("Maps")), folder)
+        val viewModel = drawerViewModel(FakeSource(sourceApp("Alarm"), sourceApp("Mail"), sourceApp("Maps"), sourceApp("Zoo")), folder)
         compose.setContent {
             view = LocalView.current
             TestTheme {
@@ -200,9 +201,39 @@ class DrawerHostTest {
             assertTrue("$height dp", height > 0 && height <= 200)
         }
 
+        swipe(from = 1f, to = 0.4f)
+        assertOpen()
+        val strip = view.systemGestureExclusionRects.single()
+        assertEquals(view.width, strip.right)
+        val height = strip.height() / view.resources.displayMetrics.density
+        assertTrue("$height dp", height > 0 && height <= 200)
+    }
+
+    @Test
+    fun aFingerThatDriftsOffTheLettersKeepsPickingThem() {
+        swipe(from = 1f, to = 0.4f)
+        assertOpen()
+        val bubble = compose.onNodeWithTag(LETTER_BUBBLE_TAG)
+
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { down(topCenter) }
+        bubble.assertTextEquals("A")
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(topCenter + Offset(-200.dp.toPx(), 5f)) }
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(bottomCenter + Offset(-200.dp.toPx(), 0f)) }
+        bubble.assertTextEquals("Z")
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { up() }
+
+        compose.waitForIdle()
+        assertOpen()
+    }
+
+    @Test
+    fun aSideSwipeFromBesideTheLettersCloses() {
         swipe(from = 0f, to = 0.6f)
         assertOpen()
-        assertEquals(0, view.systemGestureExclusionRects.size)
+
+        swipe(from = 40f / 320f, to = 0.5f)
+
+        assertClosed()
     }
 
     @Test
