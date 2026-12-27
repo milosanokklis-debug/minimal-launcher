@@ -1,7 +1,7 @@
 # Minimal
 
-A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text;
-swipe in from the left or right edge for all apps.
+A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text
+over the phone's wallpaper; swipe sideways anywhere for all apps.
 It has no internet permission. Android 8.0 (API 26) or newer.
 
 ## Download the APK
@@ -25,11 +25,12 @@ on the same screen. Names differ a little between phones.
 
 ## Find an app
 
-Swipe in from the left or right edge. Scroll, slide a finger along the letters at that edge, or type in the search;
-Enter opens the app when only one is left. Swipe back out, or use back or Home, to close.
+Swipe left or right anywhere on the home screen. Swipe back the other way, or use back or Home, to close. With gesture
+navigation, start away from the very edge of the screen: Android uses most of it for its own back gesture. A widget
+that scrolls sideways keeps the swipes on it.
 
-With gesture navigation, start the swipe a little below the middle of the edge: Android keeps the rest of the edge for
-its own back gesture.
+Scroll, or slide a finger along the letters at the side; it does not have to stay on them. A faint letter has no apps
+and takes you to the nearest one that has. Or type in the search; Enter opens the app when only one is left.
 
 Long-press an app to rename it, hide it, open its info or uninstall it. The same menu adds it to the home
 screen: as a favorite or in a folder.
@@ -52,6 +53,8 @@ An uninstalled app disappears from the home screen by itself. A hidden one comes
 
 Long-press an empty place on the home screen, then **Settings**:
 
+- **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
+  lightened just enough to read the text. **Theme colour** paints the theme's background instead.
 - Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.

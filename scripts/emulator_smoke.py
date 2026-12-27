@@ -112,6 +112,13 @@ def pixel(raw, x, y):
     return "#" + raw[start : start + 3].hex().upper()
 
 
+def shows_wallpaper(raw, theme_color):
+    """Whether a raw screencap is not just [theme_color] at its sides, where Minimal draws no text."""
+    width, height = struct.unpack_from("<2I", raw)
+    points = [(x, height * percent // 100) for x in (6, width - 7) for percent in (20, 35, 50, 65, 80)]
+    return any(pixel(raw, x, y) != theme_color for x, y in points)
+
+
 def app_problems(logcat):
     """The logcat lines that tell of a crash, native crash or ANR of Minimal."""
     name = re.escape(PACKAGE)
@@ -195,6 +202,12 @@ def press(key):
     shell(f"input keyevent {key}")
 
 
+def swipe_sideways(start, end, y):
+    # `input` waits until the app took each event, so on a slow emulator the app sees only part of a short swipe:
+    # https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/input/InputShellCommand.java
+    shell(f"input swipe {start} {y} {end} {y} 2000")
+
+
 def go_home():
     press("KEYCODE_HOME")
     wait_for_front(PACKAGE)
@@ -210,9 +223,13 @@ def long_press(node):
     shell(f"input swipe {x} {y} {x} {y} 1200")
 
 
+def raw_screen():
+    return adb_bytes("exec-out", "screencap")
+
+
 def background():
     """The color of the screen in the left margin, halfway down."""
-    return pixel(adb_bytes("exec-out", "screencap"), 20, 1200)
+    return pixel(raw_screen(), 20, 1200)
 
 
 def theme_background(theme):
@@ -310,7 +327,9 @@ class Smoke:
     def show_home(self):
         """Presses Home and returns the nodes of the bare home screen."""
         go_home()
+        return self.wait_for_bare_home()
 
+    def wait_for_bare_home(self):
         def bare_home():
             nodes = self.dump()
             return nodes if find(nodes, "All apps") and not find(nodes, "Search") else None
@@ -332,9 +351,7 @@ class Smoke:
         start, end = strips[0][0] + 5, strips[1][2] - 5
         if side == "right":
             start, end = end, start
-        # `input` waits until the app took each event, so on a slow emulator the app sees only part of a short swipe:
-        # https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/input/InputShellCommand.java
-        shell(f"input swipe {start} {y} {end} {y} 2000")
+        swipe_sideways(start, end, y)
         self.wait_for_label("Search")
         return self.dump()
 
@@ -345,6 +362,37 @@ class Smoke:
         mode = shell("settings get secure navigation_mode").strip()
         navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
         return f"3 of 3 slow swipes (2 s) from the {side} edge show the app list with its search, {navigation}"
+
+    def drawer_from_the_middle(self, direction):
+        left, top, right, bottom = self.show_home()[0].bounds
+        y = (top + bottom) // 2
+        start, end = (left + (right - left) * percent // 100 for percent in (30, 70))
+        if direction == "left":
+            start, end = end, start
+        for _ in range(3):
+            swipe_sideways(start, end, y)
+            self.wait_for_label("Search")
+            swipe_sideways(end, start, y)
+            self.wait_for_bare_home()
+        return f"3 of 3 slow swipes (2 s) to the {direction}, 30% to 70% of the width, open the app list; the same way back closes it"
+
+    def phone_wallpaper(self):
+        color = theme_background("Minimal")
+        screens = {"home": self.show_home, "drawer": lambda: self.open_drawer("left")}
+        for name, show in screens.items():
+            show()
+            wait_for(f"the wallpaper behind {name}", lambda: shows_wallpaper(raw_screen(), color))
+            self.screenshot(f"{name}-wallpaper")
+        return f"with nothing chosen, the sides of home and of the app list are not all {color}, the theme's background"
+
+    def theme_color_background(self):
+        self.open_home_menu("Settings")
+        self.tap_label("Theme colour")
+        wait_for("Theme colour selected", lambda: is_chosen(self.dump(), "Theme colour"))
+        color = theme_background("Minimal")
+        self.show_home()
+        wait_for("home without the wallpaper", lambda: not shows_wallpaper(raw_screen(), color))
+        return f"chosen in Settings; the sides of home are all {color}"
 
     def search(self):
         nodes = self.open_drawer("left")
@@ -498,11 +546,15 @@ class Smoke:
         self.check("Home returns to Minimal", self.home_returns)
         self.check("Drawer from the left edge", lambda: self.drawer_from("left"))
         self.check("Drawer from the right edge", lambda: self.drawer_from("right"))
+        for direction in ("right", "left"):
+            self.check(f"Drawer from the middle, swiping {direction}", lambda: self.drawer_from_the_middle(direction))
         self.check("Search finds and opens an app", self.search)
         self.check("Add a favorite", self.add_favorite)
         self.check("Add a folder", self.add_folder)
         self.check("Add a widget", self.add_widget)
+        self.check("Phone wallpaper by default", self.phone_wallpaper)
         self.check("Settings opens", self.open_settings)
+        self.check("Theme colour background", self.theme_color_background)
         for theme in ("Ink", "Minimal", "Paper"):
             self.check(f"Theme {theme}", lambda: self.pick_theme(theme))
         self.check("Kept after a force stop", self.force_stop)
