@@ -1,6 +1,7 @@
 package dev.milo.minimal.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
@@ -109,5 +110,65 @@ class ThemeMappingTest {
         val app = ApplicationProvider.getApplicationContext<MinimalApp>()
 
         assertEquals(base, app.themes.active.value)
+    }
+
+    private val grays = listOf(Color.White, Color.Black, Color(0xFF808080))
+
+    private fun bundledThemes() = AssetThemeSource(ApplicationProvider.getApplicationContext<MinimalApp>().assets)
+        .files().map { (it.parse() as ParsedTheme.Valid).theme }
+
+    @Test
+    fun textOfEachBundledThemeIsReadableOverAnyWallpaper() {
+        val themes = bundledThemes()
+        assertEquals(setOf("ink", "minimal", "paper"), themes.map { it.id }.toSet())
+
+        for (theme in themes) for (wallpaper in grays) {
+            val scheme = homeColorSchemeOf(theme, Background.WALLPAPER, wallpaper)
+            val contrast = contrast(scheme.onBackground, scheme.background.compositeOver(wallpaper))
+            assertTrue("${theme.id} over $wallpaper: $contrast", contrast >= 4.5f)
+            assertTrue("${scheme.background.alpha}", scheme.background.alpha in 0.195f..0.705f)
+        }
+    }
+
+    @Test
+    fun theScrimIsAsLightAsTheWallpaperAllows() {
+        fun scrim(wallpaper: Color?) = homeColorSchemeOf(base, Background.WALLPAPER, wallpaper).background
+
+        assertEquals(0.2f, scrim(Color.Black).alpha, 0.005f)
+        assertTrue(scrim(Color(0xFFC0C0C0)).alpha in 0.21f..<scrim(Color.White).alpha)
+        assertEquals("unknown is the worst case", scrim(Color.White), scrim(null))
+
+        val paper = withBackground("#FAF7F0", BackgroundMode.SOLID).run { copy(colors = colors.copy(text = "#101010")) }
+        assertEquals(
+            homeColorSchemeOf(paper, Background.WALLPAPER, Color.Black).background,
+            homeColorSchemeOf(paper, Background.WALLPAPER, null).background,
+        )
+    }
+
+    @Test
+    fun textThatNoScrimMakesReadableGetsTheOneThatHelpsMost() {
+        val blackOnBlack = base.copy(colors = base.colors.copy(background = "#000000", text = "#000000"))
+
+        for (wallpaper in listOf(Color(0xFF808080), null)) {
+            val scrim = homeColorSchemeOf(blackOnBlack, Background.WALLPAPER, wallpaper).background
+            assertEquals("over $wallpaper", 0.2f, scrim.alpha, 0.005f)
+        }
+    }
+
+    @Test
+    fun aWallpaperThemeKeepsItsOwnOpacityOverTheWallpaper() {
+        val tinted = withBackground("#40102030", BackgroundMode.WALLPAPER)
+
+        assertEquals(Color(0x40102030), homeColorSchemeOf(tinted, Background.WALLPAPER, Color.White).background)
+        assertEquals(Color(0xFF102030), homeColorSchemeOf(tinted, Background.THEME, Color.White).background)
+    }
+
+    @Test
+    fun dimTextOnlyChangesOverAWallpaper() {
+        assertEquals(
+            Color.White.copy(alpha = 0.85f),
+            homeColorSchemeOf(base, Background.WALLPAPER, null).onSurfaceVariant,
+        )
+        assertEquals(Color(0xFF9E9E9E), homeColorSchemeOf(base, Background.THEME, null).onSurfaceVariant)
     }
 }

@@ -4,18 +4,25 @@ import android.content.Intent
 import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.SourceApp
 import dev.milo.minimal.apps.sourceApp
+import dev.milo.minimal.drawer.DRAWER_TAG
+import dev.milo.minimal.drawer.DrawerHost
 import dev.milo.minimal.drawer.ICON_TAG
 import dev.milo.minimal.drawer.TestTheme
 import dev.milo.minimal.drawer.waitForNoText
@@ -232,5 +239,33 @@ class HomeScreenTest {
         showHome(MinimalTheme.BuiltIn.copy(icons = ThemeIcons.ORIGINAL))
 
         assertEquals(1, compose.onAllNodesWithTag(ICON_TAG, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun test_873d0296_homeGesturesStillWork() {
+        home.edit { HomeLayout(listOf(AppItem(mail.key), AppItem(notes.key))) }
+        var shades = 0
+        compose.setContent {
+            TestTheme {
+                DrawerHost(home.drawer, compose.activity) {
+                    HomeScreen(home.viewModel, compose.activity, shade = { shades++ })
+                }
+            }
+        }
+
+        compose.tap("Mail")
+        assertEquals(listOf("launch ${mail.key}"), source.actions)
+
+        compose.onNodeWithTag(HOME_TAG).performTouchInput { swipe(center, bottomCenter) }
+        compose.waitForIdle()
+        assertEquals(1, shades)
+
+        compose.onNodeWithTag(HOME_TAG).performTouchInput { longClick(bottomCenter - Offset(0f, 5f)) }
+        compose.tap("Edit home")
+        compose.onNodeWithContentDescription("Move Mail").performTouchInput {
+            swipe(center, center + Offset(0f, 1.2f * height), 500)
+        }
+        compose.waitForItems(home) { it == listOf(AppItem(notes.key), AppItem(mail.key)) }
+        compose.onNodeWithTag(DRAWER_TAG).assertDoesNotExist()
     }
 }

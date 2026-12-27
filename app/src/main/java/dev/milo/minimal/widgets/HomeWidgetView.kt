@@ -34,13 +34,21 @@ internal class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
 }
 
 /** Whether this view is or holds a list that can scroll up or down where it is touched. */
-internal fun View.scrollsAt(x: Float, y: Float): Boolean {
+internal fun View.scrollsAt(x: Float, y: Float) =
+    isAnyAt(x, y) { it.canScrollVertically(1) || it.canScrollVertically(-1) }
+
+/** Whether this view is or holds something that can scroll left or right where it is touched. */
+internal fun View.scrollsSidewaysAt(x: Float, y: Float) =
+    isAnyAt(x, y) { it.canScrollHorizontally(1) || it.canScrollHorizontally(-1) }
+
+/** Whether [matches] a visible view group under [x], [y], this one or one in it. */
+private fun View.isAnyAt(x: Float, y: Float, matches: (ViewGroup) -> Boolean): Boolean {
     if (this !is ViewGroup) return false
-    if (canScrollVertically(1) || canScrollVertically(-1)) return true
+    if (matches(this)) return true
     return children.any {
         val childX = x + scrollX - it.left
         val childY = y + scrollY - it.top
         it.isVisible && childX in 0f..it.width.toFloat() && childY in 0f..it.height.toFloat() &&
-            it.scrollsAt(childX, childY)
+            it.isAnyAt(childX, childY, matches)
     }
 }

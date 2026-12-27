@@ -33,7 +33,7 @@
       }
     },
     "backgroundMode": {
-      "description": "solid paints colors.background, always opaque. wallpaper paints it as a tint over the wallpaper: #AARRGGBB with its own alpha, #RRGGBB at 50%.",
+      "description": "solid paints colors.background, always opaque. wallpaper paints it as a tint over the wallpaper: #AARRGGBB with its own alpha, #RRGGBB at 50%. On home and in the app list the Background setting decides: Phone wallpaper keeps the alpha of a wallpaper theme's #AARRGGBB and picks a readable one otherwise, Theme colour is always opaque.",
       "enum": ["solid", "wallpaper", null]
     },
     "font": {

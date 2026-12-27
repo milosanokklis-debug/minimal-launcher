@@ -3,6 +3,7 @@ package dev.milo.minimal.drawer
 import androidx.lifecycle.viewModelScope
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppRepository
+import dev.milo.minimal.apps.fullIndex
 import dev.milo.minimal.apps.groupByLetter
 import dev.milo.minimal.apps.visible
 import java.text.Normalizer
@@ -14,8 +15,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** The rows that match [query], and the first row of each index letter in the order of the rows. */
-data class DrawerList(val query: String, val apps: List<AppEntry>, val letterRows: Map<String, Int>)
+/**
+ * The rows that match [query], and the first row of each index letter in the order of the rows. [letters] are those to
+ * draw: all of them, or only the ones with a match during a search.
+ */
+data class DrawerList(
+    val query: String,
+    val apps: List<AppEntry>,
+    val letterRows: Map<String, Int>,
+    val letters: List<String>,
+)
 
 class DrawerViewModel(
     repository: AppRepository,
@@ -27,7 +36,7 @@ class DrawerViewModel(
 
     val list: StateFlow<DrawerList> = combine(repository.apps, typed) { apps, query ->
         drawerListOf(apps, query, locale())
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, DrawerList("", emptyList(), emptyMap()))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, DrawerList("", emptyList(), emptyMap(), emptyList()))
 
     fun setQuery(query: String) {
         typed.value = query
@@ -44,7 +53,8 @@ private fun drawerListOf(apps: List<AppEntry>, query: String, locale: Locale): D
     val groups = groupByLetter(apps.matching(query), locale)
     var row = 0
     val letterRows = groups.mapValues { (_, group) -> row.also { row += group.size } }
-    return DrawerList(query, groups.values.flatten(), letterRows)
+    val letters = if (query.isBlank()) fullIndex(groups.keys, locale) else groups.keys.toList()
+    return DrawerList(query, groups.values.flatten(), letterRows, letters)
 }
 
 private fun List<AppEntry>.matching(query: String): List<AppEntry> {

@@ -30,11 +30,16 @@ fun letterOf(name: String, locale: Locale): String {
 }
 
 /** [apps] by index letter, `#` first and then the letters in [locale] order; each group keeps the order of [apps]. */
-fun groupByLetter(apps: List<AppEntry>, locale: Locale): Map<String, List<AppEntry>> {
+fun groupByLetter(apps: List<AppEntry>, locale: Locale): Map<String, List<AppEntry>> =
+    apps.groupBy { letterOf(it.displayName, locale) }.toSortedMap(indexOrder(locale))
+
+/** `#`, A-Z and any other of [letters], in the order of [groupByLetter]. */
+fun fullIndex(letters: Set<String>, locale: Locale): List<String> =
+    (letters + OTHER + ('A'..'Z').map { it.toString() }).sortedWith(indexOrder(locale))
+
+private fun indexOrder(locale: Locale): Comparator<String> {
     val collator = Collator.getInstance(locale)
-    return apps.groupBy { letterOf(it.displayName, locale) }.toSortedMap(
-        compareBy<String> { it != OTHER }
-            .thenComparator { a, b -> collator.compare(a, b) }
-            .thenBy { it },
-    )
+    return compareBy<String> { it != OTHER }
+        .thenComparator { a, b -> collator.compare(a, b) }
+        .thenBy { it }
 }

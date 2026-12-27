@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +32,9 @@ private val THEME_ID = stringPreferencesKey("theme_id")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
+private val BACKGROUND = stringPreferencesKey("background")
 private val ThemeAlignment.stored get() = name.lowercase()
+private val Background.stored get() = name.lowercase()
 
 val FONT_SCALES = 0.5f..2f
 
@@ -48,7 +51,13 @@ val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
 data class AppPrefs(val hidden: Set<String>, val names: Map<String, String>)
 
 /** The chosen theme's id, null until the user picks one, and what goes on top of any theme. */
-data class ThemePrefs(val id: String?, val fontScale: Float, val textColor: String?, val alignment: ThemeAlignment? = null)
+data class ThemePrefs(
+    val id: String?,
+    val fontScale: Float,
+    val textColor: String?,
+    val alignment: ThemeAlignment? = null,
+    val background: Background = Background.WALLPAPER,
+)
 
 class UserPrefs(private val store: DataStore<Preferences>) {
     val apps: Flow<AppPrefs> = store.data
@@ -63,7 +72,8 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     val theme: Flow<ThemePrefs> = store.data
         .map { prefs ->
             val alignment = ThemeAlignment.entries.find { it.stored == prefs[THEME_ALIGNMENT] }
-            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], alignment)
+            val background = Background.entries.find { it.stored == prefs[BACKGROUND] } ?: Background.WALLPAPER
+            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], alignment, background)
         }
         .distinctUntilChanged()
 
@@ -100,9 +110,14 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     suspend fun setThemeAlignment(alignment: ThemeAlignment?) {
         store.edit { if (alignment == null) it.remove(THEME_ALIGNMENT) else it[THEME_ALIGNMENT] = alignment.stored }
     }
+
+    suspend fun setBackground(background: Background) {
+        store.edit { it[BACKGROUND] = background.stored }
+    }
 }
 
-private val SETTING_NAMES = setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT).map { it.name }
+private val SETTING_NAMES =
+    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT, BACKGROUND).map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
 
@@ -149,6 +164,10 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
         THEME_ALIGNMENT.name -> {
             val alignment = ThemeAlignment.entries.find { it.stored == text } ?: return false
             this[THEME_ALIGNMENT] = alignment.stored
+        }
+        BACKGROUND.name -> {
+            val background = Background.entries.find { it.stored == text } ?: return false
+            this[BACKGROUND] = background.stored
         }
         else -> {
             if (text.isNullOrBlank() || AppKey.parse(name.removePrefix(RENAME_PREFIX)) == null) return false

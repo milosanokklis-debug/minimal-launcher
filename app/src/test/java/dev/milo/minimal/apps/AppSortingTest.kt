@@ -46,4 +46,11 @@ class AppSortingTest {
         assertEquals(listOf("Ecke", "éclair"), names(groups.getValue("E")))
         assertEquals(names(sorted).filter { it in setOf("1Password", "🎵 Music") }, names(groups.getValue("#")))
     }
+
+    @Test
+    fun theFullIndexHasHashAndEveryLetterInOrder() {
+        val index = fullIndex(setOf("E", "Ω"), Locale.US)
+
+        assertEquals("#ABCDEFGHIJKLMNOPQRSTUVWXYZΩ", index.joinToString(""))
+    }
 }
