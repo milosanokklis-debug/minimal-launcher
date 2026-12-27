@@ -510,18 +510,21 @@ class Smoke:
         self.check("No crash or ANR", self.no_problems)
 
 
-def main(arguments):
-    if len(arguments) != 2:
-        sys.exit(__doc__)
-    apk, output = arguments[0], Path(arguments[1])
-    output.mkdir(parents=True, exist_ok=True)
+def run_and_report(smoke):
+    """Runs all items of [smoke], writes report.md and returns the exit code."""
+    smoke.output.mkdir(parents=True, exist_ok=True)
     title = f"Android {shell('getprop ro.build.version.release').strip()} (API {shell('getprop ro.build.version.sdk').strip()})"
-    smoke = Smoke(apk, output)
     try:
         smoke.run()
     finally:
-        (output / "report.md").write_text(render_report(title, smoke.results))
+        (smoke.output / "report.md").write_text(render_report(title, smoke.results))
     return exit_code(smoke.results)
+
+
+def main(arguments):
+    if len(arguments) != 2:
+        sys.exit(__doc__)
+    return run_and_report(Smoke(arguments[0], Path(arguments[1])))
 
 
 if __name__ == "__main__":
