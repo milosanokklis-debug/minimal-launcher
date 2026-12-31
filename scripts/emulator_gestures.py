@@ -134,6 +134,7 @@ class Gestures(Screens):
         for _ in range(3):
             shell(f"input swipe {x} {screen.height * 7 // 10} {x} {screen.height * 3 // 10} 500")
         self.wait_for_label("Check once a day")
+        self.wait_for_label("Show font licences")
         self.screenshot(f"{screen.name}-settings-{theme.lower()}-end")
         return "all groups can be reached"
 

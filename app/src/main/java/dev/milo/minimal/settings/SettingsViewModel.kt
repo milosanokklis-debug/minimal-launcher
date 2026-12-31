@@ -8,6 +8,7 @@ import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.Swipe
+import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
 import dev.milo.minimal.theme.ThemeImport
@@ -92,6 +93,11 @@ class SettingsViewModel(
 
     fun setBackground(background: Background) {
         viewModelScope.launch { prefs.setBackground(background) }
+    }
+
+    /** Null brings the theme's own back. */
+    fun setFont(font: AppFont?) {
+        viewModelScope.launch { prefs.setThemeFont(font) }
     }
 
     fun setFontScale(scale: Float?) {

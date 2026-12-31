@@ -17,6 +17,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.Swipe
+import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,7 @@ import kotlinx.serialization.json.floatOrNull
 private val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
 private const val RENAME_PREFIX = "rename:"
 private val THEME_ID = stringPreferencesKey("theme_id")
+private val THEME_FONT = stringPreferencesKey("theme_font")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val BACKGROUND = stringPreferencesKey("background")
@@ -62,6 +64,7 @@ data class ThemePrefs(
     val fontScale: Float,
     val textColor: String?,
     val background: Background = Background.WALLPAPER,
+    val font: AppFont? = null,
 )
 
 class UserPrefs(private val store: DataStore<Preferences>) {
@@ -77,7 +80,14 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     val theme: Flow<ThemePrefs> = store.data
         .map { prefs ->
             val background = Background.entries.find { it.stored == prefs[BACKGROUND] } ?: Background.WALLPAPER
-            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], background)
+            ThemePrefs(
+                prefs[THEME_ID],
+                prefs[THEME_FONT_SCALE] ?: 1f,
+                prefs[THEME_TEXT_COLOR],
+                background,
+                // A backup of a later version can name a font that this one does not have.
+                AppFont.of(prefs[THEME_FONT]),
+            )
         }
         .distinctUntilChanged()
 
@@ -106,6 +116,11 @@ class UserPrefs(private val store: DataStore<Preferences>) {
 
     suspend fun setThemeId(id: String) {
         store.edit { it[THEME_ID] = id }
+    }
+
+    /** Replaces the theme's font; null brings it back. */
+    suspend fun setThemeFont(font: AppFont?) {
+        store.edit { if (font == null) it.remove(THEME_FONT) else it[THEME_FONT] = font.id }
     }
 
     /** Multiplies the theme's text sizes; kept within [FONT_SCALES]. Null brings them back. */
@@ -153,6 +168,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
 private val SETTING_NAMES = setOf(
     HIDDEN_APPS,
     THEME_ID,
+    THEME_FONT,
     THEME_FONT_SCALE,
     THEME_TEXT_COLOR,
     BACKGROUND,
@@ -198,6 +214,7 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
             this[HIDDEN_APPS] = keys.toSet()
         }
         THEME_ID.name -> this[THEME_ID] = text ?: return false
+        THEME_FONT.name -> this[THEME_FONT] = text?.takeIf(String::isNotBlank) ?: return false
         THEME_FONT_SCALE.name -> {
             val scale = (value as? JsonPrimitive)?.takeUnless { it.isString }?.floatOrNull
             this[THEME_FONT_SCALE] = scale?.takeIf { it in FONT_SCALES } ?: return false

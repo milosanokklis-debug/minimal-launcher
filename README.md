@@ -92,7 +92,9 @@ Long-press an empty place on the home screen, then **Settings**:
 - **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
   lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
   **Wallpaper** and **Jellyfish** bring their own background, so there this setting does nothing.
-- Font size and text color go on top of any theme. **Theme default** brings the theme's own back.
+- **Font** lists the phone's own fonts and twelve that come with the app, each in its own letters. Letters that a font
+  does not have come from the phone's font.
+- Font, font size and text color go on top of any theme. **Theme default** brings the theme's own back.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
 - **Restore backup** replaces your settings and home screen with those of such a file and adds its themes. It asks
@@ -119,6 +121,11 @@ mistake is skipped.
 
 To use a theme's look in Victoria Launcher, tap **Make Victoria file** in the same list: [how to](docs/victoria.md).
 
+## Credits
+
+[CREDITS.md](CREDITS.md) lists the fonts in the app with their authors and licences. The licence texts are in the app
+too, under **Settings > Licences**.
+
 ## Build
 
 Gradle with JDK 17: `./gradlew assembleDebug testDebugUnitTest lintDebug`.
@@ -135,13 +142,13 @@ The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators
 main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
 Another job opens Minimal by its icon in the phone's own launcher and makes it the home app from there.
-Further jobs try the swipe to the right, those down and up with the Settings page, and the main pages on small, tall, wide, folding and tablet screens, upright and
-in landscape, with small and large system fonts.
+Further jobs try the swipe to the right, those down and up with the Settings page, every font, and the main pages on small,
+tall, wide, folding and tablet screens, upright and in landscape, with small and large system fonts.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, and the same for **icon-report**, **swipe-report**, **gestures-…-report**, **screens-…-report** and **update-report**.
+**emulator-report-api-26** and **-35**, and the same for **icon-report**, **swipe-report**, **gestures-…-report**, **fonts-report**, **screens-…-report** and **update-report**.
 
 The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
 theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it

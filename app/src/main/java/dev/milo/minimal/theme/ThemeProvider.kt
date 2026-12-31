@@ -16,9 +16,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,7 +122,7 @@ internal fun homeColorSchemeOf(theme: MinimalTheme, background: Background, wall
 /** The date style is `headline`. */
 fun typographyOf(theme: MinimalTheme, shadow: Shadow? = null): Typography {
     val weight = fontWeightOf(theme.font.weight)
-    val family = fontFamilyOf(theme.font.family, weight)
+    val family = (AppFont.of(theme.font.family) ?: AppFont.SANS).family(weight)
     fun style(size: Float) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, shadow = shadow)
 
     val clock = style(theme.font.clockSp)
@@ -151,17 +148,10 @@ fun typographyOf(theme: MinimalTheme, shadow: Shadow? = null): Typography {
     )
 }
 
-private fun fontWeightOf(weight: ThemeWeight) = when (weight) {
+internal fun fontWeightOf(weight: ThemeWeight) = when (weight) {
     ThemeWeight.THIN -> FontWeight.Thin
     ThemeWeight.LIGHT -> FontWeight.Light
     ThemeWeight.NORMAL -> FontWeight.Normal
     ThemeWeight.MEDIUM -> FontWeight.Medium
     ThemeWeight.BOLD -> FontWeight.Bold
-}
-
-private fun fontFamilyOf(name: String, weight: FontWeight): FontFamily = when (name) {
-    "serif" -> FontFamily.Serif
-    "mono" -> FontFamily.Monospace
-    "condensed" -> FontFamily(Font(DeviceFontFamilyName("sans-serif-condensed"), weight))
-    else -> FontFamily.SansSerif
 }

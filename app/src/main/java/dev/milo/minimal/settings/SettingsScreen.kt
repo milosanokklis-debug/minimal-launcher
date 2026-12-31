@@ -18,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -62,6 +65,7 @@ fun SettingsScreen(
     val themes by viewModel.themes.collectAsState()
     val hiddenApps by viewModel.hiddenApps.collectAsState()
     val pickers = rememberFilePickers(viewModel)
+    var showsLicenses by remember { mutableStateOf(false) }
     val close = {
         viewModel.closeDialog()
         onClose()
@@ -114,8 +118,10 @@ fun SettingsScreen(
             }
         }
         item { Section(R.string.updates) { UpdateSection(updates) } }
+        item { Section(R.string.licenses) { ActionButton(R.string.licenses_show) { showsLicenses = true } } }
     }
     SettingsDialogs(viewModel, pickers.saveVictoriaFile)
+    if (showsLicenses) LicensesDialog(onDismiss = { showsLicenses = false })
 }
 
 @Composable

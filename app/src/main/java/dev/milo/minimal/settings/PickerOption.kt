@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.ThemedDialog
@@ -50,10 +51,11 @@ internal fun PickerOption(
     }
 }
 
-/** One choice of a [PickerOption]. */
+/** One choice of a [PickerOption], in the letters of [font] if it has one of its own. */
 @Composable
-internal fun PickerRow(name: String, isSelected: Boolean, onClick: () -> Unit) {
+internal fun PickerRow(name: String, isSelected: Boolean, font: FontFamily? = null, onClick: () -> Unit) {
     val gap = LocalMinimalTheme.current.spacing.rowDp.dp
+    val style = MaterialTheme.typography.bodyLarge
     Row(
         Modifier
             .fillMaxWidth()
@@ -64,6 +66,6 @@ internal fun PickerRow(name: String, isSelected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(isSelected, onClick = null)
-        Text(name, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge)
+        Text(name, color = MaterialTheme.colorScheme.onBackground, style = style.copy(fontFamily = font ?: style.fontFamily))
     }
 }

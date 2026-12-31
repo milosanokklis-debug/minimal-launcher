@@ -75,6 +75,23 @@
     <string name="background_wallpaper">Phone wallpaper</string>
     <string name="background_theme">Theme colour</string>
     <string name="background_backdrop">This theme has its own background</string>
+    <string name="option_font">Font</string>
+    <string name="font_sans">Phone sans serif</string>
+    <string name="font_serif">Phone serif</string>
+    <string name="font_mono">Phone monospace</string>
+    <string name="font_condensed">Phone condensed</string>
+    <string name="font_figtree" translatable="false">Figtree</string>
+    <string name="font_atkinson" translatable="false">Atkinson Hyperlegible</string>
+    <string name="font_space_grotesk" translatable="false">Space Grotesk</string>
+    <string name="font_quicksand" translatable="false">Quicksand</string>
+    <string name="font_lora" translatable="false">Lora</string>
+    <string name="font_playfair" translatable="false">Playfair Display</string>
+    <string name="font_jetbrains_mono" translatable="false">JetBrains Mono</string>
+    <string name="font_special_elite" translatable="false">Special Elite</string>
+    <string name="font_oswald" translatable="false">Oswald</string>
+    <string name="font_caveat" translatable="false">Caveat</string>
+    <string name="font_orbitron" translatable="false">Orbitron</string>
+    <string name="font_pixelify" translatable="false">Pixelify Sans</string>
     <string name="option_font_size">Font size</string>
     <string name="option_text_color">Text color</string>
     <string name="option_default">Theme default</string>
@@ -148,5 +165,7 @@
     <string name="update_no_installer">Android has no screen to install the update on this phone.</string>
     <string name="no_file_app">No file app</string>
     <string name="no_file_app_text">This phone has no app to pick files with.</string>
+    <string name="licenses">Licences</string>
+    <string name="licenses_show">Show font licences</string>
     <string name="done">Done</string>
 </resources>
