@@ -1,6 +1,6 @@
 """Tries Minimal on many screen sizes and system font sizes on a running Android emulator.
 
-usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <upright, landscape or font-scales>
+usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <small, upright, landscape or font-scales>
 
 Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 """
@@ -59,6 +59,7 @@ UPRIGHT = (
     Screen("tablet", 1600, 2560, 320),
 )
 GROUPS = {
+    "small": (UPRIGHT[0], UPRIGHT[0]._replace(name="small-phone-font-2.0", font_scale=2.0)),
     "upright": UPRIGHT,
     "landscape": tuple(screen.landscape for screen in UPRIGHT),
     "font-scales": tuple(

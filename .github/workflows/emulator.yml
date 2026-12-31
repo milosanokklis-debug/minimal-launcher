@@ -2,6 +2,11 @@ name: emulator
 
 on:
   workflow_dispatch:
+    inputs:
+      light:
+        description: Only the main features, the main pages on small phones, and the update
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/emulator.yml
@@ -86,15 +91,21 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [26, 35]
-        suite:
-          - { name: emulator, run: emulator_smoke.py }
-          - { name: icon, run: emulator_icon.py }
-          - { name: swipe, run: emulator_swipe.py }
-          - { name: fonts, run: emulator_fonts.py, group: themes }
-          - { name: fonts-screens, run: emulator_fonts.py, group: screens }
-          - { name: screens-upright, run: emulator_screens.py, group: upright }
-          - { name: screens-landscape, run: emulator_screens.py, group: landscape }
-          - { name: screens-font-scales, run: emulator_screens.py, group: font-scales }
+        # A pull request asks for the light list with "Lighter emulator tests" in its description.
+        suite: >-
+          ${{ fromJSON((inputs.light || contains(github.event.pull_request.body, 'Lighter emulator tests')) && '[
+            {"name": "emulator", "run": "emulator_smoke.py"},
+            {"name": "screens-small", "run": "emulator_screens.py", "group": "small"}
+          ]' || '[
+            {"name": "emulator", "run": "emulator_smoke.py"},
+            {"name": "icon", "run": "emulator_icon.py"},
+            {"name": "swipe", "run": "emulator_swipe.py"},
+            {"name": "fonts", "run": "emulator_fonts.py", "group": "themes"},
+            {"name": "fonts-screens", "run": "emulator_fonts.py", "group": "screens"},
+            {"name": "screens-upright", "run": "emulator_screens.py", "group": "upright"},
+            {"name": "screens-landscape", "run": "emulator_screens.py", "group": "landscape"},
+            {"name": "screens-font-scales", "run": "emulator_screens.py", "group": "font-scales"}
+          ]') }}
     name: ${{ matrix.suite.name }} (${{ matrix.api-level }})
     steps:
       - uses: actions/checkout@v7

@@ -136,7 +136,9 @@ main features. It also sets wallpapers of its own, made by the small `wallpapers
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
 Another job opens Minimal by its icon in the phone's own launcher and makes it the home app from there.
 Further jobs try the swipe to the right, every font, and the main pages on small, tall, wide, folding and tablet screens,
-upright and in landscape, with small and large system fonts.
+upright and in landscape, with small and large system fonts. **light** in **Run workflow**, or the words "Lighter emulator
+tests" in the description of a pull request, leave most of these out: only the main features, small phones and the update
+are tried.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
