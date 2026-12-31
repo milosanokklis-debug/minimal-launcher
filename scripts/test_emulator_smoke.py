@@ -118,6 +118,10 @@ class BackdropTest(unittest.TestCase):
         self.assertEqual(["busy"], self.fitting(self.screen("#FFFFFF", "#000000", "#808080")))
         self.assertEqual([], self.fitting(self.screen("#808080")))
 
+    def test_letters_of_a_color_are_found(self):
+        self.assertTrue(smoke.shows_text_in(self.screen("#000000", "#FFB300"), "#FFB300"))
+        self.assertFalse(smoke.shows_text_in(self.screen("#000000", "#FFB400"), "#FFB300"))
+
     def test_the_sea_is_water_with_letters(self):
         letters = [self.WATER] * 5 + ["#8CC4E8"]
         self.assertTrue(smoke.shows_sea(self.screen(letters), self.WATER))

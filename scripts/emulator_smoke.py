@@ -25,6 +25,8 @@ NOT_TESTABLE = "not testable"
 
 THEMES = Path(__file__).parent.parent / "themes"
 WALLPAPER_ACTIVITY = f"{PACKAGE}.wallpapers/.SetWallpaperActivity"
+# Those that the checks pick, as in LookOptions.kt.
+TEXT_COLORS = {"Amber": "#FFB300", "Blue": "#64B5F6"}
 WALLPAPERS = ("dark", "light", "busy")
 FAVORITES = ("Clock", "Files", "Messages", "Phone")
 FOLDER_APPS = ("Calendar", "Camera", "Chrome", "Contacts")
@@ -121,22 +123,27 @@ def shows_wallpaper(raw, theme_color):
     return any(pixel(raw, x, y) != theme_color for x, y in points)
 
 
-def side_colors(raw):
-    """The colors of a raw screencap at places along its sides, where Minimal draws no text."""
+def side_colors(raw, heights=range(15, 85, 2)):
+    """The colors of a raw screencap along its sides, where Minimal draws no text, at [heights] in percent."""
     width, height = struct.unpack_from("<2I", raw)
-    return [pixel(raw, x, height * percent // 100) for x in (6, width - 7) for percent in range(15, 85, 2)]
+    return [pixel(raw, x, height * percent // 100) for x in (6, width - 7) for percent in heights]
 
 
 def side_brightness(raw):
-    """How bright a raw screencap is, from 0 to 1, at the places of side_colors."""
-    return [sum(bytes.fromhex(color[1:])) / 765 for color in side_colors(raw)]
+    """How bright a raw screencap is, from 0 to 1, along its sides and in the bars of Android."""
+    return [sum(bytes.fromhex(color[1:])) / 765 for color in side_colors(raw, range(1, 100, 2))]
+
+
+def shows_text_in(raw, color):
+    """Whether a raw screencap has letters of [color]: the middle of their lines is not mixed with what is behind."""
+    return raw.count(bytes.fromhex(color[1:] + "FF")) >= 20
 
 
 def is_wallpaper(name, brightness):
-    """Whether [brightness] along the sides fits the test wallpaper [name]; the dark plate of the letters may hide a light one at one side."""
+    """Whether [brightness] along the sides fits the test wallpaper [name], with nothing painted over it."""
     dark = sum(value < 0.25 for value in brightness) / len(brightness)
     light = sum(value > 0.75 for value in brightness) / len(brightness)
-    return {"dark": dark > 0.9, "light": light > 0.45, "busy": dark > 0.1 and light > 0.1}[name]
+    return {"dark": dark > 0.9, "light": light > 0.9, "busy": dark > 0.1 and light > 0.1}[name]
 
 
 def sides_are(raw, color):
@@ -538,8 +545,10 @@ class Smoke:
         self.choose(theme)
         self.show_home()
         self.check_background(theme)
+        if shows_text_in(raw_screen(), TEXT_COLORS["Amber"]):
+            raise CheckFailed("the text color of the Wallpaper theme shows")
         self.screenshot(f"home-{theme.lower()}")
-        return f"its row is selected and home has its background {theme_background(theme)}"
+        return f"its row is selected and home has its background {theme_background(theme)}, not the text color of the Wallpaper theme"
 
     def pick_lower_theme(self, theme):
         """Picks [theme] in Themes, after a scroll when it is below the screen."""
@@ -598,6 +607,22 @@ class Smoke:
         if shell(f"pidof {PACKAGE}").strip() != process:
             raise CheckFailed("Minimal was restarted")
         return f"the {name} wallpaper is at the sides of {pages}; Minimal was not restarted"
+
+    def pick_text_color(self, name):
+        """Picks the text color [name] right below the Wallpaper theme, which has to be the chosen one."""
+        self.open_home_menu("Themes")
+        self.wait_for_label("Import theme")
+        self.scroll_to(f"Text color: {name}")
+        self.choose(f"Text color: {name}")
+
+    def wallpaper_text_color(self):
+        name, color = "Amber", TEXT_COLORS["Amber"]
+        self.pick_text_color(name)
+        pages = self.check_pages("wallpaper-amber", lambda raw: shows_text_in(raw, color) and is_wallpaper("busy", side_brightness(raw)))
+        shell(f"am force-stop {PACKAGE}")
+        self.show_home()
+        wait_for("the text color after a force stop", lambda: shows_text_in(raw_screen(), color))
+        return f"{name}, picked below the theme in Themes, colors the text of {pages}, also after a force stop"
 
     def wallpaper_menu(self):
         nodes = self.show_home()
@@ -718,6 +743,7 @@ class Smoke:
         self.check("Wallpaper theme", self.install_wallpapers)
         for name in WALLPAPERS:
             self.check(f"Wallpaper theme, {name} wallpaper", lambda: self.wallpaper_theme(name))
+        self.check("Wallpaper theme, text color", self.wallpaper_text_color)
         self.check("Wallpaper theme, menu and edit mode", self.wallpaper_menu)
         self.check("Wallpaper theme after a restart", self.wallpaper_restart)
         self.check("Wallpaper theme, folder dialog", lambda: self.folder_dialog("Wallpaper", {"#000000", "#FFFFFF"}))
