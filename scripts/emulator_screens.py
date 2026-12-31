@@ -67,6 +67,8 @@ class Screens(Swipe):
         self.screens = screens
 
     def set_screen(self, screen):
+        # Settings that are open while the size changes keep their scroll position for the next time.
+        self.show_home()
         shell(f"wm size {screen.width}x{screen.height}")
         shell(f"wm density {screen.density}")
         shell(f"settings put system font_scale {screen.font_scale}")
