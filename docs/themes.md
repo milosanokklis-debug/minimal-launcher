@@ -106,7 +106,8 @@ Every theme in the `themes/` folder of this repo is built into the APK.
 
 1. Save your file as `themes/<id>.json`, for example `themes/my-theme.json`. The name must end in `.json`.
 2. Commit and push it.
-3. When the **android** run on GitHub is green, [download and install its APK](../README.md#download-the-apk).
+3. When it is on main and the **android** run there is green, the new version is out:
+   [install](../README.md#install) or [update](../README.md#update) Minimal.
 4. On the phone, long-press an empty place on the home screen, tap **Themes**, then tap your theme.
 
 The build loads every theme in `themes/` the same way the phone does. It fails, naming the file and the reason, when
