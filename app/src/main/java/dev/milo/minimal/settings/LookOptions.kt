@@ -94,7 +94,7 @@ private fun FontSize(scale: Float, onChange: (Float?) -> Unit) = Options(R.strin
     Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
     Text(
         stringResource(R.string.font_percent, tenths * 10),
-        Modifier.plate(),
+        Modifier.minimumInteractiveComponentSize().plate(),
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
     )

@@ -23,6 +23,7 @@ from emulator_smoke import (
     FOLDER_APPS,
     PACKAGE,
     CheckFailed,
+    NotTestable,
     Smoke,
     clear_error_dialogs,
     find,
@@ -32,10 +33,13 @@ from emulator_smoke import (
     press,
     run_and_report,
     shell,
+    swipe_sideways,
     tap,
     wait_for,
+    wait_for_front,
     wait_until_calm,
 )
+from emulator_swipe import OPTION
 
 PORT = 8099
 BUTTON = "Update Minimal"
@@ -43,6 +47,11 @@ BUTTON = "Update Minimal"
 OLD_BUTTONS = ("Check for updates", "Download and install")
 LOOK = ("Text color: Blue", "Alignment: Center")
 NEW_NAME = "Renamed"
+# v0.1.364, the first release with this choice, names it after the other direction.
+FIRST_WITH_SWIPE_APP = 364
+OLD_OPTION = "Swipe left opens"
+# The first release whose app list comes from the right. In v0.1.364 it came from the left only, before that from either side.
+FIRST_WITH_LIST_AT_THE_RIGHT = 384
 LOWER, HIGHER, OTHER_KEY = 1001, 1002, 1003
 
 
@@ -111,17 +120,33 @@ def says(nodes, part):
     return any(part in node.text for node in nodes)
 
 
+def old_drawer_swipe(nodes):
+    """Where a swipe that opens the app list of an old version starts and ends on home, and its height."""
+    left, top, _, bottom = min(node.bounds for node in nodes if node.description == "All apps")
+    return left + 5, max(node.bounds[2] for node in nodes) - 5, top + (bottom - top) * 66 // 100
+
+
 class InAppUpdate(Smoke):
     """The steps of an update from inside the app, from the versionCode [lower] to [higher]."""
 
     def __init__(self, apk, output, lower, higher):
         super().__init__(apk, None, output)
         self.lower = lower
+        self.swipe_package = None
         self.higher = higher
         self.hidden_app = None
 
     def version(self):
         return installed_version(shell(f"dumpsys package {PACKAGE}"))
+
+    def open_drawer(self):
+        """Swipes in from the edge that the app list of the installed version comes from."""
+        if self.version() >= FIRST_WITH_LIST_AT_THE_RIGHT:
+            return super().open_drawer()
+        start, end, y = old_drawer_swipe(self.show_home())
+        swipe_sideways(start, end, y)
+        self.wait_for_label("Search")
+        return self.dump()
 
     def scroll_to(self, *labels):
         """Scrolls down in Settings to the first of [labels] that is there."""
@@ -220,6 +245,38 @@ class InAppUpdate(Smoke):
         self.wait_for_label("110 %")
         self.screenshot("look-after-update")
 
+    def choose_swipe_app(self):
+        """Chooses the favorite as the app for the swipe, and remembers its package."""
+        if self.lower < FIRST_WITH_SWIPE_APP:
+            raise NotTestable(f"v0.1.{self.lower} has no app for a swipe")
+        self.show_home()
+        self.tap_label(self.favorite)
+        package = wait_for("the favorite's app in front", lambda: front_package() not in (None, PACKAGE) and front_package())
+        self.open_home_menu("Settings")
+        self.wait_for_label("Font size")
+        tap(self.scroll_to(f"{OPTION}: Camera", f"{OLD_OPTION}: Camera"))
+        self.wait_for_label("Camera (default)")
+        tap(self.scroll_to(self.favorite))
+        self.scroll_to(f"{OPTION}: {self.favorite}", f"{OLD_OPTION}: {self.favorite}")
+        self.swipe_package = package
+        return f"{self.favorite} chosen in Settings"
+
+    def swipe_app_kept(self):
+        """Checks the choice of the app for the swipe after the update."""
+        if self.version() != self.higher:
+            raise CheckFailed("there was no update")
+        chosen = self.favorite if self.swipe_package else "Camera"
+        self.open_home_menu("Settings")
+        self.wait_for_label("Font size")
+        self.scroll_to(f"{OPTION}: {chosen}")
+        self.screenshot("swipe-app-after-update")
+        if not self.swipe_package:
+            return f"Settings names {chosen}, as nothing was chosen before"
+        left, right, y = self.middle_places()
+        swipe_sideways(left, right, y)
+        wait_for_front(self.swipe_package)
+        return f"Settings names {chosen}, and a swipe to the right opens {self.swipe_package}"
+
     def kept(self):
         if self.version() != self.higher:
             raise CheckFailed("there was no update")
@@ -262,6 +319,7 @@ class InAppUpdate(Smoke):
         self.check("Theme colour background", self.theme_color_background)
         self.check("Theme Paper", lambda: self.pick_theme("Paper"))
         self.check("Font size, text color and alignment", self.change_look)
+        self.check("App for the swipe", self.choose_swipe_app)
 
 
 class LocalUpdate(InAppUpdate):
@@ -328,6 +386,7 @@ class LocalUpdate(InAppUpdate):
         self.check("Cancel a stalled download", self.cancel_stalled)
         self.check("Update in the app", self.update)
         self.check("Settings kept", self.kept)
+        self.check("App for the swipe kept", self.swipe_app_kept)
         self.check("Icon in the phone's launcher", self.icon)
         self.check("No crash or ANR", self.no_problems)
 

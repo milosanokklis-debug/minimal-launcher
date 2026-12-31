@@ -24,16 +24,9 @@ import kotlinx.coroutines.withContext
 
 private const val FOLDER = "licenses"
 
-/** Opens the licence texts of the fonts in the APK, which their authors ask to pass on. */
+/** The licence texts of the fonts in the APK, which their authors ask to pass on. */
 @Composable
-internal fun Licenses() {
-    var isOpen by remember { mutableStateOf(false) }
-    ActionButton(R.string.licenses_show) { isOpen = true }
-    if (isOpen) LicensesDialog(onDismiss = { isOpen = false })
-}
-
-@Composable
-private fun LicensesDialog(onDismiss: () -> Unit) {
+internal fun LicensesDialog(onDismiss: () -> Unit) {
     val assets = LocalContext.current.assets
     var texts by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(assets) {

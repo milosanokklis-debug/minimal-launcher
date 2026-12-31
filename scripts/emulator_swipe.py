@@ -1,4 +1,4 @@
-"""Tries the swipe to the left, which opens the camera or a chosen app, on a running Android emulator.
+"""Tries the swipe to the right, which opens the camera or a chosen app, on a running Android emulator.
 
 usage: emulator_swipe.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
 
@@ -31,7 +31,7 @@ from emulator_smoke import (
 
 TEST_APP = "Another test app"
 TEST_PACKAGE = f"{PACKAGE}.wallpapers"
-OPTION = "Swipe left opens"
+OPTION = "Swipe right opens"
 CAMERA = "Camera (default)"
 BACKUP_FILE = "minimal-backup.json"
 # So that the first start of the camera app asks nothing. It may not want all of them.
@@ -51,9 +51,9 @@ def button(nodes, name):
 class Swipe(Smoke):
     cameras = ()
 
-    def swipe_left(self, from_edge=False):
+    def swipe_right(self, from_edge=False):
         left, right, y = self.edge_places() if from_edge else self.middle_places()
-        swipe_sideways(right, left, y)
+        swipe_sideways(left, right, y)
 
     def wait_for_camera(self):
         wait_for("the camera app in front", lambda: front_package() in self.cameras)
@@ -66,11 +66,11 @@ class Swipe(Smoke):
             for permission in CAMERA_PERMISSIONS:
                 shell(f"pm grant {package} android.permission.{permission} 2>/dev/null || true")
         for from_edge in (True, False, False):
-            self.swipe_left(from_edge)
+            self.swipe_right(from_edge)
             self.wait_for_camera()
         time.sleep(ANIMATION)
         self.screenshot("swipe-camera")
-        return f"nothing chosen; 3 of 3 slow swipes, one from the right edge, open {front_package()}, {navigation()}"
+        return f"nothing chosen; 3 of 3 slow swipes, one from the left edge, open {front_package()}, {navigation()}"
 
     def open_option(self, name):
         """Goes to the swipe's app in Settings, which has to be [name], and returns the nodes of the page."""
@@ -106,10 +106,10 @@ class Swipe(Smoke):
         adb_bytes("install", "-r", self.wallpapers, timeout=300)
         self.choose_app("Camera", TEST_APP)
         self.screenshot("swipe-app-chosen")
-        self.swipe_left()
+        self.swipe_right()
         wait_for_front(TEST_PACKAGE)
         shell(f"am force-stop {PACKAGE}")
-        self.swipe_left()
+        self.swipe_right()
         wait_for_front(TEST_PACKAGE)
         return f"{TEST_APP} chosen in Settings; the swipe opens it, also after a force stop"
 
@@ -148,10 +148,10 @@ class Swipe(Smoke):
 
     def says_app_is_gone(self):
         adb_bytes("uninstall", TEST_PACKAGE)
-        self.swipe_left()
+        self.swipe_right()
         self.wait_for_message("swipe-app-gone")
         self.choose_app("App not installed", CAMERA)
-        self.swipe_left()
+        self.swipe_right()
         self.wait_for_camera()
         return "uninstalled: the swipe shows a message on home; Settings says “App not installed”, and Camera chosen there opens"
 
@@ -159,7 +159,7 @@ class Swipe(Smoke):
         for package in self.cameras:
             shell(f"pm disable-user --user 0 {package}")
         try:
-            self.swipe_left()
+            self.swipe_right()
             self.wait_for_message("swipe-no-camera")
         finally:
             for package in self.cameras:
@@ -173,11 +173,11 @@ class Swipe(Smoke):
         self.check("Install", self.install)
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
-        self.check("Swipe left opens the camera", self.opens_camera)
+        self.check("Swipe right opens the camera", self.opens_camera)
 
     def run(self):
         self.set_up()
-        self.check("Swipe left opens a chosen app", self.opens_chosen_app)
+        self.check("Swipe right opens a chosen app", self.opens_chosen_app)
         self.check("Backup keeps the chosen app", self.backup_keeps_app)
         self.check("Chosen app uninstalled", self.says_app_is_gone)
         self.check("No camera app", self.says_no_camera)

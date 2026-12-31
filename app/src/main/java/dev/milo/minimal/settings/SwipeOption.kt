@@ -9,7 +9,7 @@ import dev.milo.minimal.R
 import dev.milo.minimal.apps.SwipeApp
 import dev.milo.minimal.drawer.displayName
 
-/** Names the app that a swipe to the left on home opens; a tap asks for another. */
+/** Names the app that a swipe to the right on home opens; a tap asks for another. */
 @Composable
 internal fun SwipeOption(viewModel: SettingsViewModel) {
     val current by viewModel.swipeApp.collectAsState()

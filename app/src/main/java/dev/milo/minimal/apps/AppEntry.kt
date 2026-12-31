@@ -11,7 +11,7 @@ data class AppEntry(
     val displayName get() = customLabel ?: label
 }
 
-/** What a swipe to the left on home opens. */
+/** What a swipe to the right on home opens. */
 sealed interface SwipeApp {
     /** The phone's own camera app, whichever that is. */
     data object Camera : SwipeApp

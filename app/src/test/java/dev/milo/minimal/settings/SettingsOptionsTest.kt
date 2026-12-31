@@ -1,6 +1,7 @@
 package dev.milo.minimal.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -136,6 +137,25 @@ class SettingsOptionsTest {
     }
 
     @Test
+    fun theLicencesStayOpenWhenTheListAboveThemGrows() {
+        val show = hasText("Show font licences")
+        compose.scrollSettingsTo(show)
+        compose.onNode(show).performClick()
+        compose.waitForText("Done")
+
+        val many = (1..40).map { sourceApp("App $it") }
+        source.installed = many
+        runBlocking { many.forEach { settings.prefs.setHidden(it.key, true) } }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            settings.viewModel.hiddenApps.value.size == many.size
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Done").assertIsDisplayed()
+    }
+
+    @Test
     fun fontSizeGoesInStepsUpToItsLimits() {
         choose("Larger font")
         waitForTheme { it.font.labelSp == base.font.labelSp * 1.1f }
@@ -206,11 +226,11 @@ class SettingsOptionsTest {
 
     @Test
     fun theSwipeOpensTheCameraUntilAnotherAppIsChosen() {
-        fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe left opens: $name"))
+        fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe right opens: $name"))
         runBlocking { settings.prefs.setHidden(notes.key, true) }
         waitForSwipeApp("Camera")
 
-        choose("Swipe left opens: Camera")
+        choose("Swipe right opens: Camera")
         compose.waitForText("Notes")
         compose.tap("Notes")
         waitForSwipeApp("Notes")
@@ -219,7 +239,7 @@ class SettingsOptionsTest {
         source.installed = listOf(mail)
         waitForSwipeApp("App not installed")
 
-        choose("Swipe left opens: App not installed")
+        choose("Swipe right opens: App not installed")
         compose.tap("Camera (default)")
         waitForSwipeApp("Camera")
         waitForStored("hidden_apps")

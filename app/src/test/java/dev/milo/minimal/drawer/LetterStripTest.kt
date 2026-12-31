@@ -110,10 +110,10 @@ class LetterStripTest {
     }
 
     @Test
-    fun theStripIsOnTheLeft() {
+    fun theStripIsOnTheRight() {
         showDrawer()
 
-        assertEquals(0.dp, strip().getUnclippedBoundsInRoot().left)
+        assertEquals(compose.onRoot().getUnclippedBoundsInRoot().right, strip().getUnclippedBoundsInRoot().right)
     }
 
     @Test
@@ -149,7 +149,7 @@ class LetterStripTest {
     fun aTapOrLongPressBesideTheLettersReachesTheRow() {
         showDrawer()
         val row = compose.onNodeWithText("Alarm 12").getUnclippedBoundsInRoot()
-        val place = DpOffset(40.dp, (row.top + row.bottom) / 2)
+        val place = DpOffset(compose.onRoot().getUnclippedBoundsInRoot().right - 40.dp, (row.top + row.bottom) / 2)
 
         compose.onRoot().performTouchInput { click(Offset(place.x.toPx(), place.y.toPx())) }
         assertEquals(listOf("launch ${sourceApp("Alarm 12").key}"), source.actions)
@@ -164,7 +164,7 @@ class LetterStripTest {
         showDrawer()
 
         compose.onRoot().performTouchInput {
-            val x = 50.dp.toPx()
+            val x = width - 50.dp.toPx()
             down(Offset(x, centerY))
             moveTo(Offset(x, centerY + 40.dp.toPx()))
             moveTo(Offset(x, height - 1f))
@@ -182,7 +182,7 @@ class LetterStripTest {
 
         strip().performTouchInput { down(center) }
         val middle = bubble().getUnclippedBoundsInRoot()
-        assertTrue("$middle", middle.left >= touchAreaAndGap && middle.right <= screen.right)
+        assertTrue("$middle", middle.left >= screen.left && middle.right <= screen.right - touchAreaAndGap)
         val finger = strip().getUnclippedBoundsInRoot().let { (it.top + it.bottom) / 2 }
         assertEquals(finger.value, ((middle.top + middle.bottom) / 2).value, 1f)
 
