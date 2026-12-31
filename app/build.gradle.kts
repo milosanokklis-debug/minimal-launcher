@@ -81,6 +81,8 @@ tasks.withType<Test>().configureEach {
     )
         .withPropertyName("themeContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Maven Central often refuses the shared addresses of GitHub's runners with a 429.
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
     testLogging {
         events("passed", "failed")
         exceptionFormat = TestExceptionFormat.FULL

@@ -110,13 +110,12 @@
     <string name="updates">Updates</string>
     <string name="update_notice">Version %s is available: see Updates below</string>
     <string name="update_installed">Installed version: %s</string>
-    <string name="update_check">Check for updates</string>
+    <string name="update_start">Update Minimal</string>
     <string name="update_checking">Checking…</string>
     <string name="update_none">This is the newest version.</string>
     <string name="update_available">Version %s is available.</string>
-    <string name="update_download">Download and install</string>
     <string name="update_downloading">Downloading version %1$s: %2$d %%</string>
-    <string name="update_cancel">Cancel download</string>
+    <string name="update_cancel">Cancel</string>
     <string name="update_downloaded">Version %s is downloaded.</string>
     <string name="update_install">Install</string>
     <string name="update_permission">Version %s is downloaded. Android first asks you to let Minimal install apps: turn that on for Minimal on the next screen, then come back.</string>

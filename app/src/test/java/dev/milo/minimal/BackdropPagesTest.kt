@@ -160,7 +160,7 @@ class BackdropPagesTest {
         assertPlatesOverTheWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
 
         compose.scrollSettingsTo(hasText("Check once a day"))
-        assertPlatesOverTheWallpaper("Updates", "Installed version: ${BuildConfig.VERSION_NAME}", "Check for updates", "Check once a day")
+        assertPlatesOverTheWallpaper("Updates", "Installed version: ${BuildConfig.VERSION_NAME}", "Update Minimal", "Check once a day")
     }
 
     @Test

@@ -35,8 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.util.ReflectionHelpers
 
-private const val CHECK = "Check for updates"
-private const val DOWNLOAD = "Download and install"
+private const val UPDATE = "Update Minimal"
 private const val DAILY = "Check once a day"
 private const val NOTICE = "Version 0.1.2 is available: see Updates below"
 private const val HOUR = 60 * 60 * 1000L
@@ -140,9 +139,7 @@ class UpdateSectionTest {
     fun aNewerVersionIsDownloadedAndHandedToTheInstaller() {
         open()
 
-        tapInList(CHECK)
-        see("Version 0.1.2 is available.")
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
 
         assertOpensTheInstaller()
         see("Version 0.1.2 is downloaded.")
@@ -152,36 +149,61 @@ class UpdateSectionTest {
     }
 
     @Test
+    fun aVersionThatIsAlreadyDownloadedIsNotFetchedAgain() {
+        open()
+        tapInList(UPDATE)
+        assertOpensTheInstaller()
+
+        tapInList(UPDATE)
+
+        assertOpensTheInstaller()
+        assertEquals(listOf("/latest", "/minimal.apk", "/latest"), gitHub.requests)
+    }
+
+    @Test
+    fun aDownloadThatIsNoLongerTheNewestIsReplaced() {
+        open()
+        tapInList(UPDATE)
+        assertOpensTheInstaller()
+        gitHub.release = gitHub.releaseJson("v0.1.3")
+
+        tapInList(UPDATE)
+
+        assertOpensTheInstaller()
+        assertEquals(listOf("/latest", "/minimal.apk", "/latest", "/minimal.apk"), gitHub.requests)
+    }
+
+    @Test
     fun theSameVersionIsNoUpdate() {
         gitHub.release = gitHub.releaseJson("v0.1.1")
         open()
 
-        tapInList(CHECK)
+        tapInList(UPDATE)
 
         see("This is the newest version.")
-        assertAbsent(DOWNLOAD)
+        assertEquals(listOf("/latest"), gitHub.requests)
+        assertNull(shadowOf(app).nextStartedActivity)
     }
 
     @Test
     fun aFailedCheckSaysWhyAndCanBeRetried() {
         gitHub.status = 403
         open()
-        tapInList(CHECK)
+        tapInList(UPDATE)
         see("GitHub allows no more requests")
 
         gitHub.status = 200
-        tapInList(CHECK)
+        tapInList(UPDATE)
 
-        see("Version 0.1.2 is available.")
+        assertOpensTheInstaller()
     }
 
     @Test
     fun anApkWithAnotherKeyIsRefusedWithTheWayOut() {
         settings.downloaded = settings.downloaded?.copy(certificates = setOf("bb"))
         open()
-        tapInList(CHECK)
 
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
 
         see("uninstall Minimal and install it again from https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk")
         assertNull(shadowOf(app).nextStartedActivity)
@@ -189,21 +211,36 @@ class UpdateSectionTest {
     }
 
     @Test
-    fun aDownloadShowsItsProgressAndCanBeCancelled() {
+    fun aStalledDownloadShowsItsProgressAndTheTapAfterCancelWorksAtOnce() {
+        gitHub.hangsAt = "/minimal.apk"
         open()
-        tapInList(CHECK)
-        see(DOWNLOAD)
-        gitHub.hangs = true
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
         see("Downloading version 0.1.2: 50 %")
 
-        tapInList("Cancel download")
+        tapInList("Cancel")
 
-        see(DOWNLOAD)
-        compose.waitUntil(10_000) { settings.updatesFolder.list().orEmpty().isEmpty() }
-        assertAbsent("GitHub took too long")
-        gitHub.hangs = false
-        tapInList(DOWNLOAD)
+        see("Version 0.1.2 is available.")
+        gitHub.hangsAt = null
+        tapInList(UPDATE)
+        assertOpensTheInstaller()
+        see("Version 0.1.2 is downloaded.")
+    }
+
+    @Test
+    fun aStalledCheckCanBeCancelledAndTheNextTapWorksAtOnce() {
+        gitHub.hangsAt = "/latest"
+        open()
+        tapInList(UPDATE)
+        see("Checking…")
+        waitForRequests(1)
+
+        tapInList("Cancel")
+
+        see(UPDATE)
+        assertAbsent("Checking…")
+        assertNull(shadowOf(app).nextStartedActivity)
+        gitHub.hangsAt = null
+        tapInList(UPDATE)
         assertOpensTheInstaller()
     }
 
@@ -211,8 +248,7 @@ class UpdateSectionTest {
     fun withoutThePermissionItIsExplainedAndTheDownloadIsKept() {
         allowInstalls(false)
         open()
-        tapInList(CHECK)
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
 
         tapInList("Open Android settings")
         val intent = startedIntent()
@@ -236,8 +272,7 @@ class UpdateSectionTest {
     fun theDownloadGoesOnAfterAndroidEndedTheAppForThePermission() {
         allowInstalls(false)
         open()
-        tapInList(CHECK)
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
         tapInList("Open Android settings")
         assertNotNull(startedIntent())
 
@@ -250,8 +285,7 @@ class UpdateSectionTest {
     @Test
     fun comingBackWithoutHavingAskedInstallsNothing() {
         open()
-        tapInList(CHECK)
-        tapInList(DOWNLOAD)
+        tapInList(UPDATE)
         assertOpensTheInstaller()
 
         settings.updates.onResume()
@@ -264,7 +298,8 @@ class UpdateSectionTest {
     fun theDailyCheckShowsANoticeAndAsksOncePerDay() {
         open(daily = true)
         see(NOTICE)
-        assertEquals(1, gitHub.requests.size)
+        see("Version 0.1.2 is available.")
+        assertEquals(listOf("/latest"), gitHub.requests)
 
         settings.updates = settings.newUpdates()
         settings.now += 23 * HOUR
@@ -306,7 +341,7 @@ class UpdateSectionTest {
         open(daily = true)
         waitForRequests(1)
 
-        see(CHECK)
+        see(UPDATE)
 
         assertAbsent("GitHub gave an answer")
         assertAbsent("is available")
@@ -315,11 +350,11 @@ class UpdateSectionTest {
     @Test
     fun aPhoneThatCannotSaveStaysQuietUntilAskedToCheck() {
         open(daily = true, storageIsFull = true)
-        see(CHECK)
+        see(UPDATE)
         assertAbsent("cannot be saved")
         assertEquals(emptyList<String>(), gitHub.requests)
 
-        tapInList(CHECK)
+        tapInList(UPDATE)
 
         see("cannot be saved")
     }

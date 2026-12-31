@@ -71,7 +71,7 @@ class UpdaterTest {
 
     @Test
     fun aServerThatDoesNotAnswerTimesOut() {
-        gitHub.hangs = true
+        gitHub.hangsAt = "/latest"
 
         assertCheckFails(UpdateProblem.TIMEOUT)
     }
@@ -134,7 +134,7 @@ class UpdaterTest {
     @Test
     fun aDownloadThatStallsTimesOut() {
         val release = newer()
-        gitHub.hangs = true
+        gitHub.hangsAt = "/minimal.apk"
 
         assertDownloadFails(UpdateProblem.TIMEOUT, release)
     }
@@ -148,7 +148,7 @@ class UpdaterTest {
     fun aFullDiskIsTold() {
         val release = newer()
         folder.mkdirs()
-        Files.createSymbolicLink(folder.toPath().resolve("minimal.part"), Paths.get("/dev/full"))
+        Files.createSymbolicLink(folder.toPath().resolve("minimal-1.part"), Paths.get("/dev/full"))
 
         assertDownloadFails(UpdateProblem.NOT_SAVED, release)
     }
@@ -156,7 +156,7 @@ class UpdaterTest {
     @Test
     fun aCancelledDownloadLeavesNothing() = runBlocking {
         val release = newer()
-        gitHub.hangs = true
+        gitHub.hangsAt = "/minimal.apk"
         val started = CompletableDeferred<Unit>()
         val download = async(Dispatchers.Default) { updater.download(release) { started.complete(Unit) } }
         started.await()
@@ -170,6 +170,24 @@ class UpdaterTest {
         }
         download.join()
         assertNoFiles()
+    }
+
+    @Test
+    fun aCancelledDownloadThatIsStillEndingLeavesTheNextOneAlone() = runBlocking {
+        val release = newer()
+        gitHub.hangsAt = "/minimal.apk"
+        val started = CompletableDeferred<Unit>()
+        val stalled = async(Dispatchers.Default) { updater.download(release) { started.complete(Unit) } }
+        started.await()
+        stalled.cancel()
+        gitHub.hangsAt = null
+
+        updater.download(release) {}
+        assertFalse(stalled.isCompleted)
+        stalled.join()
+
+        assertArrayEquals(gitHub.apk, updater.apk.readBytes())
+        assertEquals(listOf("minimal.apk"), folder.list().orEmpty().toList())
     }
 
     @Test

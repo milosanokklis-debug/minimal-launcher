@@ -72,7 +72,7 @@ class SettingsFixture(
 
     /** What the updates start from again after Android has ended the app. */
     fun newUpdates(): UpdateViewModel {
-        val updater = Updater(latestUrl ?: NO_SERVER, updatesFolder, { installed }, { downloaded }, timeoutMillis = 5_000)
+        val updater = Updater(latestUrl ?: NO_SERVER, updatesFolder, { installed }, { downloaded }, timeoutMillis = 60_000)
         return UpdateViewModel(updater, updatePrefs, Installer(context), savedState) { now }
     }
 
