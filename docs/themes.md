@@ -30,7 +30,8 @@ word in the schema and the theme file. The example is a drawing named `forest`.
 
 The repo and the app are public. Use only your own art, or art whose own page says CC0, public domain or CC BY. Not
 "non-commercial", not "no derivatives", and nothing without a stated licence. In finished ASCII art, keep the artist's
-initials. Write source, maker, licence and what you changed into [CREDITS.md](../CREDITS.md#pictures).
+initials. Write source, maker, licence and what you changed into [CREDITS.md](../CREDITS.md#pictures). For your own art,
+one sentence there is enough.
 
 ### 2. Make the letters
 
@@ -41,7 +42,8 @@ pip install pillow
 python3 scripts/picture_to_ascii.py tree.png 60 > tree.txt
 ```
 
-`60` is how many letters wide it gets; add `--invert` for a dark subject on a light background. Open the result in an
+Dark gray nearly disappears, so make every part you want to see at least half as bright as white. `60` is how many
+letters wide it gets; add `--invert` for a dark subject on a light background. Open the result in an
 editor with a font of equal letter widths, and delete loose letters around the subject.
 
 ### 3. Put it in the art file
@@ -54,14 +56,27 @@ Save all pieces in one file, `app/src/main/assets/art/forest.txt`, with a line o
  /____\
    ||
 ---
+  ^
+ / \
+/___\
+  |
+---
+ ,
+\|/
+---
+,|,
+---
  .
 .:.
 ```
 
-- Give 1 to 8 pieces of different sizes. The first is the main one: it is at the right, a third of the way down. The
+- Give 5 to 10 pieces of different sizes. The first is the main one: it is at the right, a third of the way down. The
   app puts the others wherever there is room, some of them half over an edge, and fills the rest with small dots. So one
   file fits every screen, and you never draw a whole screen.
-- Give at least two pieces besides the main one, one of them 20 letters wide or less. Without a small one, gaps stay empty.
+- Give at least four pieces besides the main one, one of them at most 8 letters wide and 2 lines high. Without a small
+  one, gaps stay empty.
+- Keep the main piece to about 25 lines, or put what matters in its upper part: a phone in landscape shows only about 27
+  lines of it. On a small phone, app names cover parts of it, so do not let the subject depend on one small detail.
 - Only plain ASCII: the letters from space to `~`. No tabs, no box characters, no emoji.
 - At most 69 letters wide, which is as wide as a phone of 320 dp. A letter has a place of 4.6 by 8.4 dp.
 - Letters look brighter the more ink they have, and the app colors them so: `` .'`,:;~-_ `` have `colors.divider`,
@@ -69,7 +84,8 @@ Save all pieces in one file, `app/src/main/assets/art/forest.txt`, with a line o
 
 ### 4. Tell the app about it
 
-1. Add one line to `ThemeBackdrop` in `app/src/main/java/dev/milo/minimal/theme/MinimalTheme.kt`. The first name is the
+1. Add one line to `ThemeBackdrop` in `app/src/main/java/dev/milo/minimal/theme/MinimalTheme.kt`, after the last entry
+   and before the `}`. The first name is the
    one in theme files, the last that of the art file:
 
    ```kotlin
@@ -97,15 +113,22 @@ Save all pieces in one file, `app/src/main/assets/art/forest.txt`, with a line o
 ./gradlew testDebugUnitTest --tests '*Theme*' --tests '*AsciiArt*'
 ```
 
-This finds your files by itself; there is nothing to add to the tests. It checks:
+`JAVA_HOME` has to name JDK 17 and `ANDROID_HOME` the Android SDK. The tests find your files by themselves; there is
+nothing to add to them. Besides some tests of the code, the command runs these:
 
 | Test | What it checks |
 |---|---|
 | `ThemeFolderTest`, `ThemeFilesTest` | The files are valid and agree with the schema, and no `id` is there twice. |
-| `ThemePagesTest` | The contrast of the colors. Home and the app list fit phones of 320 to 411 dp, half a phone in split screen, a foldable and a tablet, upright and in landscape, with font scales 0.85, 1 and 2. |
+| `ThemePagesTest` | The contrast of the colors. Home and the app list fit nine screens: phones of 320 to 411 dp upright, in landscape and in split screen, a foldable and a tablet, some of them with font scale 0.85 or 2. |
 | `AsciiArtTest` | Only for drawings: letters reach all four sides of 20 screen sizes from 320 x 480 to 1280 x 800 dp and of five densities, nothing moves with a font of unequal letters, and all pieces are ASCII and narrow enough. |
 
-Then **look at the pictures** of `ThemePagesTest` in `app/build/theme-pictures`. No test sees whether a theme is pretty:
+The names of failed tests, with the reasons, are in `app/build/reports/tests/testDebugUnitTest/index.html`. A reason
+like `620 x 218 dp: {left=4, right=6, top=3, bottom=4}` means: each side is cut into 10 parts, and at least 4 of them must
+have letters. Here the top has only 3. Add one more small piece and run the tests again.
+
+Then **look at the pictures** of `ThemePagesTest` in `app/build/theme-pictures`. Their names say what they show, such as
+`dusk-w360dp-h640dp-xhdpi-font-2.0-home.png`, and there is an `app-list` for each `home`. No test sees whether a theme is
+pretty:
 
 - Can you read the clock, the date and every app name at a glance, also at font scale 2?
 - Does the drawing fill the left, the right, the top and the bottom?
