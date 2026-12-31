@@ -3,6 +3,7 @@ package dev.milo.minimal.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 
@@ -29,7 +31,7 @@ private const val SAFE = READABLE + 0.1f
 /** From 60% on, a black or white plate is on its own side of any text, whatever is under it. 70% leaves room for dim text. */
 private val PLATE_PERCENTS = 70..100
 
-private val PLATE_OUTSET = Size(8f, 3f)
+private val PLATE_OUTSET = DpSize(8.dp, 3.dp)
 private val PLATE_CORNER = 6.dp
 
 private const val OUTLINE_ALPHA = 0.5f
@@ -54,25 +56,26 @@ fun BackdropProvider(ownText: Color?, wallpaper: Color?, content: @Composable ()
         if (theme.backdrop == ThemeBackdrop.NONE) null else plateColorsOf(theme, ownText, wallpaper)
     }
     CompositionLocalProvider(LocalPlate provides colors?.plate, LocalWallpaperColor provides wallpaper) {
-        if (colors == null) {
-            content()
-        } else {
-            val solid = colors.plate.copy(alpha = 1f)
-            MaterialTheme(
-                colorScheme = MaterialTheme.colorScheme.copy(
-                    primary = colors.accent,
-                    background = solid,
-                    onBackground = colors.text,
-                    surface = solid,
-                    onSurface = colors.text,
-                    onSurfaceVariant = colors.dimText,
-                    outline = colors.text.copy(alpha = OUTLINE_ALPHA),
-                ),
-                typography = MaterialTheme.typography,
-                content = content,
-            )
-        }
+        // One call for all themes: with a branch, picking another theme would throw away the state of the open page.
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme.let { if (colors == null) it else it.over(colors) },
+            typography = MaterialTheme.typography,
+            content = content,
+        )
     }
+}
+
+private fun ColorScheme.over(colors: PlateColors): ColorScheme {
+    val solid = colors.plate.copy(alpha = 1f)
+    return copy(
+        primary = colors.accent,
+        background = solid,
+        onBackground = colors.text,
+        surface = solid,
+        onSurface = colors.text,
+        onSurfaceVariant = colors.dimText,
+        outline = colors.text.copy(alpha = OUTLINE_ALPHA),
+    )
 }
 
 /**
@@ -143,7 +146,10 @@ internal fun Modifier.page(color: Color): Modifier {
     return when (theme.backdrop) {
         ThemeBackdrop.NONE -> background(color)
         ThemeBackdrop.WALLPAPER -> barPlates()
-        ThemeBackdrop.AQUATIC -> sea(theme, WindowInsets.systemBars.getTop(LocalDensity.current))
+        ThemeBackdrop.AQUATIC -> {
+            val density = LocalDensity.current
+            sea(theme, WindowInsets.systemBars.getTop(density), WindowInsets.systemBars.getBottom(density))
+        }
     }
 }
 
@@ -154,7 +160,7 @@ internal fun Modifier.previewPage(color: Color): Modifier {
     return when (theme.backdrop) {
         ThemeBackdrop.NONE -> background(color)
         ThemeBackdrop.WALLPAPER -> drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
-        ThemeBackdrop.AQUATIC -> sea(theme, top = 0, scale = 0.6f)
+        ThemeBackdrop.AQUATIC -> sea(theme, top = 0, bottom = 0, scale = 0.6f)
     }
 }
 
@@ -178,13 +184,13 @@ private fun Modifier.barPlates(): Modifier {
     }
 }
 
-/** Over a backdrop, paints what makes the text in this layout readable, a little larger than it. Every text on a page needs it. */
+/** Over a backdrop, paints what makes the text in this layout readable, larger than it by [outset]. Every text on a page needs it. */
 @Composable
-internal fun Modifier.plate(): Modifier {
+internal fun Modifier.plate(outset: DpSize = PLATE_OUTSET): Modifier {
     val color = LocalPlate.current ?: return this
     return drawBehind {
-        val x = PLATE_OUTSET.width.dp.toPx()
-        val y = PLATE_OUTSET.height.dp.toPx()
+        val x = outset.width.toPx()
+        val y = outset.height.toPx()
         drawRoundRect(
             color,
             Offset(-x, -y),

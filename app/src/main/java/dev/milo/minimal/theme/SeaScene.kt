@@ -132,8 +132,8 @@ internal class SeaScene(private val columns: Int, private val rows: Int) {
     }
 }
 
-/** Paints the sea in the colors of [theme], with the waves below [top]. */
-internal fun Modifier.sea(theme: MinimalTheme, top: Int, scale: Float = 1f) = drawWithCache {
+/** Paints the sea in the colors of [theme], with the waves below [top] and the seabed above [bottom]. */
+internal fun Modifier.sea(theme: MinimalTheme, top: Int, bottom: Int, scale: Float = 1f) = drawWithCache {
     val water = themeColor(theme.colors.background).copy(alpha = 1f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE
@@ -141,11 +141,11 @@ internal fun Modifier.sea(theme: MinimalTheme, top: Int, scale: Float = 1f) = dr
     }
     val lineHeight = paint.fontSpacing
     val columns = ceil(size.width / paint.measureText("~")).toInt()
-    val rows = ((size.height - top) / lineHeight).toInt()
+    val rows = ((size.height - top - bottom) / lineHeight).toInt()
     val scene = SeaScene(columns, rows)
     val inks = Ink.entries.map { ink -> inkColor(theme, ink).compositeOver(water).toArgb() to scene.lines(ink) }
-    // The seabed is at the very bottom; what does not fill a line stays free over the waves.
-    val firstLine = size.height - rows * lineHeight - paint.fontMetrics.ascent
+    // The seabed is right above [bottom]; what does not fill a line stays free over the waves.
+    val firstLine = size.height - bottom - rows * lineHeight - paint.fontMetrics.ascent
     onDrawBehind {
         drawRect(water)
         drawIntoCanvas { canvas ->

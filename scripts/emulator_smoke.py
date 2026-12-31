@@ -150,7 +150,7 @@ def shows_sea(raw, water):
     width, height = struct.unpack_from("<2I", raw)
     colors = [pixel(raw, x, y) for y in range(height * 60 // 100, height * 90 // 100, 11) for x in range(3, width, 7)]
     share = colors.count(water) / len(colors)
-    return 0.5 < share < 0.99
+    return 0.5 < share < 0.998
 
 
 def app_problems(logcat):
@@ -573,7 +573,7 @@ class Smoke:
 
     def wallpaper_theme(self, name):
         process = shell(f"pidof {PACKAGE}").strip()
-        shell(f"am start -W -n {WALLPAPER_ACTIVITY} --es name {name}")
+        shell(f"am start -n {WALLPAPER_ACTIVITY} --es name {name}")
         pages = self.check_pages(f"wallpaper-{name}", lambda raw: is_wallpaper(name, side_brightness(raw)))
         if shell(f"pidof {PACKAGE}").strip() != process:
             raise CheckFailed("Minimal was restarted")

@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
@@ -41,8 +43,10 @@ import dev.milo.minimal.settings.THEME_PREVIEW_TAG
 import dev.milo.minimal.theme.BackdropProvider
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.HomeThemeProvider
+import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.ParsedTheme
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeParser
 import dev.milo.minimal.widgets.FakeWidgetHost
 import dev.milo.minimal.widgets.WidgetPicker
@@ -133,6 +137,9 @@ class BackdropPagesTest {
         show("wallpaper") { DrawerScreen(home.drawer, DrawerSide.LEFT, onClose = {}) }
 
         assertPlatesOverTheWallpaper("Search", "Mail", "Maps")
+        val name = compose.onNodeWithText("Mail", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val alpha = android.graphics.Color.alpha(draw().getPixel(name.left.toInt() + 1, name.top.toInt() + 1))
+        assertTrue("the plate of the letters covers the name: $alpha", alpha <= 180)
     }
 
     @Test
@@ -149,6 +156,21 @@ class BackdropPagesTest {
         show("wallpaper") { SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {}) }
 
         assertPlatesOverTheWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
+    }
+
+    @Test
+    fun pickingAThemeKeepsThePageOpen() {
+        var theme by mutableStateOf(MinimalTheme.BuiltIn)
+        var starts = 0
+        compose.setContent {
+            MinimalThemeProvider(theme) { BackdropProvider(ownText = null, wallpaper) { remember { starts++ } } }
+        }
+        for (backdrop in ThemeBackdrop.entries + ThemeBackdrop.NONE) {
+            theme = MinimalTheme.BuiltIn.copy(backdrop = backdrop)
+            compose.waitForIdle()
+        }
+
+        assertEquals(1, starts)
     }
 
     @Test

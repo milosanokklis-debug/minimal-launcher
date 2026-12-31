@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.theme.LocalMinimalTheme
 import kotlin.math.abs
@@ -139,7 +140,7 @@ internal fun BoxScope.LetterStrip(
             .align(edge)
             .width(lettersWidth)
             .fillMaxHeight()
-            .plate()
+            .plate(outset = DpSize.Zero)
             .clearAndSetSemantics { testTag = LETTER_STRIP_TAG },
     ) {
         val room = with(LocalDensity.current) { minOf(maxHeight / letters.size, maxWidth).toSp() }
