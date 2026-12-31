@@ -35,17 +35,26 @@ class AndroidWidgetHost(private val context: Context) : WidgetHost {
         override fun onProvidersChanged() = countChange()
     }
 
+    private var listeners = 0
+
     override val changes = changeCount.asStateFlow()
 
     override fun countChange() = changeCount.update { it + 1 }
 
-    /** Lets widgets update until [stopListening]. What changed while nobody listened is read again. */
+    /**
+     * Lets widgets update until each caller did [stopListening]. What changed while nobody listened is read again.
+     * Android starts a new home screen before it stops the old one, so the two overlap.
+     */
     fun startListening() {
+        listeners++
         logFailure("listen for widget updates") { host.startListening() }
         countChange()
     }
 
-    fun stopListening() = logFailure("stop listening for widget updates") { host.stopListening() }
+    fun stopListening() {
+        listeners--
+        if (listeners == 0) logFailure("stop listening for widget updates") { host.stopListening() }
+    }
 
     override fun providers(): List<WidgetProvider> = users.userProfiles.flatMap { user ->
         val serial = users.getSerialNumberForUser(user)

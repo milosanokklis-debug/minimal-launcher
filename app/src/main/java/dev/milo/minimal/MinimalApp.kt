@@ -46,6 +46,9 @@ class MinimalApp : Application() {
     val updater by lazy { Updater(BuildConfig.UPDATE_URL, cacheDir.resolve("updates"), this::installedFacts, this::factsOf) }
     val backup by lazy { Backup(store, themeLibrary, widgets) }
 
+    /** The one open home screen; see [MainActivity.replaceOpenHome]. */
+    var openHome: MainActivity? = null
+
     override fun onCreate() {
         super.onCreate()
         prefs = UserPrefs(store)

@@ -2,9 +2,14 @@ package dev.milo.minimal.apps
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Looper
+import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.provider.MediaStore
@@ -25,6 +30,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowLauncherApps
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+import org.robolectric.util.ReflectionHelpers.ClassParameter.from
+import org.robolectric.util.ReflectionHelpers.callConstructor
+import org.robolectric.util.ReflectionHelpers.newInstance
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -52,6 +61,42 @@ class LauncherAppSourceTest {
         assertEquals("package:com.example", intent.dataString)
         assertEquals(work, intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle::class.java))
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test
+    fun listsNoCopyOfMinimalItself() {
+        val work = workProfile()
+        for (user in listOf(Process.myUserHandle(), work)) {
+            launcherApps.addActivity(user, activity(context.packageName, user))
+            launcherApps.addActivity(user, activity("${context.packageName}.wallpapers", user))
+        }
+
+        assertEquals(List(2) { "${context.packageName}.wallpapers" }, source.load().map { it.key.packageName })
+    }
+
+    /** Android has no public way to make one. */
+    private fun activity(of: String, user: UserHandle): LauncherActivityInfo {
+        val info = ActivityInfo().apply {
+            packageName = of
+            name = "$of.Main"
+            nonLocalizedLabel = of
+            applicationInfo = ApplicationInfo().apply { packageName = of }
+        }
+        val internal = Class.forName("android.content.pm.LauncherActivityInfoInternal")
+        val states = Class.forName("android.content.pm.IncrementalStatesInfo")
+        return callConstructor(
+            LauncherActivityInfo::class.java,
+            from(Context::class.java, context),
+            ClassParameter(
+                internal,
+                callConstructor(
+                    internal,
+                    from(ActivityInfo::class.java, info),
+                    ClassParameter(states, newInstance(states)),
+                    from(UserHandle::class.java, user),
+                ),
+            ),
+        )
     }
 
     @Test

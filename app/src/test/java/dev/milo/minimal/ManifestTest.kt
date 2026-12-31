@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -80,6 +81,17 @@ class ManifestTest {
         assertEquals(listOf("dev.milo.minimal.MainActivity"), found.map { it.name })
         assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, found.single().launchMode)
         assertTrue(found.single().exported)
+    }
+
+    @Test
+    fun mainActivityIsInTheAppListOfOtherLaunchers() {
+        val icon = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName)
+
+        val found = context.packageManager.queryIntentActivities(icon, 0)
+
+        assertEquals(listOf("dev.milo.minimal.MainActivity"), found.map { it.activityInfo.name })
+        assertEquals("Minimal", found.single().loadLabel(context.packageManager).toString())
+        assertTrue(context.getDrawable(found.single().iconResource) is AdaptiveIconDrawable)
     }
 
     @Test
