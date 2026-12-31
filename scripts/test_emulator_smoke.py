@@ -39,6 +39,12 @@ class FindNode(unittest.TestCase):
     def test_only_a_whole_label_matches(self):
         self.assertIsNone(smoke.find(smoke.parse_nodes(DUMP), "Files"))
 
+    def test_a_node_below_the_screen_is_not_found(self):
+        dump = '<hierarchy><node text="Camera" bounds="[0,0][0,0]"/><node text="Clock" bounds="[0,0][9,9]"/></hierarchy>'
+        nodes = smoke.parse_nodes(dump)
+        self.assertIsNone(smoke.find(nodes, "Camera"))
+        self.assertIsNotNone(smoke.find(nodes, "Clock"))
+
 
 class FrozenApps(unittest.TestCase):
     def test_names_each_app_that_did_not_respond_once(self):
