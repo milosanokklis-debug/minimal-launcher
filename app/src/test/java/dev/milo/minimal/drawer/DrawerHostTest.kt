@@ -33,6 +33,9 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
@@ -270,6 +273,20 @@ class DrawerHostTest {
         assertEquals(0f, camera.left, 0f)
         assertEquals(view.width.toFloat(), apps.right, 0f)
         assertTrue("$camera $apps", camera.right < apps.left)
+    }
+
+    @Test
+    fun aNavigationBarAtTheSideDoesNotCoverTheEdgeActions() {
+        val bar = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 48, 0))
+            .build()
+        compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(view, bar) }
+        compose.waitForIdle()
+
+        val apps = compose.onNodeWithContentDescription("All apps").fetchSemanticsNode().boundsInRoot
+        val camera = compose.onNodeWithContentDescription("Open Camera").fetchSemanticsNode().boundsInRoot
+        assertEquals(view.width - 48f, apps.right, 0f)
+        assertEquals(0f, camera.left, 0f)
     }
 
     @Test

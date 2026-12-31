@@ -7,11 +7,16 @@ import android.widget.Toast
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -120,12 +125,13 @@ internal fun SwipeApp.displayName() = when (this) {
 
 /**
  * Lets screen readers do what a swipe from this edge does, and keeps Android's back gesture off part of the edge when
- * [takesSwipes].
+ * [takesSwipes]. It is beside a navigation bar at this edge, which would cover it.
  */
 @Composable
 private fun EdgeStrip(label: String, takesSwipes: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
             .fillMaxHeight()
             .width(EDGE_WIDTH)
             .semantics {
