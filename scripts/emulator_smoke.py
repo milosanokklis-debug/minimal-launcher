@@ -66,7 +66,7 @@ class Result(NamedTuple):
 
 
 def parse_nodes(dump):
-    """The nodes of a uiautomator dump, those drawn last at the end."""
+    """The nodes of a uiautomator dump, those drawn last at the end. One below the screen has the bounds [0,0][0,0]."""
     return [
         Node(
             text=node.get("text", ""),
@@ -77,6 +77,7 @@ def parse_nodes(dump):
             bounds=tuple(int(number) for number in re.findall(r"-?\d+", node.get("bounds"))),
         )
         for node in ElementTree.fromstring(dump).iter("node")
+        if node.get("bounds") != "[0,0][0,0]"
     ]
 
 
