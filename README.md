@@ -1,7 +1,8 @@
 # Minimal
 
 A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text
-over the phone's wallpaper; swipe left anywhere for all apps, right for the camera or another app you choose.
+over the phone's wallpaper; swipe left anywhere for all apps, right for the camera or another app you choose. Swipes down and
+up can open apps too.
 It uses the network only for updates. Android 8.0 (API 26) or newer.
 
 ## Install
@@ -57,10 +58,15 @@ and takes you to the nearest one that has. Or type in the search; Enter opens th
 Long-press an app to rename it, hide it, open its info or uninstall it. The same menu adds it to the home
 screen: as a favorite or in a folder.
 
-## Open the camera with a swipe
+## Open an app with a swipe
 
 Swipe right anywhere on the home screen. It opens the phone's camera app, or the app you choose under **Settings > Swipe
 right opens**. If that app is no longer installed, or the phone has no camera app, a short message says so.
+
+**Swipe down opens** and **Swipe up opens** in the same place choose an app for those swipes. Until you do, a swipe down
+opens the notifications and a swipe up does nothing; the first entry of the list goes back to that. A swipe down that starts
+in the top quarter of the screen always opens the notifications. When the home screen is longer than the screen, a swipe
+scrolls it first: swipe again at its end to open the app.
 
 ## The home screen
 
@@ -72,7 +78,8 @@ right opens**. If that app is no longer installed, or the phone has no camera ap
 - Long-press a folder to rename it, choose its apps or delete it; long-press an app for its menu.
 - **Edit home** shows a handle to drag each row and a cross to remove it. Minus and plus make a widget
   shorter or taller. **Done**, back or Home ends it.
-- Swipe down for the notifications. Some phones block this for home apps.
+- Swipe down for the notifications: from anywhere, or only from the top quarter of the screen once an app is chosen for that
+  swipe. Some phones block this for home apps.
 
 An uninstalled app disappears from the home screen by itself. A hidden one comes back when it is shown again.
 
@@ -80,11 +87,12 @@ An uninstalled app disappears from the home screen by itself. A hidden one comes
 
 Long-press an empty place on the home screen, then **Settings**:
 
+- **Swipe right opens**, **Swipe down opens** and **Swipe up opens** name the apps for those swipes on the home screen:
+  **Camera**, **Notifications** and **Nothing** until you choose others.
 - **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
   lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
   **Wallpaper** and **Jellyfish** bring their own background, so there this setting does nothing.
-- Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
-- **Swipe right opens** names the app for a swipe to the right on the home screen: **Camera** until you choose another.
+- Font size and text color go on top of any theme. **Theme default** brings the theme's own back.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
 - **Restore backup** replaces your settings and home screen with those of such a file and adds its themes. It asks
@@ -127,13 +135,13 @@ The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators
 main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
 Another job opens Minimal by its icon in the phone's own launcher and makes it the home app from there.
-Further jobs try the swipe to the right, and the main pages on small, tall, wide, folding and tablet screens, upright and
+Further jobs try the swipe to the right, those down and up with the Settings page, and the main pages on small, tall, wide, folding and tablet screens, upright and
 in landscape, with small and large system fonts.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, and the same for **icon-report**, **swipe-report**, **screens-…-report** and **update-report**.
+**emulator-report-api-26** and **-35**, and the same for **icon-report**, **swipe-report**, **gestures-…-report**, **screens-…-report** and **update-report**.
 
 The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
 theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it

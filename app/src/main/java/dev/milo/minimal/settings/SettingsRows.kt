@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.rowAlignment
@@ -30,7 +32,7 @@ import dev.milo.minimal.theme.plate
 
 private val MIN_ROW_HEIGHT = 56.dp
 
-/** How large the names of groups and the chosen values are beside the names of the settings. */
+/** How large the chosen values are beside the names of the settings. */
 private const val SMALL = 0.8f
 
 /** A group of the settings page: a thin line, its name, and its rows. */
@@ -39,8 +41,13 @@ internal fun Section(@StringRes title: Int, content: @Composable ColumnScope.() 
     val theme = LocalMinimalTheme.current
     val gap = theme.spacing.rowDp.dp
     Column(Modifier.fillMaxWidth(), horizontalAlignment = rowAlignment(theme)) {
-        HorizontalDivider(Modifier.padding(top = gap * 1.5f, bottom = gap), color = MaterialTheme.colorScheme.outline)
-        SmallText(stringResource(title), MaterialTheme.colorScheme.primary, Modifier.semantics { heading() })
+        HorizontalDivider(Modifier.padding(top = gap * 2, bottom = gap * 1.5f), color = MaterialTheme.colorScheme.outline)
+        Text(
+            stringResource(title),
+            Modifier.padding(bottom = gap / 2).semantics { heading() }.plate(),
+            MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        )
         content()
     }
 }
@@ -64,14 +71,19 @@ private fun TappableRow(modifier: Modifier, onClick: () -> Unit, content: @Compo
     content,
 )
 
-/** A setting with its chosen [value] below its name. */
+/** A setting with its chosen [value] below its name, and a [note] below that. */
 @Composable
-internal fun ValueRow(@StringRes title: Int, value: String, onClick: () -> Unit) {
+internal fun ValueRow(@StringRes title: Int, value: String, note: String? = null, onClick: () -> Unit) {
     val name = stringResource(title)
     val label = stringResource(R.string.option_choice, name, value)
-    TappableRow(Modifier.semantics { contentDescription = label }, onClick) {
+    val semantics = Modifier.semantics {
+        contentDescription = label
+        note?.let { stateDescription = it }
+    }
+    TappableRow(semantics, onClick) {
         Text(name, Modifier.plate(), MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge)
         SmallText(value, MaterialTheme.colorScheme.onSurfaceVariant)
+        note?.let { SmallText(it, MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

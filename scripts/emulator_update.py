@@ -232,6 +232,7 @@ class InAppUpdate(Smoke):
         self.check_background("Paper")
         self.screenshot("home-after-update")
         self.open_home_menu("Settings")
+        self.scroll_to("Theme colour")
         wait_for("Theme colour still chosen", lambda: is_chosen(self.dump(), "Theme colour"))
         self.scroll_to(f"Installed version: 0.1.{self.higher}")
         self.scroll_to("Check once a day")

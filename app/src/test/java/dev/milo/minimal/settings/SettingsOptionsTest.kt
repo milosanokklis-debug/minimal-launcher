@@ -18,7 +18,6 @@ import dev.milo.minimal.home.saveName
 import dev.milo.minimal.home.tap
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
-import dev.milo.minimal.theme.ThemeAlignment
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -83,7 +82,7 @@ class SettingsOptionsTest {
     private fun stored(name: String) = runBlocking { settings.data.data.first() }[stringPreferencesKey(name)]
 
     @Test
-    fun backgroundIsTheFirstOptionAndPhoneWallpaperUntilChosen() {
+    fun theLookStartsWithTheBackgroundWhichIsPhoneWallpaperUntilChosen() {
         waitForSelected("Background: Phone wallpaper")
         val top = compose.onNodeWithText("Background").fetchSemanticsNode().positionInRoot.y
         assertTrue(top < compose.onNodeWithText("Font size").fetchSemanticsNode().positionInRoot.y)
@@ -154,23 +153,6 @@ class SettingsOptionsTest {
     }
 
     @Test
-    fun alignmentReplacesTheThemes() {
-        for ((name, alignment) in listOf(
-            "Center" to ThemeAlignment.CENTER,
-            "End" to ThemeAlignment.END,
-            "Start" to ThemeAlignment.START,
-        )) {
-            choose("Alignment: $name")
-            waitForTheme { it.alignment == alignment }
-            waitForStored("theme_alignment")
-            waitForSelected("Alignment: $name")
-        }
-
-        choose("Alignment: Theme default")
-        waitForStored()
-    }
-
-    @Test
     fun theSwipeOpensTheCameraUntilAnotherAppIsChosen() {
         fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe right opens: $name"))
         runBlocking { settings.prefs.setHidden(notes.key, true) }
@@ -189,6 +171,36 @@ class SettingsOptionsTest {
         compose.tap("Camera (default)")
         waitForSwipeApp("Camera")
         waitForStored("hidden_apps")
+    }
+
+    @Test
+    fun theSwipesDownAndUpOpenNoAppUntilOneIsChosenAndAgainOnceCleared() {
+        fun waitForRow(text: String) = compose.scrollSettingsTo(hasContentDescription(text))
+        val note = "Starting at the top of the screen: still notifications"
+        for ((row, default, name) in listOf(
+            Triple("Swipe down opens", "Notifications", "swipe_down_app"),
+            Triple("Swipe up opens", "Nothing", "swipe_up_app"),
+        )) {
+            waitForRow("$row: $default")
+            compose.onNodeWithText(note).assertDoesNotExist()
+
+            choose("$row: $default")
+            compose.tap("Notes")
+            waitForRow("$row: Notes")
+            assertEquals(notes.key.toString(), stored(name))
+            waitForStored(name)
+            if (name == "swipe_down_app") compose.scrollSettingsTo(hasText(note))
+
+            source.installed = listOf(mail)
+            waitForRow("$row: App not installed")
+            source.installed = listOf(mail, notes)
+            waitForRow("$row: Notes")
+
+            choose("$row: Notes")
+            compose.tap("$default (default)")
+            waitForRow("$row: $default")
+            waitForStored()
+        }
     }
 
     @Test

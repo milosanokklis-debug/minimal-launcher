@@ -14,9 +14,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -83,9 +85,9 @@ private enum class FolderPopup { MENU, RENAME, APPS }
 
 /**
  * The clock, the date and the home column, which can be edited. A new intent, as Home sends, closes everything that is
- * open on it. Swipes down and up open the apps chosen for them; without one, a swipe down opens [shade]. [widget] draws a
- * widget item. [chooseHomeApp] leads to Android's choice of the
- * home app; it is null while Minimal is the home app, and only then back stays on this screen.
+ * open on it. Swipes down and up open the apps chosen for them; without one, or from the top of the screen, a swipe down
+ * opens [shade]. [widget] draws a widget item. [chooseHomeApp] leads to Android's choice of the home app; it is null while
+ * Minimal is the home app, and only then back stays on this screen.
  */
 @Composable
 fun HomeScreen(
@@ -110,7 +112,10 @@ fun HomeScreen(
     val verticalSwipe = remember(swipeLength, viewModel, context) {
         VerticalSwipe(
             swipeLength,
-            onDown = { viewModel.openSwipeApp(Swipe.DOWN, context::tell, nothingChosen = { currentShade.open() }) },
+            onDown = { fromTop ->
+                if (fromTop) currentShade.open()
+                else viewModel.openSwipeApp(Swipe.DOWN, context::tell, nothingChosen = { currentShade.open() })
+            },
             onUp = { viewModel.openSwipeApp(Swipe.UP, context::tell) },
         )
     }
@@ -146,6 +151,7 @@ fun HomeScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .verticalSwipeStart(verticalSwipe, WindowInsets.safeDrawing)
                 .then(if (isEditing) Modifier else Modifier.nestedScroll(verticalSwipe))
                 .verticalScroll(rememberScrollState())
                 .testTag(HOME_TAG)

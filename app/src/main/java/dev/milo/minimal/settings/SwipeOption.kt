@@ -16,7 +16,8 @@ import dev.milo.minimal.drawer.displayName
 internal fun SwipeOption(viewModel: SettingsViewModel, swipe: Swipe) {
     val current by viewModel.swipeApps.getValue(swipe).collectAsState()
     val apps by viewModel.installedApps.collectAsState()
-    PickerOption(swipe.label, current.displayName(swipe)) { onPicked ->
+    val note = if (swipe == Swipe.DOWN && current != SwipeApp.Default) stringResource(R.string.swipe_down_top) else null
+    PickerOption(swipe.label, current.displayName(swipe), note) { onPicked ->
         fun pick(key: AppKey?) {
             viewModel.setSwipeApp(swipe, key)
             onPicked()

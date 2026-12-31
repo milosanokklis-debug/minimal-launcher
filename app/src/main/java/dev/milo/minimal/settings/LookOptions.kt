@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -78,14 +79,16 @@ private fun FontSize(scale: Float, onChange: (Float?) -> Unit) = Options(R.strin
     fun Step(@StringRes glyph: Int, @StringRes label: Int, scale: Float) =
         GlyphButton(stringResource(glyph), stringResource(label), enabled = scale in FONT_SCALES) { onChange(scale) }
 
-    Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
-    Text(
-        stringResource(R.string.font_percent, tenths * 10),
-        Modifier.plate(),
-        color = MaterialTheme.colorScheme.onBackground,
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    Step(R.string.edit_plus, R.string.font_larger, (tenths + 1) / 10f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
+        Text(
+            stringResource(R.string.font_percent, tenths * 10),
+            Modifier.plate(),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Step(R.string.edit_plus, R.string.font_larger, (tenths + 1) / 10f)
+    }
     Choice(group, R.string.option_default, scale == 1f) { onChange(null) }
 }
 

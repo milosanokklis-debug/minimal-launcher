@@ -9,6 +9,8 @@ on:
       - scripts/test_emulator_smoke.py
       - scripts/emulator_swipe.py
       - scripts/test_emulator_swipe.py
+      - scripts/emulator_gestures.py
+      - scripts/test_emulator_gestures.py
       - scripts/emulator_screens.py
       - scripts/test_emulator_screens.py
       - scripts/emulator_icon.py
@@ -88,6 +90,8 @@ jobs:
           - { name: emulator, run: emulator_smoke.py }
           - { name: icon, run: emulator_icon.py }
           - { name: swipe, run: emulator_swipe.py }
+          - { name: gestures-normal, run: emulator_gestures.py, group: normal }
+          - { name: gestures-small, run: emulator_gestures.py, group: small }
           - { name: screens-upright, run: emulator_screens.py, group: upright }
           - { name: screens-landscape, run: emulator_screens.py, group: landscape }
           - { name: screens-font-scales, run: emulator_screens.py, group: font-scales }

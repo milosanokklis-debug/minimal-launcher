@@ -27,16 +27,20 @@ import dev.milo.minimal.R
 import dev.milo.minimal.drawer.ThemedDialog
 import dev.milo.minimal.theme.LocalMinimalTheme
 
-/** An option whose [choices] are too many to show on the page: it names the [current] one, and a tap lists them all. */
+/**
+ * An option whose [choices] are too many to show on the page: it names the [current] one, with a
+ * [note] below it, and a tap lists them all.
+ */
 @Composable
 internal fun PickerOption(
     @StringRes title: Int,
     current: String,
+    note: String? = null,
     choices: LazyListScope.(onPicked: () -> Unit) -> Unit,
 ) {
     var isPicking by remember { mutableStateOf(false) }
     val close = { isPicking = false }
-    ValueRow(title, current) { isPicking = true }
+    ValueRow(title, current, note) { isPicking = true }
     if (isPicking) {
         ThemedDialog(
             title,

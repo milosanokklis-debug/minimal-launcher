@@ -39,12 +39,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.widgets.HomeWidgetView
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -132,7 +134,7 @@ class DrawerHostTest {
         assertClosed()
     }
 
-    private fun choose(key: AppKey?) = runBlocking { repository.prefs.setSwipeApp(key) }
+    private fun choose(key: AppKey?, swipe: Swipe = Swipe.RIGHT) = runBlocking { repository.prefs.setSwipeApp(swipe, key) }
 
     private fun waitForMessage(text: String) = compose.waitUntil(10_000) {
         compose.waitForIdle()
@@ -205,6 +207,24 @@ class DrawerHostTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Open Mail").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Open Mail").performSemanticsAction(SemanticsActions.OnClick)
         waitForActions("launch ${sourceApp("Mail").key}")
+    }
+
+    @Test
+    fun aScreenReaderCanOpenTheAppsForUpAndDownOnceChosen() {
+        fun shown(label: String) = compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+        assertFalse(shown("Open Notifications") || shown("Open Nothing"))
+        val apps = mapOf(Swipe.DOWN to sourceApp("Mail"), Swipe.UP to sourceApp("Maps"))
+        for ((swipe, app) in apps) {
+            source.actions.clear()
+            choose(app.key, swipe)
+            compose.waitUntil(10_000) { shown("Open ${app.label}") }
+            compose.onNodeWithContentDescription("Open ${app.label}").performSemanticsAction(SemanticsActions.OnClick)
+            waitForActions("launch ${app.key}")
+        }
+
+        swipe(from = 1f, to = 0.4f)
+        assertOpen()
+        assertFalse("behind the drawer", shown("Open Mail") || shown("Open Maps"))
     }
 
     @Test

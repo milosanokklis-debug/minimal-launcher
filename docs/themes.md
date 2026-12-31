@@ -299,5 +299,5 @@ app asks before replacing it. **Delete** removes an imported theme; a built-in o
 When two themes have the same `id`, one imported on the phone wins over one from `themes/`, which wins over the
 built-in `minimal`.
 
-**Font size**, **Text color** and **Alignment** in the launcher's settings go on top of every theme. Font size scales
+**Font size** and **Text color** in the launcher's settings go on top of every theme. Font size scales
 all four `sp` fields and Text color replaces `colors.text`. Choose **Theme default** to see your theme's own values.

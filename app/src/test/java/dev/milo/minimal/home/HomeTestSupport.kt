@@ -34,7 +34,8 @@ typealias HomeRule = AndroidComposeTestRule<*, out ComponentActivity>
 class HomeFixture(source: AppSource, folder: TemporaryFolder) {
     private val scope = CoroutineScope(Dispatchers.Default)
     private val data = settingsStore(scope) { folder.root.resolve("settings.preferences_pb") }
-    private val repository = AppRepository(source, UserPrefs(data), scope, { Locale.US })
+    val prefs = UserPrefs(data)
+    private val repository = AppRepository(source, prefs, scope, { Locale.US })
     val store = HomeStore(data)
     val widgetHost = FakeWidgetHost()
     val viewModel by lazy { HomeViewModel(repository, store, widgetHost, SavedStateHandle()) }

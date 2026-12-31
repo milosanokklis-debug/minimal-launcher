@@ -1,17 +1,19 @@
 package dev.milo.minimal.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.res.stringResource
@@ -20,7 +22,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.milo.minimal.R
@@ -40,6 +41,7 @@ import dev.milo.minimal.widgets.Line
 const val THEME_PREVIEW_TAG = "themePreview"
 
 private val PREVIEW_HEIGHT = 120.dp
+private val PREVIEW_SHAPE = RoundedCornerShape(12.dp)
 private const val MAX_CLOCK_SP = 40f
 private const val MAX_LABEL_SP = 16f
 
@@ -68,23 +70,23 @@ private fun ThemeChoice(info: ThemeInfo, isActive: Boolean, onPick: () -> Unit) 
             .padding(vertical = LocalMinimalTheme.current.spacing.rowDp.dp / 2),
     ) {
         Line(info.name, if (isActive) colors.primary else colors.onBackground)
-        ThemePreview(info.theme, if (isActive) colors.primary else colors.outline)
+        ThemePreview(info.theme, if (isActive) BorderStroke(3.dp, colors.primary) else BorderStroke(1.dp, colors.outline))
     }
 }
 
-/** A small home screen in [theme]. Its height is fixed and its text sizes have a maximum, so any theme fits. */
+/** A small home screen in [theme]. Its text sizes have a maximum, and it only gets higher with a large system font. */
 @Composable
-private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = PreviewTheme(theme) {
+private fun ThemePreview(theme: MinimalTheme, frame: BorderStroke) = PreviewTheme(theme) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(
         Modifier
             .fillMaxWidth()
-            .height(PREVIEW_HEIGHT)
-            .clipToBounds()
+            .heightIn(min = PREVIEW_HEIGHT)
+            .clip(PREVIEW_SHAPE)
             .previewPage(homeBackgroundOf(theme))
-            .border(Dp.Hairline, borderColor)
-            .padding(8.dp)
+            .border(frame, PREVIEW_SHAPE)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
             .clearAndSetSemantics { testTag = THEME_PREVIEW_TAG },
         horizontalAlignment = rowAlignment(theme),
     ) {

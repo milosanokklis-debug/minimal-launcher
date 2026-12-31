@@ -86,6 +86,7 @@
     <string name="option_swipe_up">Swipe up opens</string>
     <string name="swipe_camera">Camera</string>
     <string name="swipe_notifications">Notifications</string>
+    <string name="swipe_down_top">Starting at the top of the screen: still notifications</string>
     <string name="swipe_nothing">Nothing</string>
     <string name="swipe_default">%s (default)</string>
     <string name="swipe_missing">App not installed</string>
