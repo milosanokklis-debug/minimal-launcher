@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
 
     /** Draws [content], any page, in the active theme. It gets the user's background and the wallpaper's main color. */
     @Composable
-    private fun PageTheme(content: @Composable (Background, PageColor?) -> Unit) = MinimalThemeProvider(app.themes) {
+    private fun PageTheme(content: @Composable (Background?, PageColor?) -> Unit) = MinimalThemeProvider(app.themes) {
         val look by app.look.collectAsState()
         val wallpaper by remember { wallpaperColors(app) }.collectAsStateWithLifecycle(null)
         BackdropProvider(look.textColor?.let(::themeColor), wallpaper) {

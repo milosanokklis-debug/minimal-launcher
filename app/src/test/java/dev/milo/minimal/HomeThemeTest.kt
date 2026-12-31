@@ -93,9 +93,13 @@ class HomeThemeTest {
 
     @Test
     fun homeShowsTheWallpaperOrTheThemesColor() {
-        FakeWallpaper.change(Color.BLACK)
+        FakeWallpaper.change(Color.WHITE)
         home.setup()
         val root = home.get().window.decorView
+        waitFor("theme color by default") { centerOf(root) == Color.BLACK }
+
+        runBlocking { app.prefs.setBackground(Background.WALLPAPER) }
+        FakeWallpaper.change(Color.BLACK)
         waitFor("scrim as light as it gets") { Color.alpha(centerOf(root)) == 51 }
 
         FakeWallpaper.change(Color.WHITE)

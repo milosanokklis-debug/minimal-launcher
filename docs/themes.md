@@ -55,20 +55,21 @@ Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity 
 
 | Field | Allowed | Default | What it changes |
 |---|---|---|---|
-| `colors.background` | color | `#000000` | Behind the home screen, app list, settings, widget list, menus and pop-ups. With **Phone wallpaper**, the home screen and app list only get a see-through layer of it. A light color also makes the status bar icons dark. |
+| `colors.background` | color | `#000000` | Behind the home screen, app list, settings, widget list, menus and pop-ups. Over the phone's wallpaper, the home screen and app list only get a see-through layer of it. A light color also makes the status bar icons dark. |
 | `colors.text` | color | `#FFFFFF` | The clock, app and folder names, and most other text. |
-| `colors.dimText` | color | `#9E9E9E` | The date, the letters at the edge, the search hint, "Empty folder", section titles and settings you have not chosen. With **Phone wallpaper**, the home screen and app list use a see-through `colors.text` instead. |
+| `colors.dimText` | color | `#9E9E9E` | The date, the letters at the edge, the search hint, "Empty folder", section titles and settings you have not chosen. Over the phone's wallpaper, the home screen and app list use a see-through `colors.text` instead. |
 | `colors.accent` | color | `#FFFFFF` | Buttons such as **Import theme**, the chosen setting or theme, the letter you are touching and the typing cursor. |
 | `colors.divider` | color | `#2A2A2A` | Thin borders, such as around menus and theme previews. |
-| `backgroundMode` | `solid`, `wallpaper` | `solid` | `solid` paints `colors.background` and ignores its opacity. `wallpaper` lets your wallpaper show through it: `#AARRGGBB` uses its own opacity, `#RRGGBB` is half see-through. The home screen and app list follow **Background** instead, see below. |
+| `backgroundMode` | `solid`, `wallpaper` | `solid` | `solid` paints `colors.background` and ignores its opacity. `wallpaper` lets your wallpaper show through it: `#AARRGGBB` uses its own opacity, `#RRGGBB` is half see-through, or on the home screen and app list as opaque as the text needs. **Background** can change it there, see below. |
 | `backdrop` | `none`, `wallpaper`, `aquatic` | `none` | What is behind **every** page, see [below](#backdrops). |
 
-**Background** in the launcher's settings decides what is behind the home screen and the app list:
+A theme that is picked shows the background of its `backgroundMode`. **Background** in the launcher's settings changes
+what is behind the home screen and the app list:
 
-- **Phone wallpaper**, the default, shows the wallpaper under `colors.background`, which is 20% to 70% opaque: as little
-  as makes `colors.text` readable. A theme with `backgroundMode` `wallpaper` and an `#AARRGGBB` background keeps its own
-  opacity.
-- **Theme colour** paints `colors.background` solid, whatever the `backgroundMode`.
+- **Phone wallpaper** shows the wallpaper under `colors.background`, which is 20% to 70% opaque: as little as makes
+  `colors.text` readable. A theme with `backgroundMode` `wallpaper` and an `#AARRGGBB` background keeps its own opacity.
+  Picking a theme, also the same one, ends this choice.
+- **Theme colour** paints `colors.background` solid, whatever the `backgroundMode`, with every theme.
 
 A theme with a `backdrop` brings its own background, so there **Background** does nothing and Settings says so. Your
 choice is kept for other themes.

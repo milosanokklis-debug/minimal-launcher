@@ -82,8 +82,8 @@ class SettingsOptionsTest {
     private fun stored(name: String) = runBlocking { settings.data.data.first() }[stringPreferencesKey(name)]
 
     @Test
-    fun backgroundIsTheFirstOptionAndPhoneWallpaperUntilChosen() {
-        waitForSelected("Background: Phone wallpaper")
+    fun backgroundIsTheFirstOptionAndTheThemesOwnUntilChosen() {
+        waitForSelected("Background: Theme colour")
         val top = compose.onNodeWithText("Background").fetchSemanticsNode().positionInRoot.y
         assertTrue(top < compose.onNodeWithText("Font size").fetchSemanticsNode().positionInRoot.y)
 
@@ -97,7 +97,11 @@ class SettingsOptionsTest {
 
         choose("Background: Phone wallpaper")
         waitForSelected("Background: Phone wallpaper")
-        assertEquals("wallpaper", stored("background"))
+        assertEquals("phone_wallpaper", stored("background"))
+
+        settings.viewModel.pickTheme("another")
+        waitForStored("theme_id")
+        waitForSelected("Background: Theme colour")
     }
 
     @Test

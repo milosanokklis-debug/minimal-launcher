@@ -164,6 +164,12 @@ class ThemeMappingTest {
     }
 
     @Test
+    fun aThemesOwnBackgroundFollowsItsMode() {
+        assertEquals(Background.THEME, ownBackgroundOf(withBackground("#102030", BackgroundMode.SOLID)))
+        assertEquals(Background.WALLPAPER, ownBackgroundOf(withBackground("#102030", BackgroundMode.WALLPAPER)))
+    }
+
+    @Test
     fun dimTextOnlyChangesOverAWallpaper() {
         assertEquals(
             Color.White.copy(alpha = 0.85f),

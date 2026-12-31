@@ -11,6 +11,7 @@ import dev.milo.minimal.home.HomeLayout
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.home.UnknownItem
 import dev.milo.minimal.home.WidgetItem
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
@@ -232,6 +233,28 @@ class BackupTest {
 
         new.backup.restore(document())
         assertEquals(null, new.stored()["background"])
+    }
+
+    @Test
+    fun aChosenPhoneWallpaperIsRestoredButTheOldDefaultIsNot() = backupTest {
+        val old = Phone(this, "old").apply { prefs.setBackground(Background.WALLPAPER) }
+        val new = Phone(this, "new")
+
+        new.backup.restore(old.backup.export())
+        assertEquals(Background.WALLPAPER, new.prefs.theme.first().background)
+
+        assertEquals(0, new.backup.restore(document(prefs = """{"theme_id":"minimal","background":"wallpaper"}""")))
+        assertEquals(null, new.prefs.theme.first().background)
+        assertEquals(setOf("theme_id", "home_layout"), new.stored().keys)
+    }
+
+    @Test
+    fun aPhoneWallpaperStoredByAnOlderVersionIsNoChoice() = backupTest {
+        val phone = Phone(this, "phone").apply { data.edit { it[stringPreferencesKey("background")] = "wallpaper" } }
+        assertEquals(null, phone.prefs.theme.first().background)
+
+        phone.prefs.setBackground(Background.WALLPAPER)
+        assertEquals(Background.WALLPAPER, phone.prefs.theme.first().background)
     }
 
     @Test

@@ -52,13 +52,14 @@ fun MinimalThemeProvider(theme: MinimalTheme, content: @Composable () -> Unit) {
 }
 
 /**
- * Draws home and the drawer, [content], in the active theme's colors for the chosen [background]. [wallpaper] is the
- * main color of the phone's wallpaper, null when it is not known. A theme with a backdrop has its colors already.
+ * Draws home and the drawer, [content], in the active theme's colors for the [chosen] background, or the theme's own
+ * when it is null. [wallpaper] is the main color of the phone's wallpaper, null when it is not known. A theme with a backdrop has its colors already.
  */
 @Composable
-fun HomeThemeProvider(background: Background, wallpaper: Color?, content: @Composable () -> Unit) {
+fun HomeThemeProvider(chosen: Background?, wallpaper: Color?, content: @Composable () -> Unit) {
     val theme = LocalMinimalTheme.current
     if (theme.backdrop != ThemeBackdrop.NONE) return content()
+    val background = chosen ?: ownBackgroundOf(theme)
     val blur = with(LocalDensity.current) { TEXT_SHADOW.toPx() }
     MaterialTheme(
         colorScheme = remember(theme, background, wallpaper) { homeColorSchemeOf(theme, background, wallpaper) },
@@ -72,6 +73,12 @@ fun HomeThemeProvider(background: Background, wallpaper: Color?, content: @Compo
 
 /** What the user wants to see behind home and the drawer, with any theme. */
 enum class Background { WALLPAPER, THEME }
+
+/** What [theme] shows behind home and the drawer until the user chooses. */
+fun ownBackgroundOf(theme: MinimalTheme) = when (theme.backgroundMode) {
+    BackgroundMode.SOLID -> Background.THEME
+    BackgroundMode.WALLPAPER -> Background.WALLPAPER
+}
 
 /** The color of a [ThemeColors] field. */
 fun themeColor(hex: String) = Color(hex.toColorInt())

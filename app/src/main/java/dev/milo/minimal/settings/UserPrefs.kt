@@ -41,7 +41,14 @@ private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 private val FOUND_UPDATE = stringPreferencesKey("found_update")
 private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 private val ThemeAlignment.stored get() = name.lowercase()
-private val Background.stored get() = name.lowercase()
+
+/** What v0.1.309 and older stored for the phone's wallpaper. It was the default then, so it counts as no choice. */
+private const val OLD_WALLPAPER = "wallpaper"
+private val Background.stored
+    get() = when (this) {
+        Background.WALLPAPER -> "phone_wallpaper"
+        Background.THEME -> "theme"
+    }
 
 val FONT_SCALES = 0.5f..2f
 
@@ -57,13 +64,16 @@ internal val Context.settingsFile: DataStore<Preferences> by preferencesDataStor
 /** What the user changed about apps: hidden ones and new names, both by [AppKey] string. */
 data class AppPrefs(val hidden: Set<String>, val names: Map<String, String>)
 
-/** The chosen theme's id, null until the user picks one, and what goes on top of any theme. */
+/**
+ * The chosen theme's id, null until the user picks one, and what goes on top of any theme. Without a [background] the
+ * theme shows its own.
+ */
 data class ThemePrefs(
     val id: String?,
     val fontScale: Float,
     val textColor: String?,
     val alignment: ThemeAlignment? = null,
-    val background: Background = Background.WALLPAPER,
+    val background: Background? = null,
 )
 
 class UserPrefs(private val store: DataStore<Preferences>) {
@@ -79,7 +89,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     val theme: Flow<ThemePrefs> = store.data
         .map { prefs ->
             val alignment = ThemeAlignment.entries.find { it.stored == prefs[THEME_ALIGNMENT] }
-            val background = Background.entries.find { it.stored == prefs[BACKGROUND] } ?: Background.WALLPAPER
+            val background = Background.entries.find { it.stored == prefs[BACKGROUND] }
             ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], alignment, background)
         }
         .distinctUntilChanged()
@@ -103,8 +113,12 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { if (name.isBlank()) it.remove(preference) else it[preference] = name.trim() }
     }
 
+    /** Picks a theme, which then shows its own background until the user turns the phone's wallpaper on again. */
     suspend fun setThemeId(id: String) {
-        store.edit { it[THEME_ID] = id }
+        store.edit {
+            it[THEME_ID] = id
+            if (it[BACKGROUND] != Background.THEME.stored) it.remove(BACKGROUND)
+        }
     }
 
     /** Multiplies the theme's text sizes; kept within [FONT_SCALES]. Null brings them back. */
@@ -200,6 +214,7 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
             this[THEME_ALIGNMENT] = alignment.stored
         }
         BACKGROUND.name -> {
+            if (text == OLD_WALLPAPER) return true
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored
         }
