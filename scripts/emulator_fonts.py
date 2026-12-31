@@ -10,12 +10,15 @@ import sys
 from pathlib import Path
 
 from emulator_smoke import PACKAGE, adb_bytes, find, raw_screen, run_and_report, shell, wait_for
-from emulator_swipe import Swipe
+from emulator_screens import GROUPS, Screens
 
 STRINGS = Path(__file__).parent.parent / "app/src/main/res/values/strings.xml"
 OPTION = "Font"
 OWN = "Theme default"
 THEMES = {"Paper": "Playfair Display", "Ink": "Special Elite", "Wallpaper": "Caveat", "Jellyfish": "Orbitron"}
+
+# The widest font and the narrowest one.
+EXTREMES = ("Orbitron", "Caveat")
 
 
 def font_names(strings):
@@ -24,7 +27,7 @@ def font_names(strings):
     return [name for key, name in names.items() if key not in ("font_smaller", "font_larger", "font_percent")]
 
 
-class Fonts(Swipe):
+class Fonts(Screens):
     font = OWN
 
     def pick_font(self, name):
@@ -96,6 +99,12 @@ class Fonts(Swipe):
         self.font = font
         return f"exported, {OWN} picked, restored: Settings names {font} again"
 
+    def on_other_screen(self, screen, font):
+        self.set_screen(screen)
+        self.pick_font(font)
+        pages = self.check_pages(f"{screen.name}-{font.lower().replace(' ', '-')}", lambda raw: True)
+        return f"{font} on {screen.name}: screenshots of {pages}"
+
     def run(self):
         self.set_up()
         self.check("Add a favorite", self.add_favorite)
@@ -106,13 +115,16 @@ class Fonts(Swipe):
             self.check(f"Theme {theme} in {font}", lambda: self.on_theme(theme, font))
         self.check("Font kept after a force stop", self.kept)
         self.check("Backup keeps the font", self.in_backup)
+        for screen in self.screens:
+            for font in EXTREMES:
+                self.check(f"{font} on {screen.name}", lambda: self.on_other_screen(screen, font))
         self.check("No crash or ANR", self.no_problems)
 
 
 def main(arguments):
     if len(arguments) != 3:
         sys.exit(__doc__)
-    return run_and_report(Fonts(arguments[0], arguments[1], Path(arguments[2])))
+    return run_and_report(Fonts(arguments[0], arguments[1], Path(arguments[2]), GROUPS["font-scales"]))
 
 
 if __name__ == "__main__":
