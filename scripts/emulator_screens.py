@@ -1,6 +1,6 @@
 """Tries Minimal on many screen sizes and system font sizes on a running Android emulator.
 
-usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
+usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <upright, landscape or font-scales>
 
 Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 """
@@ -33,18 +33,22 @@ UPRIGHT = (
     Screen("fold-open", 1812, 2176, 420),
     Screen("tablet", 1600, 2560, 320),
 )
-SCREENS = (
-    *UPRIGHT,
-    *(screen.landscape for screen in UPRIGHT),
-    *(
+GROUPS = {
+    "upright": UPRIGHT,
+    "landscape": tuple(screen.landscape for screen in UPRIGHT),
+    "font-scales": tuple(
         screen._replace(name=f"{screen.name}-font-{scale}", font_scale=scale)
         for screen in (UPRIGHT[0], UPRIGHT[0].landscape, UPRIGHT[-1])
         for scale in (0.85, 2.0)
     ),
-)
+}
 
 
 class Screens(Swipe):
+    def __init__(self, apk, wallpapers, output, screens):
+        super().__init__(apk, wallpapers, output)
+        self.screens = screens
+
     def set_screen(self, screen):
         shell(f"wm size {screen.width}x{screen.height}")
         shell(f"wm density {screen.density}")
@@ -77,15 +81,16 @@ class Screens(Swipe):
 
     def run(self):
         self.set_up()
-        for screen in SCREENS:
+        for screen in self.screens:
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
         self.check("No crash or ANR", self.no_problems)
 
 
 def main(arguments):
-    if len(arguments) != 3:
+    if len(arguments) != 4 or arguments[3] not in GROUPS:
         sys.exit(__doc__)
-    return run_and_report(Screens(arguments[0], arguments[1], Path(arguments[2])))
+    apk, wallpapers, output, group = arguments
+    return run_and_report(Screens(apk, wallpapers, Path(output), GROUPS[group]))
 
 
 if __name__ == "__main__":
