@@ -149,8 +149,9 @@ private fun EdgeStrip(label: String, takesSwipes: Boolean, onClick: () -> Unit, 
 }
 
 /**
- * Moves the drawer with a finger that goes sideways; to the left on a closed one is [onSwipeLeft] instead. A closed drawer sees each touch before the home screen in [view]
- * does, because a widget keeps what it gets; an open one leaves what the list and the letters take.
+ * Moves the drawer with a finger that goes sideways; to the left on a closed one is [onSwipeLeft] instead. A closed
+ * drawer sees each touch before the home screen in [view] does, because a widget keeps what it gets; an open one leaves
+ * what the list and the letters take.
  */
 private fun Modifier.sideSwipe(state: DrawerState, view: View, onSwipeLeft: () -> Unit) = pointerInput(state, view) {
     awaitEachGesture {

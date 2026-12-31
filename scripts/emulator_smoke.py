@@ -33,6 +33,9 @@ FOLDER_APPS = ("Calendar", "Camera", "Chrome", "Contacts")
 FOLDER = "Tools"
 WIDGET_QUESTIONS = ("Create", "CREATE", "Allow", "Done", "Save")
 
+# How long, in seconds, a window that has just opened may still move or fade in.
+ANIMATION = 1
+
 KNOWN_ISSUES: dict[str, int] = {}
 
 DEVICE_DUMP = "/data/local/tmp/ui.xml"
@@ -414,6 +417,9 @@ class Smoke:
         left, top, right, bottom = self.show_home()[0].bounds
         x, y = (left + right) // 2, top + (bottom - top) * 85 // 100
         shell(f"input swipe {x} {y} {x} {y} 1200")
+        self.wait_for_label(choice)
+        # The menu still grows while it opens, so its rows move.
+        time.sleep(ANIMATION)
         self.tap_label(choice)
 
     def edge_places(self):
