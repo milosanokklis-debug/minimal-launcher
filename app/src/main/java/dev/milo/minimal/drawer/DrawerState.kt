@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
 private enum class DrawerSide(val inward: Int) { LEFT(1), RIGHT(-1) }
 
 /**
- * Where the drawer is while it is dragged or slides. It opens from the left and leaves either way. A drag moves it for good when it ends as a fling, faster than
- * [minFling], or goes [minDrag] pixels. [scope] must have a frame clock.
+ * Where the drawer is while it is dragged or slides. It opens from the left and leaves either way. A drag moves it for
+ * good when it ends as a fling, faster than [minFling], or goes [minDrag] pixels. [scope] must have a frame clock.
  */
 @Stable
 class DrawerState(private val scope: CoroutineScope, private val minDrag: Float, private val minFling: Float) {
