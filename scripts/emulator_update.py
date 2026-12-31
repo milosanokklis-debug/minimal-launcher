@@ -142,7 +142,7 @@ class InAppUpdate(Smoke):
 
     def allow_and_install(self):
         """Goes from the first question for the permission to the higher version."""
-        tap(wait_for("the permission text", lambda: find(self.dump(), "Open Android settings"), seconds=120))
+        tap(self.scroll_to("Open Android settings"))
         allow = self.wait_for_label("Allow from this source")
         self.screenshot("permission")
         tap(allow)
