@@ -256,6 +256,11 @@ def swipe_sideways(start, end, y):
     shell(f"input swipe {start} {y} {end} {y} 2000")
 
 
+def navigation():
+    mode = shell("settings get secure navigation_mode").strip()
+    return "gesture navigation on" if mode == "2" else "navigation buttons"
+
+
 def go_home():
     press("KEYCODE_HOME")
     wait_for_front(PACKAGE)
@@ -396,43 +401,42 @@ class Smoke:
         shell(f"input swipe {x} {y} {x} {y} 1200")
         self.tap_label(choice)
 
-    def open_drawer(self, side):
-        """Swipes in from the "left" or "right" edge, below the middle where Android leaves the edge to Minimal."""
-        strips = sorted(node.bounds for node in self.show_home() if node.description == "All apps")
-        if len(strips) != 2:
-            raise CheckFailed(f"{len(strips)} edge strips instead of 2")
-        y = strips[0][1] + (strips[0][3] - strips[0][1]) * 66 // 100
-        start, end = strips[0][0] + 5, strips[1][2] - 5
-        if side == "right":
-            start, end = end, start
-        swipe_sideways(start, end, y)
+    def edge_places(self):
+        """The left and the right end of home, and a height below the middle where Android leaves the edges to Minimal."""
+        strip = find(self.show_home(), "All apps").bounds
+        right = max(node.bounds[2] for node in self.dump())
+        return strip[0] + 5, right - 5, strip[1] + (strip[3] - strip[1]) * 66 // 100
+
+    def open_drawer(self):
+        """Swipes in from the left edge."""
+        left, right, y = self.edge_places()
+        swipe_sideways(left, right, y)
         self.wait_for_label("Search")
         return self.dump()
 
-    def drawer_from(self, side):
+    def drawer_from_the_edge(self):
         for _ in range(3):
-            self.open_drawer(side)
-        self.screenshot(f"drawer-{side}")
-        mode = shell("settings get secure navigation_mode").strip()
-        navigation = "gesture navigation on" if mode == "2" else "navigation buttons"
-        return f"3 of 3 slow swipes (2 s) from the {side} edge show the app list with its search, {navigation}"
+            self.open_drawer()
+        self.screenshot("drawer-left")
+        return f"3 of 3 slow swipes (2 s) from the left edge show the app list with its search, {navigation()}"
 
-    def drawer_from_the_middle(self, direction):
+    def middle_places(self):
+        """Two places on home, left and right of the middle, and the height of both."""
         left, top, right, bottom = self.show_home()[0].bounds
-        y = (top + bottom) // 2
-        start, end = (left + (right - left) * percent // 100 for percent in (30, 70))
-        if direction == "left":
-            start, end = end, start
-        for _ in range(3):
-            swipe_sideways(start, end, y)
+        return left + (right - left) * 30 // 100, left + (right - left) * 70 // 100, (top + bottom) // 2
+
+    def drawer_from_the_middle(self):
+        left, right, y = self.middle_places()
+        for way_back in ((right, left), (left, right), (right, left)):
+            swipe_sideways(left, right, y)
             self.wait_for_label("Search")
-            swipe_sideways(end, start, y)
+            swipe_sideways(*way_back, y)
             self.wait_for_bare_home()
-        return f"3 of 3 slow swipes (2 s) to the {direction}, 30% to 70% of the width, open the app list; the same way back closes it"
+        return "3 of 3 slow swipes (2 s) to the right, 30% to 70% of the width, open the app list; a swipe either way closes it"
 
     def phone_wallpaper(self):
         color = theme_background("Minimal")
-        screens = {"home": self.show_home, "drawer": lambda: self.open_drawer("left")}
+        screens = {"home": self.show_home, "drawer": self.open_drawer}
         for name, show in screens.items():
             show()
             wait_for(f"the wallpaper behind {name}", lambda: shows_wallpaper(raw_screen(), color))
@@ -448,7 +452,7 @@ class Smoke:
         return f"chosen in Settings; the sides of home are all {color}"
 
     def search(self):
-        nodes = self.open_drawer("left")
+        nodes = self.open_drawer()
         other = self.first_present(nodes, FAVORITES)
         tap(find(nodes, "Search"))
         shell("input text sett")
@@ -466,7 +470,7 @@ class Smoke:
         return label
 
     def add_favorite(self):
-        nodes = self.open_drawer("left")
+        nodes = self.open_drawer()
         favorite = self.first_present(nodes, FAVORITES)
         long_press(find(nodes, favorite))
         self.tap_label("Add to favorites")
@@ -546,7 +550,7 @@ class Smoke:
 
     def scroll_to(self, label):
         """Scrolls down until [label] is well above the navigation bar."""
-        for _ in range(5):
+        for _ in range(15):
             nodes = self.dump()
             left, top, right, bottom = nodes[0].bounds
             node = find(nodes, label)
@@ -569,7 +573,7 @@ class Smoke:
 
         pages = {
             "home": self.show_home,
-            "app-list": lambda: self.open_drawer("left"),
+            "app-list": self.open_drawer,
             "settings": lambda: open_page("Settings", "Font size"),
             "themes": lambda: open_page("Themes", "Import theme"),
             "widgets": open_widgets,
@@ -702,10 +706,8 @@ class Smoke:
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Home returns to Minimal", self.home_returns)
-        self.check("Drawer from the left edge", lambda: self.drawer_from("left"))
-        self.check("Drawer from the right edge", lambda: self.drawer_from("right"))
-        for direction in ("right", "left"):
-            self.check(f"Drawer from the middle, swiping {direction}", lambda: self.drawer_from_the_middle(direction))
+        self.check("Drawer from the left edge", self.drawer_from_the_edge)
+        self.check("Drawer from the middle", self.drawer_from_the_middle)
         self.check("Search finds and opens an app", self.search)
         self.check("Add a favorite", self.add_favorite)
         self.check("Add a folder", self.add_folder)

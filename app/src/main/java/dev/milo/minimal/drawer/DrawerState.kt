@@ -8,23 +8,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.math.abs
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** The screen edge the drawer comes from; [inward] is the direction from it to the middle, as a sign for x. */
-enum class DrawerSide(val inward: Int) { LEFT(1), RIGHT(-1) }
+/** A screen edge the drawer moves to or from; [inward] is the direction from it to the middle, as a sign for x. */
+private enum class DrawerSide(val inward: Int) { LEFT(1), RIGHT(-1) }
 
 /**
- * Where the drawer is while it is dragged or slides. A drag moves it for good when it ends as a fling, faster than
+ * Where the drawer is while it is dragged or slides. It opens from the left and leaves either way. A drag moves it for good when it ends as a fling, faster than
  * [minFling], or goes [minDrag] pixels. [scope] must have a frame clock.
  */
 @Stable
 class DrawerState(private val scope: CoroutineScope, private val minDrag: Float, private val minFling: Float) {
-    /** The edge the drawer moves to and from; not always the one it was opened from. */
     private var side by mutableStateOf(DrawerSide.LEFT)
-    var openedFrom by mutableStateOf(DrawerSide.LEFT)
-        private set
 
     /** The part of the drawer that is on screen: 0 closed, 1 open. */
     private var position by mutableFloatStateOf(0f)
@@ -38,14 +36,11 @@ class DrawerState(private val scope: CoroutineScope, private val minDrag: Float,
     /** How far the home screen is pushed out by the drawer. */
     fun homeOffset(width: Float) = position * width * side.inward
 
-    /** Starts a drag along x with the sign of [direction]: a closed drawer follows behind it, an open one goes ahead. */
+    /** Starts a drag along x with the sign of [direction]: an open drawer leaves that way. */
     fun grab(direction: Float) {
         sliding?.cancel()
-        val behind = if (direction > 0) DrawerSide.LEFT else DrawerSide.RIGHT
-        when (position) {
-            0f -> enterFrom(behind)
-            1f -> side = if (direction > 0) DrawerSide.RIGHT else DrawerSide.LEFT
-        }
+        if (position == 0f) side = DrawerSide.LEFT
+        if (position == 1f) side = if (direction > 0) DrawerSide.RIGHT else DrawerSide.LEFT
     }
 
     /** Moves the grabbed drawer by [delta], both in pixels along x. */
@@ -55,23 +50,23 @@ class DrawerState(private val scope: CoroutineScope, private val minDrag: Float,
 
     /** Ends a drag that went [dragged] pixels along x in all. */
     fun release(dragged: Float, velocity: Float, width: Int) {
-        val inward = velocity * side.inward
-        val open = when {
-            abs(velocity) >= minFling -> inward > 0
-            abs(dragged) >= minDrag -> dragged * side.inward > 0
-            else -> staysOpen
-        }
-        slide(open, inward / width)
+        val direction = directionOf(dragged, velocity)
+        slide(open = if (direction == 0f) staysOpen else direction * side.inward > 0, velocity * side.inward / width)
     }
 
-    fun open(side: DrawerSide) {
-        enterFrom(side)
+    /** Whether a drag that ends as [release] says is a swipe to the left. */
+    fun isSwipeToTheLeft(dragged: Float, velocity: Float) = directionOf(dragged, velocity) < 0
+
+    /** The direction of a drag, as a sign for x; 0 when it is too short and slow to count. */
+    private fun directionOf(dragged: Float, velocity: Float) = when {
+        abs(velocity) >= minFling -> sign(velocity)
+        abs(dragged) >= minDrag -> sign(dragged)
+        else -> 0f
+    }
+
+    fun open() {
+        side = DrawerSide.LEFT
         slide(open = true)
-    }
-
-    private fun enterFrom(side: DrawerSide) {
-        this.side = side
-        openedFrom = side
     }
 
     fun close() = slide(open = false)

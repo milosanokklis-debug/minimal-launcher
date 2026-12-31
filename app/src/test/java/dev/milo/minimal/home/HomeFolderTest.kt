@@ -25,7 +25,6 @@ import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.SourceApp
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.drawer.DrawerScreen
-import dev.milo.minimal.drawer.DrawerSide
 import dev.milo.minimal.drawer.TestTheme
 import dev.milo.minimal.drawer.waitForNoText
 import dev.milo.minimal.drawer.waitForText
@@ -62,7 +61,7 @@ class HomeFolderTest {
         compose.setContent {
             TestTheme {
                 HomeScreen(home.viewModel, compose.activity, hooks)
-                if (drawerShown) DrawerScreen(home.drawer, DrawerSide.LEFT, onClose = {})
+                if (drawerShown) DrawerScreen(home.drawer, onClose = {})
             }
         }
         compose.waitUntil(10_000) { home.drawer.list.value.apps.size == 2 }

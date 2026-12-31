@@ -1,0 +1,92 @@
+"""Tries Minimal on many screen sizes and system font sizes on a running Android emulator.
+
+usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
+
+Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
+"""
+
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+from emulator_smoke import find, press, run_and_report, shell, wait_for
+from emulator_swipe import CAMERA, OPTION, Swipe
+
+
+class Screen(NamedTuple):
+    name: str
+    width: int
+    height: int
+    density: int
+    font_scale: float = 1.0
+
+    @property
+    def landscape(self):
+        return self._replace(name=f"{self.name}-landscape", width=self.height, height=self.width)
+
+
+UPRIGHT = (
+    Screen("small-phone", 720, 1280, 320),
+    Screen("tall-phone", 1080, 2640, 420),
+    Screen("wide-phone", 1440, 2560, 480),
+    Screen("fold-closed", 904, 2316, 420),
+    Screen("fold-open", 1812, 2176, 420),
+    Screen("tablet", 1600, 2560, 320),
+)
+SCREENS = (
+    *UPRIGHT,
+    *(screen.landscape for screen in UPRIGHT),
+    *(
+        screen._replace(name=f"{screen.name}-font-{scale}", font_scale=scale)
+        for screen in (UPRIGHT[0], UPRIGHT[0].landscape, UPRIGHT[-1])
+        for scale in (0.85, 2.0)
+    ),
+)
+
+
+class Screens(Swipe):
+    def set_screen(self, screen):
+        shell(f"wm size {screen.width}x{screen.height}")
+        shell(f"wm density {screen.density}")
+        shell(f"settings put system font_scale {screen.font_scale}")
+
+        def is_drawn():
+            nodes = self.dump()
+            return find(nodes, "All apps") and nodes[0].bounds[2] == screen.width
+
+        press("KEYCODE_HOME")
+        wait_for(f"home on {screen.width}x{screen.height}", is_drawn, seconds=60)
+
+    def on_screen(self, screen):
+        """Tries both swipes and the choice of the app on [screen]."""
+        self.set_screen(screen)
+        self.screenshot(f"{screen.name}-home")
+        self.open_drawer()
+        self.screenshot(f"{screen.name}-app-list")
+        self.swipe_left()
+        self.wait_for_camera()
+        self.open_option("Camera")
+        self.screenshot(f"{screen.name}-settings")
+        self.tap_label(f"{OPTION}: Camera")
+        self.wait_for_label(CAMERA)
+        self.wait_for_label("Cancel")
+        self.screenshot(f"{screen.name}-swipe-app-list")
+        self.tap_label("Cancel")
+        size = f"{screen.width * 160 // screen.density} x {screen.height * 160 // screen.density} dp, font scale {screen.font_scale}"
+        return f"{size}: swipe right opens all apps, swipe left the camera; Settings reaches the choice of the app"
+
+    def run(self):
+        self.set_up()
+        for screen in SCREENS:
+            self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
+        self.check("No crash or ANR", self.no_problems)
+
+
+def main(arguments):
+    if len(arguments) != 3:
+        sys.exit(__doc__)
+    return run_and_report(Screens(arguments[0], arguments[1], Path(arguments[2])))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

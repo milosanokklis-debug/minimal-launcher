@@ -22,7 +22,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
@@ -33,11 +33,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.widgets.HomeWidgetView
+import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -47,6 +51,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -59,11 +64,13 @@ class DrawerHostTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var view: View
+    private val source = FakeSource(sourceApp("Alarm"), sourceApp("Mail"), sourceApp("Maps"), sourceApp("Zoo"))
+    private val repository by lazy { appRepository(source, folder) }
     private var home by mutableStateOf<@Composable () -> Unit>({ Box(Modifier.fillMaxSize().testTag("home")) })
 
     @Before
     fun showHome() {
-        val viewModel = drawerViewModel(FakeSource(sourceApp("Alarm"), sourceApp("Mail"), sourceApp("Maps"), sourceApp("Zoo")), folder)
+        val viewModel = DrawerViewModel(repository, NoHomeActions) { Locale.US }
         compose.setContent {
             view = LocalView.current
             TestTheme {
@@ -111,13 +118,88 @@ class DrawerHostTest {
         assertClosed()
     }
 
-    @Test
-    fun swipingInFromTheRightOpensAndOutCloses() {
-        swipe(from = 1f, to = 0.4f)
-        assertOpen()
-
-        swipe(from = 0.2f, to = 0.8f)
+    private fun waitForActions(vararg actions: String) {
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            source.actions.isNotEmpty()
+        }
+        assertEquals(actions.toList(), source.actions)
         assertClosed()
+    }
+
+    private fun choose(key: AppKey?) = runBlocking { repository.prefs.setSwipeApp(key) }
+
+    private fun waitForMessage(text: String) = compose.waitUntil(10_000) {
+        compose.waitForIdle()
+        ShadowToast.getTextOfLatestToast() == text
+    }
+
+    @Test
+    fun aSwipeToTheLeftFromTheEdgeOrTheMiddleOpensTheCamera() {
+        for ((from, to) in listOf(1f to 0.4f, 0.6f to 0.3f)) {
+            source.actions.clear()
+            swipe(from, to)
+            waitForActions("camera")
+        }
+        assertNull(ShadowToast.getLatestToast())
+    }
+
+    @Test
+    fun aSwipeToTheLeftOpensTheChosenApp() {
+        choose(sourceApp("Mail").key)
+
+        swipe(from = 0.6f, to = 0.3f)
+
+        waitForActions("launch ${sourceApp("Mail").key}")
+    }
+
+    @Test
+    fun withoutACameraAppTheSwipeSaysSo() {
+        source.hasCamera = false
+
+        swipe(from = 0.6f, to = 0.3f)
+
+        waitForMessage("No camera app found. Choose an app for this swipe in Settings.")
+        assertClosed()
+    }
+
+    @Test
+    fun withTheChosenAppGoneTheSwipeSaysSo() {
+        choose(sourceApp("Gone").key)
+
+        swipe(from = 0.6f, to = 0.3f)
+
+        waitForMessage("The app for this swipe is gone. Choose another in Settings.")
+        assertEquals(emptyList<String>(), source.actions)
+        assertClosed()
+    }
+
+    @Test
+    fun aSwipeToTheLeftThatIsCancelledShortOrTakenBackOpensNothing() {
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(-100.dp.toPx(), 0f)); cancel() }
+        dragSlowly((-30).dp)
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(-100.dp.toPx(), 0f))
+            repeat(5) { moveBy(Offset(20.dp.toPx(), 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), source.actions)
+        assertClosed()
+    }
+
+    @Test
+    fun aScreenReaderCanOpenTheSwipeApp() {
+        compose.onNodeWithContentDescription("Open Camera").performSemanticsAction(SemanticsActions.OnClick)
+        waitForActions("camera")
+
+        source.actions.clear()
+        choose(sourceApp("Mail").key)
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Open Mail").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Open Mail").performSemanticsAction(SemanticsActions.OnClick)
+        waitForActions("launch ${sourceApp("Mail").key}")
     }
 
     @Test
@@ -126,21 +208,11 @@ class DrawerHostTest {
         assertTrue("${drawerLeft()}", drawerLeft() < 0)
         compose.onRoot().performTouchInput { moveTo(Offset(0f, centerY)); up() }
         assertClosed()
-
-        compose.onRoot().performTouchInput { down(Offset(width - 1f, centerY)); moveTo(Offset(width / 2f, centerY)) }
-        assertTrue("${drawerLeft()}", drawerLeft() > 0)
     }
 
     @Test
     fun aSwipeToTheRightFromTheMiddleOpens() {
         swipe(from = 0.4f, to = 0.7f)
-
-        assertOpen()
-    }
-
-    @Test
-    fun aSwipeToTheLeftFromTheMiddleOpens() {
-        swipe(from = 0.6f, to = 0.3f)
 
         assertOpen()
     }
@@ -181,7 +253,7 @@ class DrawerHostTest {
 
     @Test
     fun aScreenReaderCanOpenTheDrawer() {
-        compose.onAllNodesWithContentDescription("All apps").onFirst()
+        compose.onNodeWithContentDescription("All apps")
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 
@@ -201,24 +273,24 @@ class DrawerHostTest {
             assertTrue("$height dp", height > 0 && height <= 200)
         }
 
-        swipe(from = 1f, to = 0.4f)
+        swipe(from = 0f, to = 0.6f)
         assertOpen()
         val strip = view.systemGestureExclusionRects.single()
-        assertEquals(view.width, strip.right)
+        assertEquals(0, strip.left)
         val height = strip.height() / view.resources.displayMetrics.density
         assertTrue("$height dp", height > 0 && height <= 200)
     }
 
     @Test
     fun aFingerThatDriftsOffTheLettersKeepsPickingThem() {
-        swipe(from = 1f, to = 0.4f)
+        swipe(from = 0f, to = 0.6f)
         assertOpen()
         val bubble = compose.onNodeWithTag(LETTER_BUBBLE_TAG)
 
         compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { down(topCenter) }
         bubble.assertTextEquals("A")
-        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(topCenter + Offset(-200.dp.toPx(), 5f)) }
-        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(bottomCenter + Offset(-200.dp.toPx(), 0f)) }
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(topCenter + Offset(200.dp.toPx(), 5f)) }
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(bottomCenter + Offset(200.dp.toPx(), 0f)) }
         bubble.assertTextEquals("Z")
         compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { up() }
 
@@ -295,6 +367,7 @@ class DrawerHostTest {
         swipe(from = 0.8f, to = 0.2f)
 
         assertTrue("${row.scrollX}", row.scrollX > 0)
+        assertEquals(emptyList<String>(), source.actions)
         assertClosed()
     }
 
@@ -303,7 +376,7 @@ class DrawerHostTest {
         val list = ScrollView(compose.activity)
         showWidget(list)
 
-        swipe(from = 0.8f, to = 0.2f)
+        swipe(from = 0.2f, to = 0.8f)
 
         assertOpen()
         assertEquals(0, list.scrollY)

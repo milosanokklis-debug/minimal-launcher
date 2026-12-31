@@ -17,7 +17,9 @@ class FakeSource(vararg initial: SourceApp) : AppSource {
     // A StateFlow emits once on collection, as AppSource.changes must.
     override val changes = version.map {}
     override fun load() = installed
-    override fun launch(key: AppKey) = actions.add("launch $key")
+    override fun launch(key: AppKey) = installed.any { it.key == key } && actions.add("launch $key")
+    var hasCamera = true
+    override fun launchCamera() = hasCamera.also { actions += "camera" }
     override fun appInfo(key: AppKey) = actions.add("info $key")
     override fun uninstall(key: AppKey) = actions.add("uninstall $key")
     override fun icon(key: AppKey) = ColorDrawable(Color.RED)

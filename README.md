@@ -1,7 +1,7 @@
 # Minimal
 
 A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text
-over the phone's wallpaper; swipe sideways anywhere for all apps.
+over the phone's wallpaper; swipe right anywhere for all apps, left for the camera or another app you choose.
 It uses the network only for updates. Android 8.0 (API 26) or newer.
 
 ## Install
@@ -42,7 +42,7 @@ on the same screen. Names differ a little between phones.
 
 ## Find an app
 
-Swipe left or right anywhere on the home screen. Swipe back the other way, or use back or Home, to close. With gesture
+Swipe right anywhere on the home screen. Swipe back either way, or use back or Home, to close. With gesture
 navigation, start away from the very edge of the screen: Android uses most of it for its own back gesture. A widget
 that scrolls sideways keeps the swipes on it.
 
@@ -51,6 +51,11 @@ and takes you to the nearest one that has. Or type in the search; Enter opens th
 
 Long-press an app to rename it, hide it, open its info or uninstall it. The same menu adds it to the home
 screen: as a favorite or in a folder.
+
+## Open the camera with a swipe
+
+Swipe left anywhere on the home screen. It opens the phone's camera app, or the app you choose under **Settings > Swipe
+left opens**. If that app is no longer installed, or the phone has no camera app, a short message says so.
 
 ## The home screen
 
@@ -74,6 +79,7 @@ Long-press an empty place on the home screen, then **Settings**:
   lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
   **Wallpaper** and **Aquatic** bring their own background, so there this setting does nothing.
 - Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
+- **Swipe left opens** names the app for a swipe to the left on the home screen: **Camera** until you choose another.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
 - **Restore backup** replaces your settings and home screen with those of such a file and adds its themes. It asks
@@ -114,11 +120,13 @@ with the key in the repository's Actions secrets (`RELEASE_KEYSTORE_BASE64` inst
 The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
 main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
+Further jobs try the swipe to the left, and the main pages on small, tall, wide, folding and tablet screens, upright and
+in landscape, with small and large system fonts.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, and **update-report-api-26** and **-35**.
+**emulator-report-api-26** and **-35**, and the same for **swipe-report**, **screens-report** and **update-report**.
 
 The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
 theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it

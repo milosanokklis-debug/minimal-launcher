@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val WIDTH = 1000
@@ -41,7 +43,6 @@ class DrawerStateTest {
         val state = closedDrawer()
 
         assertEquals(-1000f, dragAndLetGo(state, 99f), 0f)
-        assertEquals(1000f, dragAndLetGo(state, -99f), 0f)
         assertEquals(0f, dragAndLetGo(state, 100f), 0f)
         assertEquals(0f, dragAndLetGo(state, 99f), 0f)
         assertEquals(1000f, dragAndLetGo(state, 100f), 0f)
@@ -58,13 +59,23 @@ class DrawerStateTest {
     }
 
     @Test
-    fun aDrawerCaughtWhileItSlidesKeepsItsSide() = runTest {
+    fun aSwipeToTheLeftIsAFlingOrALongDragThatWay() = runTest {
         val state = closedDrawer()
-        state.open(DrawerSide.LEFT)
+
+        assertTrue("long", state.isSwipeToTheLeft(-100f, velocity = 0f))
+        assertTrue("fling", state.isSwipeToTheLeft(-10f, velocity = -50f))
+        assertFalse("short and slow", state.isSwipeToTheLeft(-99f, velocity = -49f))
+        assertFalse("flung back", state.isSwipeToTheLeft(-600f, velocity = 50f))
+        assertFalse("to the right", state.isSwipeToTheLeft(600f, velocity = 0f))
+    }
+
+    @Test
+    fun aDrawerCaughtWhileItSlidesGoesBack() = runTest {
+        val state = closedDrawer()
+        state.open()
         testScheduler.advanceTimeBy(100)
         testScheduler.runCurrent()
 
         assertEquals(-1000f, dragAndLetGo(state, -100f), 0f)
-        assertEquals(DrawerSide.LEFT, state.openedFrom)
     }
 }

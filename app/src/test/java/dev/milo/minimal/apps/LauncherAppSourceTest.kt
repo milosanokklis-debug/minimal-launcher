@@ -7,6 +7,7 @@ import android.content.pm.LauncherApps
 import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -63,6 +64,23 @@ class LauncherAppSourceTest {
             assertNull(source.icon(it))
         }
         assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    @Test
+    fun theCameraOpensWithAnyAppThatIsOne() {
+        assertTrue(source.launchCamera())
+
+        val intent = shadowOf(context).nextStartedActivity
+        assertEquals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, intent.action)
+        assertNull("no app is named", intent.component ?: intent.`package`)
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test
+    fun withoutACameraAppNothingOpens() {
+        shadowOf(context).checkActivities(true)
+
+        assertFalse(source.launchCamera())
     }
 
     @Test

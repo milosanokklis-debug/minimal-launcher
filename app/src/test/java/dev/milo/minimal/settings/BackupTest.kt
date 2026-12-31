@@ -93,6 +93,7 @@ class BackupTest {
         prefs.setThemeFontScale(1.1f)
         prefs.setThemeTextColor("#112233")
         prefs.setThemeAlignment(ThemeAlignment.END)
+        prefs.setSwipeApp(mail)
         prefs.setChecksForUpdates(false)
         library.import(ink)
         library.import(paper)
@@ -176,6 +177,7 @@ class BackupTest {
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
                 "theme_alignment": "end",
+                "swipe_app": "mail/Main#0",
                 "daily_update_check": false
               },
               "homeLayout": {
@@ -319,6 +321,8 @@ class BackupTest {
             "theme_alignment" to "\"left\"",
             "background" to "\"photo\"",
             "background" to "1",
+            "swipe_app" to "\"mail\"",
+            "swipe_app" to "1",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")

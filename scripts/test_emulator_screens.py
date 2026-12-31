@@ -1,0 +1,22 @@
+"""Tests of the parts of emulator_screens.py that need no emulator."""
+
+import unittest
+
+import emulator_screens as screens
+
+
+class ScreenSet(unittest.TestCase):
+    def test_has_each_size_both_ways_and_the_font_scales(self):
+        names = [screen.name for screen in screens.SCREENS]
+        self.assertEqual(len(set(names)), len(names))
+        for screen in screens.UPRIGHT:
+            self.assertLess(screen.width, screen.height)
+            self.assertIn(f"{screen.name}-landscape", names)
+        self.assertLessEqual({0.85, 1.0, 2.0}, {screen.font_scale for screen in screens.SCREENS})
+
+    def test_landscape_swaps_the_sides(self):
+        self.assertEqual((1280, 720), screens.UPRIGHT[0].landscape[1:3])
+
+
+if __name__ == "__main__":
+    unittest.main()

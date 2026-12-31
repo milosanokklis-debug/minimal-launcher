@@ -45,11 +45,12 @@ class SettingsOptionsTest {
     private val mail = sourceApp("Mail")
     private val notes = sourceApp("Notes")
     private val base = MinimalTheme.BuiltIn
+    private val source = FakeSource(mail, notes)
     private lateinit var settings: SettingsFixture
 
     @Before
     fun showSettings() {
-        settings = SettingsFixture(folder, source = FakeSource(mail, notes))
+        settings = SettingsFixture(folder, source = source)
         compose.setContent {
             MinimalThemeProvider(settings.registry) {
                 SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {})
@@ -167,6 +168,27 @@ class SettingsOptionsTest {
 
         choose("Alignment: Theme default")
         waitForStored()
+    }
+
+    @Test
+    fun theSwipeOpensTheCameraUntilAnotherAppIsChosen() {
+        fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe left opens: $name"))
+        runBlocking { settings.prefs.setHidden(notes.key, true) }
+        waitForSwipeApp("Camera")
+
+        choose("Swipe left opens: Camera")
+        compose.waitForText("Notes")
+        compose.tap("Notes")
+        waitForSwipeApp("Notes")
+        assertEquals(notes.key.toString(), stored("swipe_app"))
+
+        source.installed = listOf(mail)
+        waitForSwipeApp("App not installed")
+
+        choose("Swipe left opens: App not installed")
+        compose.tap("Camera (default)")
+        waitForSwipeApp("Camera")
+        waitForStored("hidden_apps")
     }
 
     @Test

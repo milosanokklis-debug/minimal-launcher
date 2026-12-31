@@ -16,6 +16,9 @@ interface AppSource {
     /** The actions return false when the app or its profile is gone. */
     fun launch(key: AppKey): Boolean
 
+    /** Opens the phone's camera app. False when there is none. */
+    fun launchCamera(): Boolean
+
     fun appInfo(key: AppKey): Boolean
 
     fun uninstall(key: AppKey): Boolean

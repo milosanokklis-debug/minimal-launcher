@@ -47,7 +47,7 @@ class LetterStripTest {
 
     private lateinit var source: FakeSource
 
-    private fun showDrawer(side: DrawerSide = DrawerSide.LEFT) {
+    private fun showDrawer() {
         val apps = (10..39).map { sourceApp("Alarm $it") } + sourceApp("Mail") + (10..39).map { sourceApp("Zebra $it") }
         source = FakeSource(*apps.toTypedArray())
         val viewModel = drawerViewModel(source, folder)
@@ -58,7 +58,7 @@ class LetterStripTest {
         }
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides haptic) {
-                TestTheme { DrawerScreen(viewModel, side, onClose = {}) }
+                TestTheme { DrawerScreen(viewModel, onClose = {}) }
             }
         }
         compose.waitForText("Alarm 10")
@@ -110,17 +110,10 @@ class LetterStripTest {
     }
 
     @Test
-    fun theStripIsOnTheLeftWhenTheDrawerCameFromThere() {
-        showDrawer(DrawerSide.LEFT)
+    fun theStripIsOnTheLeft() {
+        showDrawer()
 
         assertEquals(0.dp, strip().getUnclippedBoundsInRoot().left)
-    }
-
-    @Test
-    fun theStripIsOnTheRightWhenTheDrawerCameFromThere() {
-        showDrawer(DrawerSide.RIGHT)
-
-        assertEquals(compose.onRoot().getUnclippedBoundsInRoot().right, strip().getUnclippedBoundsInRoot().right)
     }
 
     @Test
@@ -168,10 +161,10 @@ class LetterStripTest {
 
     @Test
     fun aVerticalDragBesideTheLettersPicksThem() {
-        showDrawer(DrawerSide.RIGHT)
+        showDrawer()
 
         compose.onRoot().performTouchInput {
-            val x = width - 50.dp.toPx()
+            val x = 50.dp.toPx()
             down(Offset(x, centerY))
             moveTo(Offset(x, centerY + 40.dp.toPx()))
             moveTo(Offset(x, height - 1f))
@@ -184,7 +177,7 @@ class LetterStripTest {
     @Test
     fun thePreviewIsBesideTheFingerAndStaysOnScreen() {
         val touchAreaAndGap = 128.dp
-        showDrawer(DrawerSide.LEFT)
+        showDrawer()
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
 
         strip().performTouchInput { down(center) }
