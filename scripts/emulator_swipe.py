@@ -80,24 +80,24 @@ class Swipe(Smoke):
         self.scroll_to(f"{OPTION}: {name}")
         return self.dump()
 
-    def open_app_list(self, current):
-        """Taps the swipe's app, [current], in Settings, which has to be open."""
-        option = f"{OPTION}: {current}"
+    def open_list(self, option):
+        """Taps [option] in Settings, which has to be open, until its list shows."""
 
         def is_open():
-            if find(self.dump(), CAMERA):
+            if find(self.dump(), "Cancel"):
                 return True
             # The note about an update comes late to Settings and moves the option: the tap may miss it.
             self.scroll_to(option)
             self.tap_label(option)
             time.sleep(ANIMATION)
-            return find(self.dump(), CAMERA)
+            return find(self.dump(), "Cancel")
 
-        wait_for("the list of apps for the swipe", is_open, seconds=60)
+        wait_for(f"the list of “{option}”", is_open, seconds=60)
 
     def choose_app(self, current, app):
         self.open_option(current)
-        self.open_app_list(current)
+        self.open_list(f"{OPTION}: {current}")
+        self.wait_for_label(CAMERA)
         self.screenshot("swipe-app-list")
         self.scroll_to(app)
         self.tap_label(app)

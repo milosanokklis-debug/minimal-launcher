@@ -89,8 +89,8 @@ class Screens(Swipe):
         self.wait_for_camera()
         self.open_option("Camera")
         self.screenshot(f"{screen.name}-settings")
-        self.open_app_list("Camera")
-        self.wait_for_label("Cancel")
+        self.open_list(f"{OPTION}: Camera")
+        self.wait_for_label(CAMERA)
         self.screenshot(f"{screen.name}-swipe-app-list")
         self.tap_label("Cancel")
         size = f"{screen.width * 160 // screen.density} x {screen.height * 160 // screen.density} dp, font scale {screen.font_scale}"
