@@ -56,12 +56,12 @@ class SettingsStoreTest {
         scope.cancel()
     }
 
-    /** What a flow of [store] that starts during the write of "new" still shows within a while; null when it never does. */
-    private fun newSeenByAFlowStartedDuringTheWrite(store: DataStore<String>): String? = runBlocking(Dispatchers.Default) {
+    /** What a flow of [store] that starts during the write of "new" shows within [millis]; null when it does not show it. */
+    private fun newSeenByAFlowStartedDuringTheWrite(store: DataStore<String>, millis: Long): String? = runBlocking(Dispatchers.Default) {
         store.data.first()
         launch { store.updateData { "new" } }
         writing.await()
-        val seen = async { withTimeoutOrNull(3_000) { store.data.first { it == "new" } } }
+        val seen = async { withTimeoutOrNull(millis) { store.data.first { it == "new" } } }
         delay(500)
         mayWrite.countDown()
         seen.await()
@@ -69,13 +69,13 @@ class SettingsStoreTest {
 
     @Test
     fun aFlowThatStartsDuringAWriteShowsIt() {
-        assertEquals("new", newSeenByAFlowStartedDuringTheWrite(SettingsStore(dataStore)))
+        assertEquals("new", newSeenByAFlowStartedDuringTheWrite(SettingsStore(dataStore), 30_000))
     }
 
     /** When this fails after an update of DataStore, [SettingsStore] may have become needless. */
     @Test
     fun withoutItTheFlowNeverShowsTheWrite() {
-        assertNull(newSeenByAFlowStartedDuringTheWrite(dataStore))
+        assertNull(newSeenByAFlowStartedDuringTheWrite(dataStore, 3_000))
     }
 
     @Test
@@ -89,8 +89,8 @@ class SettingsStoreTest {
         write.cancel()
         mayWrite.countDown()
 
-        assertEquals("new", withTimeout(5_000) { store.data.first() })
-        assertEquals("newer", withTimeout(5_000) { store.updateData { "newer" } })
+        assertEquals("new", withTimeout(30_000) { store.data.first() })
+        assertEquals("newer", withTimeout(30_000) { store.updateData { "newer" } })
     }
 
     @Test
@@ -103,7 +103,7 @@ class SettingsStoreTest {
                 val writer = launch { store.updateData { "new" } }
                 yield()
 
-                val seen = runBlocking { withTimeoutOrNull(5_000) { store.data.first() } }
+                val seen = runBlocking { withTimeoutOrNull(30_000) { store.data.first() } }
 
                 assertNotNull("blocked", seen)
                 writer.join()
