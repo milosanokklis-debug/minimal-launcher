@@ -7,6 +7,7 @@ Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 
 import re
 import sys
+import time
 from pathlib import Path
 
 from emulator_smoke import (
@@ -31,6 +32,10 @@ TEST_PACKAGE = f"{PACKAGE}.wallpapers"
 OPTION = "Swipe left opens"
 CAMERA = "Camera (default)"
 BACKUP_FILE = "minimal-backup.json"
+# So that the first start of the camera app asks nothing. It may not want all of them.
+CAMERA_PERMISSIONS = ("CAMERA", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WRITE_EXTERNAL_STORAGE")
+# How long, in seconds, a window that has just opened may still fade in.
+ANIMATION = 1
 
 
 def packages_of(activities):
@@ -57,9 +62,13 @@ class Swipe(Smoke):
         self.cameras = packages_of(shell("cmd package query-activities --brief -a android.media.action.STILL_IMAGE_CAMERA"))
         if not self.cameras:
             raise CheckFailed("the emulator image has no camera app")
+        for package in self.cameras:
+            for permission in CAMERA_PERMISSIONS:
+                shell(f"pm grant {package} android.permission.{permission} 2>/dev/null || true")
         for from_edge in (True, False, False):
             self.swipe_left(from_edge)
             self.wait_for_camera()
+        time.sleep(ANIMATION)
         self.screenshot("swipe-camera")
         return f"nothing chosen; 3 of 3 slow swipes, one from the right edge, open {front_package()}, {navigation()}"
 
@@ -112,6 +121,7 @@ class Swipe(Smoke):
 
     def wait_for_message(self, name):
         wait_for("a message on screen", lambda: re.search(r"Window #\d+ .*Toast", shell("dumpsys window windows")), seconds=5)
+        time.sleep(ANIMATION)
         self.screenshot(name)
         if front_package() != PACKAGE:
             raise CheckFailed(f"{front_package()} is in front")

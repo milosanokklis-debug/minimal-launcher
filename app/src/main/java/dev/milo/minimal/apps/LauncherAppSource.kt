@@ -116,6 +116,10 @@ class LauncherAppSource(context: Context) : AppSource {
         } catch (error: ActivityNotFoundException) {
             Log.w(TAG, "no activity for $key", error)
             false
+        } catch (error: IllegalArgumentException) {
+            // Android 15 throws this for an uninstalled app, where older versions say that it is not enabled.
+            Log.w(TAG, "$key is not installed", error)
+            false
         } catch (error: SecurityException) {
             Log.w(TAG, "not allowed to open $key", error)
             false
