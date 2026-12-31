@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -29,6 +30,7 @@ class Updater(
     private val timeoutMillis: Int = 15_000,
 ) {
     val apk = folder.resolve("minimal.apk")
+    private val downloads = AtomicInteger()
 
     /** Whether the version called [versionName] is newer than the installed one. */
     fun isNewer(versionName: String): Boolean = (versionCodeOf(versionName) ?: 0) > installed().versionCode
@@ -43,10 +45,12 @@ class Updater(
     suspend fun download(release: Release, onPercent: (Int) -> Unit) = withContext(Dispatchers.IO) {
         apk.delete()
         folder.mkdirs()
-        val part = folder.resolve("minimal.part")
+        // A cancelled download can still be ending, with a file of its own.
+        val part = folder.resolve("minimal-${downloads.incrementAndGet()}.part")
         try {
             get(release.apkUrl) { copy(it, part, release.apkBytes, onPercent) }
             refusalOf(read(part), installed())?.let { throw UpdateException(it) }
+            ensureActive()
             if (!part.renameTo(apk)) throw UpdateException(UpdateProblem.NOT_SAVED)
         } catch (error: UpdateException) {
             ensureActive()
@@ -93,8 +97,8 @@ private fun CoroutineScope.copy(stream: InputStream, file: File, size: Long, onP
     var percent = -1
     saving { file.outputStream() }.use { output ->
         while (true) {
-            ensureActive()
             val count = reading(UpdateProblem.CUT_OFF) { stream.read(buffer) }
+            ensureActive()
             if (count < 0) break
             done += count
             if (done > size) throw UpdateException(UpdateProblem.BAD_ANSWER)

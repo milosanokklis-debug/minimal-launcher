@@ -22,8 +22,9 @@ class FakeGitHub : ExternalResource() {
     var apkBytes = apk.size
     var release = releaseJson("v0.1.2")
 
-    /** Whether a request is accepted but never answered in full. */
-    var hangs = false
+    /** The path whose requests get half an answer and then nothing. */
+    @Volatile
+    var hangsAt: String? = null
 
     fun releaseJson(tag: String, asset: String = "minimal.apk", bytes: Int = apkBytes) =
         """{"tag_name":"$tag","draft":false,"assets":[{"name":"$asset","size":$bytes,"browser_download_url":"$address/minimal.apk"}]}"""
@@ -50,6 +51,7 @@ class FakeGitHub : ExternalResource() {
         requests += path
         val body = if (path == "/latest") release.encodeToByteArray() else apk
         val size = if (path == "/latest") body.size else apkBytes
+        val hangs = path == hangsAt
         socket.getOutputStream().run {
             write("HTTP/1.1 $status Status\r\nContent-Length: $size\r\nConnection: close\r\n\r\n".encodeToByteArray())
             write(if (hangs) body.copyOf(body.size / 2) else body)

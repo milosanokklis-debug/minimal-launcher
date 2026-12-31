@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.milo.minimal.settings.UserPrefs
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +25,9 @@ sealed interface UpdateState {
 
     data object UpToDate : UpdateState
 
-    data class Available(val release: Release) : UpdateState
+    data class Available(val versionName: String) : UpdateState
 
-    data class Downloading(val release: Release, val percent: Int) : UpdateState
+    data class Downloading(val versionName: String, val percent: Int) : UpdateState
 
     /** The APK is downloaded, but Android does not let this app install it yet. */
     data class NeedsPermission(val versionName: String) : UpdateState
@@ -66,29 +66,29 @@ class UpdateViewModel(
             }
             try {
                 if (!saving { prefs.claimDailyCheck(now()) }) return@launch
-                find()?.let { showWhenIdle(UpdateState.Available(it)) }
+                find()?.let { showWhenIdle(UpdateState.Available(it.versionName)) }
             } catch (error: UpdateException) {
                 Log.i("Updates", "the daily check failed", error)
             }
         }
     }
 
-    fun check() = work {
+    /** Goes all the way from the check to Android's installer. A version that is already downloaded is not fetched again. */
+    fun update() = work {
         _state.value = UpdateState.Checking
-        _state.value = find()?.let(UpdateState::Available) ?: UpdateState.UpToDate
-    }
-
-    fun download(release: Release) = work {
-        _state.value = UpdateState.Downloading(release, 0)
-        updater.download(release) { percent ->
-            _state.update { if (it is UpdateState.Downloading) it.copy(percent = percent) else it }
+        val release = find()
+        if (release == null) {
+            _state.value = UpdateState.UpToDate
+            return@work
         }
+        if (updater.downloaded()?.versionName != release.versionName) download(release)
         openInstaller()
     }
 
-    fun cancel(download: UpdateState.Downloading) {
+    /** Stops [update] at any point before the installer opens. */
+    fun cancel() {
         work?.cancel()
-        _state.value = UpdateState.Available(download.release)
+        _state.update { if (it is UpdateState.Downloading) UpdateState.Available(it.versionName) else UpdateState.Idle }
     }
 
     fun install() = work { openInstaller() }
@@ -110,6 +110,13 @@ class UpdateViewModel(
     private suspend fun find(): Release? =
         updater.findNewer().also { saving { prefs.setFoundUpdate(it?.versionName) } }
 
+    private suspend fun download(release: Release) {
+        _state.value = UpdateState.Downloading(release.versionName, 0)
+        updater.download(release) { percent ->
+            _state.update { if (it is UpdateState.Downloading) it.copy(percent = percent) else it }
+        }
+    }
+
     private suspend fun openInstaller() {
         val version = updater.downloaded()?.versionName ?: throw UpdateException(UpdateProblem.UNREADABLE_APK)
         if (installer.isAllowed()) {
@@ -124,14 +131,14 @@ class UpdateViewModel(
         _state.compareAndSet(UpdateState.Idle, state)
     }
 
-    /** Runs [action] after the one before it has stopped. */
+    /** Runs [action] in place of the one before it, whose blocked network read can take until its timeout to end. */
     private fun work(action: suspend () -> Unit) {
-        val previous = work
+        work?.cancel()
         work = viewModelScope.launch {
-            previous?.cancelAndJoin()
             try {
                 action()
             } catch (error: UpdateException) {
+                ensureActive()
                 Log.w("Updates", "no update", error)
                 _state.value = UpdateState.Failed(error.problem)
             }

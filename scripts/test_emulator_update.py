@@ -1,5 +1,6 @@
 """Tests of the parts of emulator_update.py that need no emulator."""
 
+import http.client
 import json
 import unittest
 import urllib.error
@@ -36,6 +37,16 @@ class Served(unittest.TestCase):
         self.assertEqual(asset["browser_download_url"], "http://10.0.2.2:8099/minimal.apk")
         self.assertEqual(self.get("/minimal.apk"), b"apk bytes")
         self.assertEqual(self.releases.checks, 1)
+
+    def test_a_stalled_apk_stops_halfway_until_it_is_resumed(self):
+        self.releases.publish(b"apk bytes!", 1002)
+        self.releases.stalls.set()
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.releases.server.server_port}/minimal.apk", timeout=5) as answer:
+            self.assertEqual(answer.read(5), b"apk b")
+            self.releases.resumed.set()
+            with self.assertRaises(http.client.IncompleteRead):
+                answer.read()
+        self.assertTrue(self.releases.stalls.is_set())
 
     def test_another_path_is_not_found(self):
         with self.assertRaises(urllib.error.HTTPError) as raised:

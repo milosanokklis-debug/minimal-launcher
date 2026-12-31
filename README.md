@@ -24,13 +24,16 @@ After that, updates install over the top and keep your settings.
 
 Long-press an empty place on the home screen, then **Settings**. At the end of the list, under **Updates**:
 
-1. Tap **Check for updates**, then **Download and install**.
-2. The first time, Minimal opens the Android screen where you allow it to install apps. Turn that on and go back.
+1. Tap **Update Minimal**. It finds the newest version, downloads and checks it, and opens Android's installer. You see
+   the version and the progress, and **Cancel** stops it. If you have the newest version, it says so and downloads
+   nothing.
+2. The first time, tap **Open Android settings** and allow Minimal to install apps, then go back. The update goes on
+   from there.
 3. Confirm in Android's installer.
 
 Minimal only opens the installer for a newer version that is signed with its own key. It also looks for a new version at
-most once a day, when you open Settings, and shows a line there when there is one. **Check once a day** turns that off.
-The network is used only for updates, and only GitHub is asked.
+most once a day, when you open Settings, and shows a line there when there is one; that check never downloads anything.
+**Check once a day** turns it off. The network is used only for updates, and only GitHub is asked.
 
 ## Set it as the home app
 
@@ -116,3 +119,7 @@ workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
 **emulator-report-api-26** and **-35**, and **update-report-api-26** and **-35**.
+
+The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
+theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it
+by hand after a release, with the tag of the older one, such as `v0.1.288`.

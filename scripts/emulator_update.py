@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from emulator_smoke import (
     clear_error_dialogs,
     find,
     front_package,
+    is_chosen,
     press,
     run_and_report,
     shell,
@@ -30,16 +32,23 @@ from emulator_smoke import (
 )
 
 PORT = 8099
+BUTTON = "Update Minimal"
+# v0.1.288, the first release, still has these two buttons instead.
+OLD_BUTTONS = ("Check for updates", "Download and install")
 LOWER, HIGHER, OTHER_KEY = 1001, 1002, 1003
 
 
 class Releases:
-    """Answers like GitHub's API with one release, whose APK and versionCode can be changed."""
+    """Answers like GitHub's API with one release, whose APK and versionCode can be changed.
+
+    While [stalls] is set, an APK stops halfway and its connection stays open."""
 
     def __init__(self, port=PORT):
         self.apk = b""
         self.version_code = 0
         self.checks = 0
+        self.stalls = threading.Event()
+        self.resumed = threading.Event()
         releases = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -69,6 +78,10 @@ class Releases:
         request.send_response(200)
         request.send_header("Content-Length", str(len(body)))
         request.end_headers()
+        if request.path == "/minimal.apk" and self.stalls.is_set():
+            request.wfile.write(body[: len(body) // 2])
+            self.resumed.wait(120)
+            return
         request.wfile.write(body)
 
 
@@ -90,76 +103,68 @@ def says(nodes, part):
     return any(part in node.text for node in nodes)
 
 
-class Update(Smoke):
-    """The items of one run; the app starts as the lower version."""
+class InAppUpdate(Smoke):
+    """The steps of an update from inside the app, from the versionCode [lower] to [higher]."""
 
-    def __init__(self, apks, output):
-        super().__init__(str(apks / "lower.apk"), None, output)
-        self.apks = apks
-        self.releases = Releases()
+    def __init__(self, apk, output, lower, higher):
+        super().__init__(apk, None, output)
+        self.lower = lower
+        self.higher = higher
 
     def version(self):
         return installed_version(shell(f"dumpsys package {PACKAGE}"))
 
-    def scroll_to(self, label):
-        """Scrolls down in Settings to [label]."""
+    def scroll_to(self, *labels):
+        """Scrolls down in Settings to the first of [labels] that is there."""
 
         def look():
-            node = find(self.dump(), label)
+            nodes = self.dump()
+            node = next(filter(None, (find(nodes, label) for label in labels)), None)
             if not node:
                 shell("input swipe 540 1600 540 800 500")
             return node
 
-        return wait_for(f"“{label}” in Settings", look, seconds=90)
+        return wait_for(f"“{'” or “'.join(labels)}” in Settings", look, seconds=90)
 
-    def check_for_updates(self, apk, version_code):
-        """Offers [apk] as the newest release and finds it from Settings."""
-        self.releases.publish((self.apks / apk).read_bytes(), version_code)
+    def open_updates(self):
         self.open_home_menu("Settings")
         self.wait_for_label("Font size")
-        checks = self.releases.checks
-        tap(self.scroll_to("Check for updates"))
-        wait_for("the check for updates", lambda: self.releases.checks > checks)
-        wait_for("the new version in Settings", lambda: says(self.dump(), f"Version 0.1.{version_code} is available."))
         self.scroll_to("Check once a day")
 
-    def refuse_other_key(self):
-        self.check_for_updates("other-key.apk", OTHER_KEY)
-        self.screenshot("updates-section")
-        tap(self.scroll_to("Download and install"))
-        wait_for("the refusal", lambda: says(self.dump(), "not signed with the key of this app"), seconds=90)
-        self.screenshot("refused-other-key")
-        if self.version() != LOWER:
-            raise CheckFailed(f"the versionCode is now {self.version()}")
-        return f"the app refuses versionCode {OTHER_KEY} with another key and stays {LOWER}"
+    def start_update(self):
+        """Starts the update in Settings and returns how many taps that took."""
+        button = self.scroll_to(BUTTON, OLD_BUTTONS[0])
+        tap(button)
+        if button.text == BUTTON:
+            return "one tap"
+        tap(self.scroll_to(OLD_BUTTONS[1]))
+        return "two taps, as this old version needs,"
 
-    def update(self):
-        self.check_for_updates("higher.apk", HIGHER)
-        tap(self.scroll_to("Download and install"))
-        tap(wait_for("the permission text", lambda: find(self.dump(), "Open Android settings"), seconds=90))
+    def allow_and_install(self):
+        """Goes from the first question for the permission to the higher version."""
+        tap(wait_for("the permission text", lambda: find(self.dump(), "Open Android settings"), seconds=120))
         allow = self.wait_for_label("Allow from this source")
         self.screenshot("permission")
         tap(allow)
         press("KEYCODE_BACK")
         self.install_from_android()
-        return f"from {LOWER} to {HIGHER}, by Settings, Android's permission screen and Android's installer"
 
     def install_from_android(self):
         wait_for("Android's installer", lambda: front_package() not in (None, PACKAGE) and install_button(self.dump()), 60)
         self.screenshot("installer")
 
         def is_updated():
-            if self.version() == HIGHER:
+            if self.version() == self.higher:
                 return True
             button = front_package() != PACKAGE and install_button(self.dump())
             if button:
                 tap(button)
             return False
 
-        wait_for(f"versionCode {HIGHER}", is_updated, seconds=180)
+        wait_for(f"versionCode {self.higher}", is_updated, seconds=180)
 
     def kept(self):
-        if self.version() != HIGHER:
+        if self.version() != self.higher:
             raise CheckFailed("there was no update")
         if not self.is_home_app():
             raise CheckFailed("Minimal is no longer the home app")
@@ -167,20 +172,91 @@ class Update(Smoke):
         self.wait_for_label(self.favorite)
         self.check_background("Paper")
         self.screenshot("home-after-update")
-        return f"{self.favorite} is still on home, with the Paper theme"
+        self.open_home_menu("Settings")
+        wait_for("Theme colour still chosen", lambda: is_chosen(self.dump(), "Theme colour"))
+        self.scroll_to(f"Installed version: 0.1.{self.higher}")
+        self.scroll_to("Check once a day")
+        self.screenshot("settings-after-update")
+        return (
+            f"Settings shows version 0.1.{self.higher}; {self.favorite} is still on home, with the Paper theme and the "
+            "background “Theme colour”"
+        )
 
-    def run(self):
+    def set_up(self):
+        """Installs the lower version and changes a favorite, a setting and the theme."""
         shell("logcat -G 16M")
         wait_until_calm()
         clear_error_dialogs()
-        self.releases.publish((self.apks / "lower.apk").read_bytes(), LOWER)
         self.check("Install the lower version", self.install)
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Add a favorite", self.add_favorite)
         self.check("Theme colour background", self.theme_color_background)
         self.check("Theme Paper", lambda: self.pick_theme("Paper"))
+
+
+class LocalUpdate(InAppUpdate):
+    """The items of one run with releases served from this computer."""
+
+    def __init__(self, apks, output):
+        super().__init__(str(apks / "lower.apk"), output, LOWER, HIGHER)
+        self.apks = apks
+        self.releases = Releases()
+
+    def offer(self, apk, version_code):
+        """Offers [apk] as the newest release and goes to the update button."""
+        self.releases.publish((self.apks / apk).read_bytes(), version_code)
+        self.open_updates()
+
+    def no_update(self):
+        self.offer("lower.apk", LOWER)
+        self.start_update()
+        wait_for("the newest version", lambda: says(self.dump(), "This is the newest version."))
+        return f"with {LOWER} as the newest release, the app says that it is the newest version"
+
+    def refuse_other_key(self):
+        self.offer("other-key.apk", OTHER_KEY)
+        self.start_update()
+        wait_for("the refusal", lambda: says(self.dump(), "not signed with the key of this app"), seconds=90)
+        self.screenshot("refused-other-key")
+        if self.version() != LOWER:
+            raise CheckFailed(f"the versionCode is now {self.version()}")
+        return f"the app refuses versionCode {OTHER_KEY} with another key and stays {LOWER}"
+
+    def cancel_stalled(self):
+        self.offer("higher.apk", HIGHER)
+        self.releases.stalls.set()
+        try:
+            self.start_update()
+            wait_for("the progress", lambda: says(self.dump(), f"Downloading version 0.1.{HIGHER}: "))
+            self.screenshot("downloading")
+            self.tap_label("Cancel")
+            button = self.scroll_to(BUTTON)
+            checks = self.releases.checks
+            started = time.monotonic()
+            tap(button)
+            wait_for("a new check after Cancel", lambda: self.releases.checks > checks, seconds=5)
+            waited = time.monotonic() - started
+            self.tap_label("Cancel")
+            self.scroll_to(BUTTON)
+        finally:
+            self.releases.stalls.clear()
+            self.releases.resumed.set()
+        return f"the progress shows, and the tap after Cancel asks for the release again within {waited:.1f} s"
+
+    def update(self):
+        self.offer("higher.apk", HIGHER)
+        self.screenshot("updates-section")
+        taps = self.start_update()
+        self.allow_and_install()
+        return f"from {LOWER} to {HIGHER}, by {taps} in Settings, Android's permission screen and Android's installer"
+
+    def run(self):
+        self.releases.publish((self.apks / "lower.apk").read_bytes(), LOWER)
+        self.set_up()
+        self.check("No newer version", self.no_update)
         self.check("Refuse another key", self.refuse_other_key)
+        self.check("Cancel a stalled download", self.cancel_stalled)
         self.check("Update in the app", self.update)
         self.check("Settings kept", self.kept)
         self.check("No crash or ANR", self.no_problems)
@@ -189,7 +265,7 @@ class Update(Smoke):
 def main(arguments):
     if len(arguments) != 2:
         sys.exit(__doc__)
-    return run_and_report(Update(Path(arguments[0]), Path(arguments[1])))
+    return run_and_report(LocalUpdate(Path(arguments[0]), Path(arguments[1])))
 
 
 if __name__ == "__main__":

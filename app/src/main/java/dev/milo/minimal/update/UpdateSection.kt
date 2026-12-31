@@ -39,17 +39,17 @@ internal fun UpdateSection(viewModel: UpdateViewModel) {
     Line(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), MaterialTheme.colorScheme.onBackground)
     when (val current = state) {
         UpdateState.Idle -> {}
-        UpdateState.Checking -> Status(stringResource(R.string.update_checking))
-        UpdateState.UpToDate -> Status(stringResource(R.string.update_none))
-        is UpdateState.Available -> {
-            Status(stringResource(R.string.update_available, current.release.versionName))
-            ActionButton(R.string.update_download) { viewModel.download(current.release) }
+        UpdateState.Checking -> {
+            Status(stringResource(R.string.update_checking))
+            ActionButton(R.string.update_cancel, viewModel::cancel)
         }
+        UpdateState.UpToDate -> Status(stringResource(R.string.update_none))
+        is UpdateState.Available -> Status(stringResource(R.string.update_available, current.versionName))
         is UpdateState.Downloading -> {
-            val text = stringResource(R.string.update_downloading, current.release.versionName, current.percent)
+            val text = stringResource(R.string.update_downloading, current.versionName, current.percent)
             Line(text, MaterialTheme.colorScheme.onBackground)
             LinearProgressIndicator({ current.percent / 100f }, Modifier.fillMaxWidth())
-            ActionButton(R.string.update_cancel) { viewModel.cancel(current) }
+            ActionButton(R.string.update_cancel, viewModel::cancel)
         }
         is UpdateState.NeedsPermission -> {
             Status(stringResource(R.string.update_permission, current.versionName))
@@ -62,7 +62,7 @@ internal fun UpdateSection(viewModel: UpdateViewModel) {
         is UpdateState.Failed -> Status(stringResource(current.problem.text))
     }
     if (state !is UpdateState.Checking && state !is UpdateState.Downloading) {
-        ActionButton(R.string.update_check, viewModel::check)
+        ActionButton(R.string.update_start, viewModel::update)
     }
     DailyCheckSwitch(checksDaily, viewModel::setChecksDaily)
 }
