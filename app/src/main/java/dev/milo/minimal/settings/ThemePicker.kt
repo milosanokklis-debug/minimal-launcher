@@ -30,6 +30,7 @@ import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.LocalWallpaperColor
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
+import dev.milo.minimal.theme.PLATE_OUTSET
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.homeBackgroundOf
 import dev.milo.minimal.theme.plate
@@ -103,7 +104,7 @@ private fun PreviewTheme(theme: MinimalTheme, content: @Composable () -> Unit) {
 @Composable
 private fun Sample(text: Int, style: TextStyle, maxSp: Float, color: Color) = Text(
     stringResource(text),
-    Modifier.plate(),
+    Modifier.plate(PLATE_OUTSET),
     color = color,
     maxLines = 1,
     style = style.copy(fontSize = minOf(style.fontSize.value, maxSp).sp),

@@ -31,7 +31,7 @@ private const val SAFE = READABLE + 0.1f
 /** From 60% on, a black or white plate is on its own side of any text, whatever is under it. 70% leaves room for dim text. */
 private val PLATE_PERCENTS = 70..100
 
-private val PLATE_OUTSET = DpSize(8.dp, 3.dp)
+internal val PLATE_OUTSET = DpSize(8.dp, 3.dp)
 private val PLATE_CORNER = 6.dp
 
 private const val OUTLINE_ALPHA = 0.5f
@@ -184,9 +184,18 @@ private fun Modifier.barPlates(): Modifier {
     }
 }
 
+/** Over the sea, the plates of two rows meet, so no half letters are left between them; they never reach the next text. */
+@Composable
+private fun pageOutset(): DpSize {
+    val theme = LocalMinimalTheme.current
+    val gap = theme.spacing.rowDp.dp
+    if (theme.backdrop != ThemeBackdrop.AQUATIC) return PLATE_OUTSET
+    return DpSize(gap.coerceIn(PLATE_OUTSET.width, 12.dp), maxOf(PLATE_OUTSET.height, gap / 2))
+}
+
 /** Over a backdrop, paints what makes the text in this layout readable, larger than it by [outset]. Every text on a page needs it. */
 @Composable
-internal fun Modifier.plate(outset: DpSize = PLATE_OUTSET): Modifier {
+internal fun Modifier.plate(outset: DpSize = pageOutset()): Modifier {
     val color = LocalPlate.current ?: return this
     return drawBehind {
         val x = outset.width.toPx()
