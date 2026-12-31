@@ -16,8 +16,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.theme.Background
-import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,14 +34,12 @@ private const val RENAME_PREFIX = "rename:"
 private val THEME_ID = stringPreferencesKey("theme_id")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
-private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
 private val BACKGROUND = stringPreferencesKey("background")
-private val SWIPE_APP = stringPreferencesKey("swipe_app")
+private val SWIPE_APPS = Swipe.entries.associateWith { stringPreferencesKey(it.storedName) }
 private val DAILY_UPDATE_CHECK = booleanPreferencesKey("daily_update_check")
 private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 private val FOUND_UPDATE = stringPreferencesKey("found_update")
 private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
-private val ThemeAlignment.stored get() = name.lowercase()
 private val Background.stored get() = name.lowercase()
 
 val FONT_SCALES = 0.5f..2f
@@ -63,7 +61,6 @@ data class ThemePrefs(
     val id: String?,
     val fontScale: Float,
     val textColor: String?,
-    val alignment: ThemeAlignment? = null,
     val background: Background = Background.WALLPAPER,
 )
 
@@ -79,14 +76,14 @@ class UserPrefs(private val store: DataStore<Preferences>) {
 
     val theme: Flow<ThemePrefs> = store.data
         .map { prefs ->
-            val alignment = ThemeAlignment.entries.find { it.stored == prefs[THEME_ALIGNMENT] }
             val background = Background.entries.find { it.stored == prefs[BACKGROUND] } ?: Background.WALLPAPER
-            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], alignment, background)
+            ThemePrefs(prefs[THEME_ID], prefs[THEME_FONT_SCALE] ?: 1f, prefs[THEME_TEXT_COLOR], background)
         }
         .distinctUntilChanged()
 
-    /** The app that a swipe to the right on home opens; null is the phone's camera app. */
-    val swipeApp: Flow<AppKey?> = store.data.map { it[SWIPE_APP]?.let(AppKey::parse) }.distinctUntilChanged()
+    /** The app chosen for [swipe], null when none is. */
+    fun swipeApp(swipe: Swipe): Flow<AppKey?> =
+        store.data.map { it[SWIPE_APPS.getValue(swipe)]?.let(AppKey::parse) }.distinctUntilChanged()
 
     /** Whether Settings looks for a new version once a day; on until the user turns it off. */
     val checksForUpdates: Flow<Boolean> = store.data.map { it[DAILY_UPDATE_CHECK] ?: true }.distinctUntilChanged()
@@ -123,18 +120,14 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { if (color == null) it.remove(THEME_TEXT_COLOR) else it[THEME_TEXT_COLOR] = color }
     }
 
-    /** Replaces the theme's alignment; null brings it back. */
-    suspend fun setThemeAlignment(alignment: ThemeAlignment?) {
-        store.edit { if (alignment == null) it.remove(THEME_ALIGNMENT) else it[THEME_ALIGNMENT] = alignment.stored }
-    }
-
     suspend fun setBackground(background: Background) {
         store.edit { it[BACKGROUND] = background.stored }
     }
 
-    /** Null brings the phone's camera app back. */
-    suspend fun setSwipeApp(key: AppKey?) {
-        store.edit { if (key == null) it.remove(SWIPE_APP) else it[SWIPE_APP] = key.toString() }
+    /** Null clears the choice. */
+    suspend fun setSwipeApp(swipe: Swipe, key: AppKey?) {
+        val preference = SWIPE_APPS.getValue(swipe)
+        store.edit { if (key == null) it.remove(preference) else it[preference] = key.toString() }
     }
 
     suspend fun setChecksForUpdates(on: Boolean) {
@@ -162,10 +155,9 @@ private val SETTING_NAMES = setOf(
     THEME_ID,
     THEME_FONT_SCALE,
     THEME_TEXT_COLOR,
-    THEME_ALIGNMENT,
     BACKGROUND,
-    SWIPE_APP,
     DAILY_UPDATE_CHECK,
+    *SWIPE_APPS.values.toTypedArray(),
 ).map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
@@ -211,15 +203,12 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
             this[THEME_FONT_SCALE] = scale?.takeIf { it in FONT_SCALES } ?: return false
         }
         THEME_TEXT_COLOR.name -> this[THEME_TEXT_COLOR] = text?.takeIf(::isThemeColor) ?: return false
-        THEME_ALIGNMENT.name -> {
-            val alignment = ThemeAlignment.entries.find { it.stored == text } ?: return false
-            this[THEME_ALIGNMENT] = alignment.stored
-        }
         BACKGROUND.name -> {
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored
         }
-        SWIPE_APP.name -> this[SWIPE_APP] = text?.takeIf { AppKey.parse(it) != null } ?: return false
+        in Swipe.entries.map { it.storedName } ->
+            this[stringPreferencesKey(name)] = text?.takeIf { AppKey.parse(it) != null } ?: return false
         DAILY_UPDATE_CHECK.name -> {
             val isOn = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
             this[DAILY_UPDATE_CHECK] = isOn ?: return false

@@ -11,10 +11,10 @@ data class AppEntry(
     val displayName get() = customLabel ?: label
 }
 
-/** What a swipe to the right on home opens. */
+/** What a [Swipe] opens. */
 sealed interface SwipeApp {
-    /** The phone's own camera app, whichever that is. */
-    data object Camera : SwipeApp
+    /** The user chose no app, so the swipe does what its [Swipe.defaultName] says. */
+    data object Default : SwipeApp
 
     data class Chosen(val app: AppEntry) : SwipeApp
 

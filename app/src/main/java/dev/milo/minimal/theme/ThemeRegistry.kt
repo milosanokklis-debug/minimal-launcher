@@ -82,7 +82,6 @@ private fun MinimalTheme.info(source: ThemeInfo.Source) = ThemeInfo(id, name, so
 
 private fun MinimalTheme.withOverrides(overrides: ThemePrefs) = copy(
     colors = colors.copy(text = overrides.textColor ?: colors.text),
-    alignment = overrides.alignment ?: alignment,
     font = font.copy(
         labelSp = font.labelSp * overrides.fontScale,
         headerSp = font.headerSp * overrides.fontScale,

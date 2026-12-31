@@ -7,9 +7,9 @@ import dev.milo.minimal.R
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.AppRepository
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
-import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeImport
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
@@ -80,7 +80,7 @@ class SettingsViewModel(
 
     /** All apps, those hidden from the lists too. */
     val installedApps = apps.apps
-    val swipeApp = apps.swipeApp
+    val swipeApps = apps.swipeApps
 
     fun closeDialog() {
         _dialog.value = null
@@ -107,13 +107,9 @@ class SettingsViewModel(
         viewModelScope.launch { prefs.setThemeTextColor(color) }
     }
 
-    fun setAlignment(alignment: ThemeAlignment?) {
-        viewModelScope.launch { prefs.setThemeAlignment(alignment) }
-    }
-
-    /** Null is the phone's camera app. */
-    fun setSwipeApp(key: AppKey?) {
-        viewModelScope.launch { prefs.setSwipeApp(key) }
+    /** Null clears the choice. */
+    fun setSwipeApp(swipe: Swipe, key: AppKey?) {
+        viewModelScope.launch { prefs.setSwipeApp(swipe, key) }
     }
 
     fun unhide(key: AppKey) {
