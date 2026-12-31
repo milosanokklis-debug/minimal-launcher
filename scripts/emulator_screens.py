@@ -56,15 +56,17 @@ class Screens(Swipe):
         self.screens = screens
 
     def set_screen(self, screen):
-        shell(f"wm size {screen.width}x{screen.height}")
+        shell(f"settings put system user_rotation {int(screen.width > screen.height)}")
+        shell(f"wm size {min(screen.width, screen.height)}x{max(screen.width, screen.height)}")
         shell(f"wm density {screen.density}")
         shell(f"settings put system font_scale {screen.font_scale}")
 
         def is_drawn():
+            # Android drops the key while it still changes the page to the new size.
+            press("KEYCODE_HOME")
             nodes = self.dump()
             return find(nodes, "All apps") and fills(nodes[0].bounds, screen)
 
-        press("KEYCODE_HOME")
         wait_for(f"home on {screen.width}x{screen.height}", is_drawn, seconds=60)
 
     def on_screen(self, screen):
@@ -86,6 +88,9 @@ class Screens(Swipe):
         return f"{size}: swipe right opens all apps, swipe left the camera; Settings reaches the choice of the app"
 
     def run(self):
+        shell("settings put system accelerometer_rotation 0")
+        # The note about an update comes late to Settings and moves what is about to be tapped.
+        shell("svc wifi disable; svc data disable")
         self.set_up()
         for screen in self.screens:
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
