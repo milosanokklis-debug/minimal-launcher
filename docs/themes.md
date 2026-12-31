@@ -105,7 +105,7 @@ Save all pieces in one file, `app/src/main/assets/art/forest.txt`, with a line o
 - Do not count on a screen size. Never make a drawing for one phone, and never place anything by a fixed number of
   letters from the left or the top.
 - Do not make the drawing louder than the text. Few letters of the brightest group are enough.
-- Do not draw behind text yourself. Every text gets a plate in the color of the background, so it stays readable.
+- Do not leave room for text yourself. The app leaves out every letter that comes near a text, so it stays readable.
 
 ## Check it on every screen
 
@@ -224,18 +224,19 @@ choice is kept for other themes.
 ### Backdrops
 
 `backdrop` puts one picture behind the home screen, app list, settings, themes and widget list. The built-in themes
-**Wallpaper** and **Jellyfish** use it. Every text gets a plate, a small filled shape just behind it, so that its
-contrast is at least 4.5:1:
+**Wallpaper** and **Jellyfish** use it. Text has a contrast of at least 4.5:1 to what is right behind it:
 
-- `wallpaper` shows the phone's wallpaper, untouched between the plates. The plates are black or white and at least 70%
-  opaque, enough for a wallpaper that is black in one place and white in the next. Where Android tells the wallpaper's
+- `wallpaper` shows the phone's wallpaper with a plate, a small filled shape, behind every text and nothing between the
+  plates. They are black or white and at least 70% opaque, enough for a wallpaper that is black in one place and white in the next. Where Android tells the wallpaper's
   main color (Android 8.1 or newer), a light wallpaper gives light plates and dark text and a dark one the reverse, also
   when you change it. Otherwise the plates suit `colors.text`. `colors.background` is not used.
 - `aquatic` paints `colors.background` with jellyfish in ASCII letters on it, from faint to bright in `colors.divider`,
-  `colors.dimText` and `colors.text`. The plates look like the water. Its name is older than the drawing.
+  `colors.dimText` and `colors.text`. Around every text, the letters of the drawing are left out. The name is older than
+  the drawing.
 
 `colors.dimText` and `colors.accent` are made lighter or darker where they would be hard to read. The **Text color** you
-choose in the settings stays as it is and the plates follow it. Widgets keep their own colors and get no plate.
+choose in the settings stays as it is and the plates follow it. Where it is hard to read on the color of the drawing's
+background, the room around the text turns black or white. Widgets keep their own colors and get no plate.
 
 An older version of the app ignores `backdrop`, so give `backgroundMode` too.
 

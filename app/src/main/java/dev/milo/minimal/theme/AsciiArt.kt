@@ -203,7 +203,7 @@ internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float =
     val context = LocalContext.current
     val art = remember(context, name) { AsciiArt.parse(context.readArt(name)) }
     val cutouts = remember { ArtCutouts() }
-    val water = themeColor(theme.colors.background).copy(alpha = 1f)
+    val behindText = LocalPlate.current ?: themeColor(theme.colors.background).copy(alpha = 1f)
     return then(ArtPageElement(cutouts)).drawWithCache {
         val cell = SizeF(CELL_WIDTH.toPx() * scale, CELL_HEIGHT.toPx() * scale)
         val width = size.width.roundToInt().coerceAtLeast(1)
@@ -214,12 +214,12 @@ internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float =
         val grid = ArtGrid(width, height, cell)
         onDrawBehind {
             drawImage(image)
-            clear(freePlaces(grid, cutouts.boxes.values), grid, water)
+            clear(freePlaces(grid, cutouts.boxes.values), grid, behindText)
         }
     }
 }
 
-private fun DrawScope.clear(places: List<BooleanArray>, grid: ArtGrid, water: Color) {
+private fun DrawScope.clear(places: List<BooleanArray>, grid: ArtGrid, color: Color) {
     fun edge(place: Int, size: Float) = (place * size).roundToInt().toFloat()
     for ((row, isFree) in places.withIndex()) {
         val top = edge(row, grid.placeHeight)
@@ -233,7 +233,7 @@ private fun DrawScope.clear(places: List<BooleanArray>, grid: ArtGrid, water: Co
                 continue
             }
             val left = edge(start, grid.placeWidth)
-            drawRect(water, Offset(left, top), Size(edge(column, grid.placeWidth) - left, height))
+            drawRect(color, Offset(left, top), Size(edge(column, grid.placeWidth) - left, height))
         }
     }
 }
