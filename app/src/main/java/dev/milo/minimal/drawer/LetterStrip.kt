@@ -68,7 +68,7 @@ internal fun nearestWithApps(letter: String, letters: List<String>, withApps: Se
 }
 
 /**
- * Lets a finger slide along [letters] at the left of this list. On the letters, [lettersWidth] wide, a touch acts at
+ * Lets a finger slide along [letters] at the right of this list. On the letters, [lettersWidth] wide, a touch acts at
  * once; beside them only a drag up or down does, so that taps reach the rows. [onTouch] gets the nearest letter
  * [withApps] at each move, wherever the finger goes, and null when it lifts.
  */
@@ -88,8 +88,9 @@ internal fun Modifier.letterTouches(
 
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
-            if (down.position.x > touchWidth(lettersWidth).toPx()) return@awaitEachGesture
-            val start = if (down.position.x <= lettersWidth.toPx()) {
+            val fromEdge = size.width - down.position.x
+            if (fromEdge > touchWidth(lettersWidth).toPx()) return@awaitEachGesture
+            val start = if (fromEdge <= lettersWidth.toPx()) {
                 down
             } else {
                 awaitDrag(down, PointerEventPass.Initial)
@@ -108,7 +109,7 @@ internal fun Modifier.letterTouches(
 }
 
 /**
- * The [letters] from top to bottom at the left of the list, faint for those not [withApps]. Screen readers skip
+ * The [letters] from top to bottom at the right of the list, faint for those not [withApps]. Screen readers skip
  * them: they have the list and the search.
  */
 @Composable
@@ -122,7 +123,7 @@ internal fun BoxScope.LetterStrip(
     val style = MaterialTheme.typography.labelSmall
     // Faint letters would be unreadable over a backdrop, so there those with apps stand out instead.
     val onPlate = LocalPlate.current != null
-    Box(Modifier.align(AbsoluteAlignment.CenterLeft).fillMaxHeight()) {
+    Box(Modifier.align(AbsoluteAlignment.CenterRight).fillMaxHeight()) {
         Box(
             Modifier
                 .align(LOWER_MIDDLE)
@@ -133,7 +134,7 @@ internal fun BoxScope.LetterStrip(
     }
     BoxWithConstraints(
         Modifier
-            .align(AbsoluteAlignment.CenterLeft)
+            .align(AbsoluteAlignment.CenterRight)
             .width(lettersWidth)
             .fillMaxHeight()
             .plate(outset = DpSize.Zero)
@@ -163,7 +164,7 @@ internal fun BoxScope.LetterStrip(
     }
 }
 
-/** The touched letter at the height of the finger, to the right of the letters. */
+/** The touched letter at the height of the finger, to the left of the letters. */
 @Composable
 internal fun LetterBubble(touch: LetterTouch, lettersWidth: Dp) {
     val colors = MaterialTheme.colorScheme
@@ -188,7 +189,7 @@ private fun Modifier.besideFinger(y: Float, fromEdge: Dp) = layout { measurable,
     val roomY = constraints.maxHeight - bubble.height
     layout(constraints.maxWidth, constraints.maxHeight) {
         bubble.place(
-            x = fromEdge.roundToPx().coerceAtMost(roomX),
+            x = (roomX - fromEdge.roundToPx()).coerceAtLeast(0),
             y = (y - bubble.height / 2f).roundToInt().coerceIn(0, roomY),
         )
     }

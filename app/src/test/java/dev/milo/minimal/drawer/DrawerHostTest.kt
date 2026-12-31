@@ -1,6 +1,7 @@
 package dev.milo.minimal.drawer
 
 import android.content.Intent
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
@@ -49,6 +50,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
@@ -108,13 +110,13 @@ class DrawerHostTest {
     private fun drawerLeft() = compose.onNodeWithTag(DRAWER_TAG).fetchSemanticsNode().positionInRoot.x
 
     @Test
-    fun swipingInFromTheLeftOpensAndOutCloses() {
+    fun swipingInFromTheRightOpensAndOutCloses() {
         assertClosed()
 
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
 
-        swipe(from = 0.8f, to = 0.2f)
+        swipe(from = 0.2f, to = 0.8f)
         assertClosed()
     }
 
@@ -135,8 +137,8 @@ class DrawerHostTest {
     }
 
     @Test
-    fun aSwipeToTheLeftFromTheEdgeOrTheMiddleOpensTheCamera() {
-        for ((from, to) in listOf(1f to 0.4f, 0.6f to 0.3f)) {
+    fun aSwipeToTheRightFromTheEdgeOrTheMiddleOpensTheCamera() {
+        for ((from, to) in listOf(0f to 0.6f, 0.4f to 0.7f)) {
             source.actions.clear()
             swipe(from, to)
             waitForActions("camera")
@@ -145,10 +147,10 @@ class DrawerHostTest {
     }
 
     @Test
-    fun aSwipeToTheLeftOpensTheChosenApp() {
+    fun aSwipeToTheRightOpensTheChosenApp() {
         choose(sourceApp("Mail").key)
 
-        swipe(from = 0.6f, to = 0.3f)
+        swipe(from = 0.4f, to = 0.7f)
 
         waitForActions("launch ${sourceApp("Mail").key}")
     }
@@ -157,7 +159,7 @@ class DrawerHostTest {
     fun withoutACameraAppTheSwipeSaysSo() {
         source.hasCamera = false
 
-        swipe(from = 0.6f, to = 0.3f)
+        swipe(from = 0.4f, to = 0.7f)
 
         waitForMessage("No camera app found. Choose an app for this swipe in Settings.")
         assertClosed()
@@ -167,7 +169,7 @@ class DrawerHostTest {
     fun withTheChosenAppGoneTheSwipeSaysSo() {
         choose(sourceApp("Gone").key)
 
-        swipe(from = 0.6f, to = 0.3f)
+        swipe(from = 0.4f, to = 0.7f)
 
         waitForMessage("The app for this swipe is gone. Choose another in Settings.")
         assertEquals(emptyList<String>(), source.actions)
@@ -175,13 +177,13 @@ class DrawerHostTest {
     }
 
     @Test
-    fun aSwipeToTheLeftThatIsCancelledShortOrTakenBackOpensNothing() {
-        compose.onRoot().performTouchInput { down(center); moveBy(Offset(-100.dp.toPx(), 0f)); cancel() }
-        dragSlowly((-30).dp)
+    fun aSwipeToTheRightThatIsCancelledShortOrTakenBackOpensNothing() {
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(100.dp.toPx(), 0f)); cancel() }
+        dragSlowly(30.dp)
         compose.onRoot().performTouchInput {
             down(center)
-            moveBy(Offset(-100.dp.toPx(), 0f))
-            repeat(5) { moveBy(Offset(20.dp.toPx(), 0f)) }
+            moveBy(Offset(100.dp.toPx(), 0f))
+            repeat(5) { moveBy(Offset(-20.dp.toPx(), 0f)) }
             up()
         }
         compose.waitForIdle()
@@ -204,31 +206,31 @@ class DrawerHostTest {
 
     @Test
     fun theDrawerFollowsTheFingerFromItsSide() {
-        compose.onRoot().performTouchInput { down(Offset(0f, centerY)); moveTo(Offset(width / 2f, centerY)) }
-        assertTrue("${drawerLeft()}", drawerLeft() < 0)
-        compose.onRoot().performTouchInput { moveTo(Offset(0f, centerY)); up() }
+        compose.onRoot().performTouchInput { down(Offset(width - 1f, centerY)); moveTo(Offset(width / 2f, centerY)) }
+        assertTrue("${drawerLeft()}", drawerLeft() > 0)
+        compose.onRoot().performTouchInput { moveTo(Offset(width - 1f, centerY)); up() }
         assertClosed()
     }
 
     @Test
-    fun aSwipeToTheRightFromTheMiddleOpens() {
-        swipe(from = 0.4f, to = 0.7f)
+    fun aSwipeToTheLeftFromTheMiddleOpens() {
+        swipe(from = 0.6f, to = 0.3f)
 
         assertOpen()
     }
 
     @Test
     fun aSlowDragOpensOnlyWhenLongEnough() {
-        dragSlowly(30.dp)
+        dragSlowly((-30).dp)
         assertClosed()
 
-        dragSlowly(60.dp)
+        dragSlowly((-60).dp)
         assertOpen()
     }
 
     @Test
     fun aMostlyVerticalDragOpensNothing() {
-        compose.onRoot().performTouchInput { swipe(center, center + Offset(60.dp.toPx(), 90.dp.toPx())) }
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(-60.dp.toPx(), 90.dp.toPx())) }
         compose.waitForIdle()
 
         assertClosed()
@@ -236,13 +238,13 @@ class DrawerHostTest {
 
     @Test
     fun backAndTheHomeButtonClose() {
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         assertClosed()
 
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
         compose.runOnUiThread {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(compose.activity, Intent())
@@ -261,6 +263,16 @@ class DrawerHostTest {
     }
 
     @Test
+    fun screenReadersFindEachActionAtTheEdgeOfItsSwipe() {
+        val camera = compose.onNodeWithContentDescription("Open Camera").fetchSemanticsNode().boundsInRoot
+        val apps = compose.onNodeWithContentDescription("All apps").fetchSemanticsNode().boundsInRoot
+
+        assertEquals(0f, camera.left, 0f)
+        assertEquals(view.width.toFloat(), apps.right, 0f)
+        assertTrue("$camera $apps", camera.right < apps.left)
+    }
+
+    @Test
     fun systemBackIsExcludedFromAtMost200DpOfEachEdgeWhileClosed() {
         compose.waitForIdle()
         val rects = view.systemGestureExclusionRects.sortedBy { it.left }
@@ -273,24 +285,24 @@ class DrawerHostTest {
             assertTrue("$height dp", height > 0 && height <= 200)
         }
 
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
         val strip = view.systemGestureExclusionRects.single()
-        assertEquals(0, strip.left)
+        assertEquals(view.width, strip.right)
         val height = strip.height() / view.resources.displayMetrics.density
         assertTrue("$height dp", height > 0 && height <= 200)
     }
 
     @Test
     fun aFingerThatDriftsOffTheLettersKeepsPickingThem() {
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
         val bubble = compose.onNodeWithTag(LETTER_BUBBLE_TAG)
 
         compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { down(topCenter) }
         bubble.assertTextEquals("A")
-        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(topCenter + Offset(200.dp.toPx(), 5f)) }
-        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(bottomCenter + Offset(200.dp.toPx(), 0f)) }
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(topCenter + Offset(-200.dp.toPx(), 5f)) }
+        compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { moveTo(bottomCenter + Offset(-200.dp.toPx(), 0f)) }
         bubble.assertTextEquals("Z")
         compose.onNodeWithTag(LETTER_STRIP_TAG).performTouchInput { up() }
 
@@ -300,41 +312,77 @@ class DrawerHostTest {
 
     @Test
     fun aSideSwipeFromBesideTheLettersCloses() {
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         assertOpen()
 
-        swipe(from = 40f / 320f, to = 0.5f)
+        swipe(from = 1 - 40f / 320f, to = 1f)
 
         assertClosed()
     }
 
+    /** Checks that home is back and stays there, also once a wrongly opened app would have come. */
+    private fun assertClosedWithoutOpeningAnApp() {
+        assertClosed()
+        compose.runOnIdle { shadowOf(Looper.getMainLooper()).idle() }
+        assertEquals(emptyList<String>(), source.actions)
+    }
+
     @Test
-    fun aShortSwipeEitherWayClosesTheOpenDrawer() {
-        for ((from, to) in listOf(0.4f to 0.65f, 0.6f to 0.35f)) {
-            swipe(from = 0f, to = 0.6f)
+    fun aShortLongOrFastSwipeToTheRightOnlyClosesTheOpenDrawer() {
+        for ((from, to, millis) in listOf(Triple(0.4f, 0.65f, 200L), Triple(0f, 1f, 1_000L), Triple(0f, 1f, 40L))) {
+            swipe(from = 1f, to = 0.4f)
             assertOpen()
 
-            swipe(from, to)
-            assertClosed()
+            swipe(from, to, millis)
+            assertClosedWithoutOpeningAnApp()
         }
     }
 
     @Test
-    fun theOpenDrawerFollowsTheFingerOutEitherWay() {
-        for (direction in listOf(1, -1)) {
-            swipe(from = 0f, to = 0.6f)
-            compose.onRoot().performTouchInput { down(center); moveBy(Offset(direction * 40.dp.toPx(), 0f)) }
-            assertEquals(direction * 40f, drawerLeft() / view.resources.displayMetrics.density, 1f)
+    fun aSwipeToTheRightThatStartsWhileTheDrawerClosesOpensNothing() {
+        swipe(from = 1f, to = 0.4f)
+        assertOpen()
 
-            compose.onRoot().performTouchInput { moveBy(Offset(direction * 40.dp.toPx(), 0f)); up() }
-            compose.waitForIdle()
-            assertClosed()
-        }
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue("${drawerLeft()}", drawerLeft() > 0)
+        compose.onRoot().performTouchInput { down(center) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { repeat(5) { moveBy(Offset(25.dp.toPx(), 0f)) }; up() }
+        compose.waitForIdle()
+
+        assertClosedWithoutOpeningAnApp()
+    }
+
+    @Test
+    fun aFurtherSwipeToTheLeftLeavesTheDrawerOpen() {
+        swipe(from = 1f, to = 0.4f)
+
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(-100.dp.toPx(), 0f)) }
+        assertEquals(0f, drawerLeft(), 0f)
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+
+        assertOpen()
+        assertEquals(emptyList<String>(), source.actions)
+    }
+
+    @Test
+    fun theOpenDrawerFollowsTheFingerOutToTheRight() {
+        swipe(from = 1f, to = 0.4f)
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(40.dp.toPx(), 0f)) }
+        assertEquals(40f, drawerLeft() / view.resources.displayMetrics.density, 1f)
+
+        compose.onRoot().performTouchInput { moveBy(Offset(40.dp.toPx(), 0f)); up() }
+        compose.waitForIdle()
+        assertClosed()
     }
 
     @Test
     fun aShortSlowDragLeavesTheDrawerOpen() {
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
 
         dragSlowly(30.dp)
         assertOpen()
@@ -344,10 +392,11 @@ class DrawerHostTest {
 
     @Test
     fun theLetterStripStaysOnItsSideWhileTheDrawerCloses() {
-        swipe(from = 0f, to = 0.6f)
+        swipe(from = 1f, to = 0.4f)
         compose.onRoot().performTouchInput { down(center); moveBy(Offset(40.dp.toPx(), 0f)) }
 
-        assertEquals(drawerLeft(), compose.onNodeWithTag(LETTER_STRIP_TAG).fetchSemanticsNode().positionInRoot.x, 1f)
+        val strip = compose.onNodeWithTag(LETTER_STRIP_TAG).fetchSemanticsNode()
+        assertEquals(drawerLeft() + view.width, strip.positionInRoot.x + strip.size.width, 1f)
     }
 
     /** Fills home with a widget that shows [content]. */
@@ -365,6 +414,7 @@ class DrawerHostTest {
         showWidget(row)
 
         swipe(from = 0.8f, to = 0.2f)
+        swipe(from = 0.4f, to = 0.6f)
 
         assertTrue("${row.scrollX}", row.scrollX > 0)
         assertEquals(emptyList<String>(), source.actions)
@@ -376,7 +426,7 @@ class DrawerHostTest {
         val list = ScrollView(compose.activity)
         showWidget(list)
 
-        swipe(from = 0.2f, to = 0.8f)
+        swipe(from = 0.8f, to = 0.2f)
 
         assertOpen()
         assertEquals(0, list.scrollY)

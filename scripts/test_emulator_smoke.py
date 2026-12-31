@@ -9,7 +9,7 @@ import emulator_smoke as smoke
 
 DUMP = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node text="" resource-id="" package="dev.milo.minimal" content-desc="" checked="false" selected="false" bounds="[0,0][1080,2400]">
-<node text="" resource-id="" package="dev.milo.minimal" content-desc="All apps" checked="false" selected="false" bounds="[0,0][63,2400]" />
+<node text="" resource-id="" package="dev.milo.minimal" content-desc="All apps" checked="false" selected="false" bounds="[1017,0][1080,2400]" />
 <node text="Files &amp; more" resource-id="" package="dev.milo.minimal" content-desc="" checked="false" selected="false" bounds="[63,400][363,500]" />
 </node></hierarchy>"""
 
@@ -34,7 +34,7 @@ class FindNode(unittest.TestCase):
 
     def test_by_description_with_its_center(self):
         node = smoke.find(smoke.parse_nodes(DUMP), "All apps")
-        self.assertEqual(node.center, (31, 1200))
+        self.assertEqual(node.center, (1048, 1200))
 
     def test_only_a_whole_label_matches(self):
         self.assertIsNone(smoke.find(smoke.parse_nodes(DUMP), "Files"))

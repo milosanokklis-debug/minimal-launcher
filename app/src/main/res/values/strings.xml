@@ -80,7 +80,7 @@
     <string name="option_alignment">Alignment</string>
     <string name="option_default">Theme default</string>
     <string name="option_choice">%1$s: %2$s</string>
-    <string name="option_swipe">Swipe left opens</string>
+    <string name="option_swipe">Swipe right opens</string>
     <string name="swipe_camera">Camera</string>
     <string name="swipe_camera_default">Camera (default)</string>
     <string name="swipe_missing">App not installed</string>

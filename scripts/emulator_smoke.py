@@ -411,21 +411,21 @@ class Smoke:
     def edge_places(self):
         """The left and the right end of home, and a height below the middle where Android leaves the edges to Minimal."""
         strip = find(self.show_home(), "All apps").bounds
-        right = max(node.bounds[2] for node in self.dump())
-        return strip[0] + 5, right - 5, strip[1] + (strip[3] - strip[1]) * 66 // 100
+        left = min(node.bounds[0] for node in self.dump())
+        return left + 5, strip[2] - 5, strip[1] + (strip[3] - strip[1]) * 66 // 100
 
     def open_drawer(self):
-        """Swipes in from the left edge."""
+        """Swipes in from the right edge."""
         left, right, y = self.edge_places()
-        swipe_sideways(left, right, y)
+        swipe_sideways(right, left, y)
         self.wait_for_label("Search")
         return self.dump()
 
     def drawer_from_the_edge(self):
         for _ in range(3):
             self.open_drawer()
-        self.screenshot("drawer-left")
-        return f"3 of 3 slow swipes (2 s) from the left edge show the app list with its search, {navigation()}"
+        self.screenshot("drawer-right")
+        return f"3 of 3 slow swipes (2 s) from the right edge show the app list with its search, {navigation()}"
 
     def middle_places(self):
         """Two places on home, left and right of the middle, and the height of both."""
@@ -434,12 +434,25 @@ class Smoke:
 
     def drawer_from_the_middle(self):
         left, right, y = self.middle_places()
-        for way_back in ((right, left), (left, right), (right, left)):
-            swipe_sideways(left, right, y)
+        ways_back = (
+            lambda: swipe_sideways(left, right, y),
+            lambda: swipe_sideways(left, right * 135 // 100, y),
+            lambda: press("KEYCODE_BACK"),
+            lambda: press("KEYCODE_HOME"),
+        )
+        for go_back in ways_back:
+            swipe_sideways(right, left, y)
             self.wait_for_label("Search")
-            swipe_sideways(*way_back, y)
+            swipe_sideways(right, left, y)
+            self.wait_for_label("Search")
+            go_back()
+            # An app that the swipe back opened by mistake would be in front by then.
+            time.sleep(ANIMATION)
             self.wait_for_bare_home()
-        return "3 of 3 slow swipes (2 s) to the right, 30% to 70% of the width, open the app list; a swipe either way closes it"
+        return (
+            "4 of 4 slow swipes (2 s) to the left, 70% to 30% of the width, open the app list, and another one leaves it open; "
+            "a short and a long swipe to the right, back and Home close it to home"
+        )
 
     def phone_wallpaper(self):
         color = theme_background("Minimal")
@@ -713,7 +726,7 @@ class Smoke:
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Home returns to Minimal", self.home_returns)
-        self.check("Drawer from the left edge", self.drawer_from_the_edge)
+        self.check("Drawer from the right edge", self.drawer_from_the_edge)
         self.check("Drawer from the middle", self.drawer_from_the_middle)
         self.check("Search finds and opens an app", self.search)
         self.check("Add a favorite", self.add_favorite)
