@@ -10,7 +10,8 @@ It uses the network only for updates. Android 8.0 (API 26) or newer.
    <https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk>. It always downloads
    the newest version; you need no GitHub account.
 2. Open the downloaded file. When Android asks, allow your browser or file manager to install unknown apps.
-3. Tap **Install**.
+3. Tap **Install**, then **Open**. Later you find **Minimal** in your phone's app list, like any other app.
+4. On Minimal's screen, tap **Make Minimal your home app** and pick **Minimal**.
 
 **Coming from a debug build** (`app-debug.apk`), you have to uninstall it once, because the signing key has changed:
 
@@ -37,8 +38,12 @@ most once a day, when you open Settings, and shows a line there when there is on
 
 ## Set it as the home app
 
-**Settings > Apps > Default apps > Home app**, then pick **Minimal**. To switch back, pick your previous launcher
-on the same screen. Names differ a little between phones.
+Open **Minimal** from your phone's app list, tap **Make Minimal your home app**, then pick **Minimal**. Some older phones
+show a list of default apps first: tap **Home app** there. The line is only there while another app is the home app; until
+you switch, back and Home take you back to that one.
+
+To switch back, pick your previous launcher in Android's **Settings > Apps > Default apps > Home app**. Names differ a
+little between phones.
 
 ## Find an app
 
@@ -129,13 +134,14 @@ with the key in the repository's Actions secrets (`RELEASE_KEYSTORE_BASE64` inst
 The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
 main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
-Further jobs try the swipe to the left, every font, and the main pages on small, tall, wide, folding and tablet screens, upright and
-in landscape, with small and large system fonts.
+Another job opens Minimal by its icon in the phone's own launcher and makes it the home app from there.
+Further jobs try the swipe to the left, every font, and the main pages on small, tall, wide, folding and tablet screens,
+upright and in landscape, with small and large system fonts.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, and the same for **swipe-report**, **fonts-report**, **screens-…-report** and **update-report**.
+**emulator-report-api-26** and **-35**, and the same for **icon-report**, **swipe-report**, **fonts-report**, **screens-…-report** and **update-report**.
 
 The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
 theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it

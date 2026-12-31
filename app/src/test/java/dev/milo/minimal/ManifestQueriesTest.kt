@@ -9,14 +9,16 @@ import org.w3c.dom.Element
 class ManifestQueriesTest {
     /** PackageManager does not report `<queries>`, so this reads the source manifest. */
     @Test
-    fun launchableAppsAreVisibleToTheLauncher() {
+    fun launchableAppsAndOtherHomeAppsAreVisible() {
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File("src/main/AndroidManifest.xml"))
-        val queries = manifest.getElementsByTagName("queries").item(0) as Element?
-        val names = listOf("action", "category").map {
-            (queries?.getElementsByTagName(it)?.item(0) as Element?)?.getAttribute("android:name")
+        val queries = manifest.getElementsByTagName("queries").item(0) as Element
+        val (actions, categories) = listOf("action", "category").map { tag ->
+            val found = queries.getElementsByTagName(tag)
+            (0 until found.length).map { (found.item(it) as Element).getAttribute("android:name") }
         }
 
-        assertEquals(listOf("android.intent.action.MAIN", "android.intent.category.LAUNCHER"), names)
+        assertEquals(List(2) { "android.intent.action.MAIN" }, actions)
+        assertEquals(listOf("android.intent.category.LAUNCHER", "android.intent.category.HOME"), categories)
     }
 }

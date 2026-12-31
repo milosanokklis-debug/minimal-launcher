@@ -76,6 +76,7 @@ class PublishedUpdate(InAppUpdate):
         self.set_up()
         self.check("Update in the app", self.update)
         self.check("Settings kept", self.kept)
+        self.check("Icon in the phone's launcher", self.icon)
         self.check("The published APK", self.same_file)
         self.check("No crash or ANR", self.no_problems)
 

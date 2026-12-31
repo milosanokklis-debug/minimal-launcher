@@ -13,6 +13,8 @@ on:
       - scripts/test_emulator_fonts.py
       - scripts/emulator_screens.py
       - scripts/test_emulator_screens.py
+      - scripts/emulator_icon.py
+      - scripts/test_emulator_icon.py
       - scripts/emulator_update.py
       - scripts/test_emulator_update.py
       - app/build.gradle.kts
@@ -86,6 +88,7 @@ jobs:
         api-level: [26, 35]
         suite:
           - { name: emulator, run: emulator_smoke.py }
+          - { name: icon, run: emulator_icon.py }
           - { name: swipe, run: emulator_swipe.py }
           - { name: fonts, run: emulator_fonts.py }
           - { name: screens-upright, run: emulator_screens.py, group: upright }
