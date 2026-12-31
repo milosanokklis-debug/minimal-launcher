@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.home.AppItem
 import dev.milo.minimal.home.FolderItem
 import dev.milo.minimal.home.HomeLayout
@@ -13,7 +14,6 @@ import dev.milo.minimal.home.UnknownItem
 import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.FolderThemeSource
-import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
@@ -30,6 +30,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -94,9 +95,10 @@ class BackupTest {
         prefs.setThemeFont(AppFont.LORA)
         prefs.setThemeFontScale(1.1f)
         prefs.setThemeTextColor("#112233")
+        prefs.setSwipeApp(Swipe.RIGHT, mail)
+        prefs.setSwipeApp(Swipe.DOWN, chat)
+        prefs.setSwipeApp(Swipe.UP, mail)
         prefs.setWallpaperTextColor("#445566")
-        prefs.setThemeAlignment(ThemeAlignment.END)
-        prefs.setSwipeApp(mail)
         prefs.setChecksForUpdates(false)
         library.import(ink)
         library.import(paper)
@@ -181,8 +183,9 @@ class BackupTest {
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
                 "wallpaper_text_color": "#445566",
-                "theme_alignment": "end",
                 "swipe_app": "mail/Main#0",
+                "swipe_down_app": "chat/Main#10",
+                "swipe_up_app": "mail/Main#0",
                 "daily_update_check": false
               },
               "homeLayout": {
@@ -323,17 +326,30 @@ class BackupTest {
             "theme_font_scale" to "\"1\"",
             "theme_font_scale" to "null",
             "theme_text_color" to "\"red\"",
-            "theme_alignment" to "\"left\"",
             "background" to "\"photo\"",
             "background" to "1",
             "swipe_app" to "\"mail\"",
             "swipe_app" to "1",
+            "swipe_down_app" to "\"mail\"",
+            "swipe_up_app" to "1",
             "theme_font" to "\" \"",
             "theme_font" to "1",
             "wallpaper_text_color" to "\"blue\"",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")
+        }
+    }
+
+    @Test
+    fun theAlignmentInAnOldBackupIsLeftOut() = backupTest {
+        val phone = Phone(this, "phone")
+
+        for (value in listOf("\"end\"", "\"left\"", "1", "null")) {
+            phone.backup.restore(document(prefs = """{"theme_alignment":$value,"swipe_app":"mail/Main#0"}"""))
+
+            assertEquals(mail, phone.prefs.swipeApp(Swipe.RIGHT).first())
+            assertFalse("theme_alignment" in phone.stored())
         }
     }
 

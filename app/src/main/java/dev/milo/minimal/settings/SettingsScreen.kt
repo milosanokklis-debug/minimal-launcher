@@ -3,7 +3,6 @@ package dev.milo.minimal.settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.OnNewIntentProvider
 import dev.milo.minimal.R
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.drawer.OnNewIntent
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
@@ -86,11 +86,10 @@ fun SettingsScreen(
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
         item {
-            Section(R.string.home_settings) {
-                UpdateNotice(updates)
-                LookOptions(viewModel)
-                SwipeOption(viewModel)
-            }
+            PageTitle(R.string.home_settings)
+            UpdateNotice(updates)
+            Section(R.string.gestures) { Swipe.entries.forEach { SwipeOption(viewModel, it) } }
+            Section(R.string.look) { LookOptions(viewModel) }
         }
         item {
             Section(R.string.home_themes) {
@@ -131,24 +130,20 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun PageTitle(@StringRes title: Int) {
     val theme = LocalMinimalTheme.current
     Column(
         Modifier.fillMaxWidth().padding(top = theme.spacing.rowDp.dp),
         horizontalAlignment = rowAlignment(theme),
     ) {
-        Line(
+        Text(
             stringResource(title),
-            MaterialTheme.colorScheme.onSurfaceVariant,
-            Modifier.semantics { heading() },
+            Modifier.semantics { heading() }.plate(),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleLarge,
         )
-        content()
     }
 }
-
-@Composable
-internal fun ActionButton(@StringRes name: Int, onClick: () -> Unit) =
-    TextButton(onClick) { Text(stringResource(name), Modifier.plate()) }
 
 @Composable
 private fun HiddenAppRow(name: String, onUnhide: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {

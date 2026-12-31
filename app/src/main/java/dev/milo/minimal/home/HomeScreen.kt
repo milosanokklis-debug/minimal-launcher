@@ -13,9 +13,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.OnNewIntentProvider
 import dev.milo.minimal.R
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.drawer.AppRow
 import dev.milo.minimal.drawer.ListRow
 import dev.milo.minimal.drawer.MenuItem
@@ -64,6 +67,7 @@ import dev.milo.minimal.drawer.OnNewIntent
 import dev.milo.minimal.drawer.ThemedMenu
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
+import dev.milo.minimal.drawer.tell
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.page
 import dev.milo.minimal.theme.plate
@@ -72,7 +76,7 @@ const val HOME_TAG = "home"
 const val CLOCK_TAG = "clock"
 const val DATE_TAG = "date"
 
-private val SHADE_SWIPE = 64.dp
+private val SWIPE_LENGTH = 64.dp
 
 private enum class HomePopup { MENU, NEW_FOLDER }
 
@@ -80,8 +84,9 @@ private enum class FolderPopup { MENU, RENAME, APPS }
 
 /**
  * The clock, the date and the home column, which can be edited. A new intent, as Home sends, closes everything that is
- * open on it. A swipe down opens [shade]. [widget] draws a widget item. [chooseHomeApp] leads to Android's choice of the
- * home app; it is null while Minimal is the home app, and only then back stays on this screen.
+ * open on it. Swipes down and up open the apps chosen for them; without one, or from the top of the screen, a swipe down
+ * opens [shade]. [widget] draws a widget item. [chooseHomeApp] leads to Android's choice of the home app; it is null while
+ * Minimal is the home app, and only then back stays on this screen.
  */
 @Composable
 fun HomeScreen(
@@ -101,8 +106,18 @@ fun HomeScreen(
     val openFolders = remember(homePresses) { mutableStateListOf<String>() }
     var isEditing by remember(homePresses) { mutableStateOf(false) }
     val currentShade by rememberUpdatedState(shade)
-    val shadeDistance = with(LocalDensity.current) { SHADE_SWIPE.toPx() }
-    val shadeSwipe = remember(shadeDistance) { ShadeSwipe(shadeDistance) { currentShade.open() } }
+    val context = LocalContext.current
+    val swipeLength = with(LocalDensity.current) { SWIPE_LENGTH.toPx() }
+    val verticalSwipe = remember(swipeLength, viewModel, context) {
+        VerticalSwipe(
+            swipeLength,
+            onDown = { fromTop ->
+                if (fromTop) currentShade.open()
+                else viewModel.openSwipeApp(Swipe.DOWN, context::tell, nothingChosen = { currentShade.open() })
+            },
+            onUp = { viewModel.openSwipeApp(Swipe.UP, context::tell) },
+        )
+    }
     val menuLabel = stringResource(R.string.home_menu_open)
 
     OnNewIntent(newIntents) {
@@ -135,7 +150,8 @@ fun HomeScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .then(if (isEditing) Modifier else Modifier.nestedScroll(shadeSwipe))
+                .verticalSwipeStart(verticalSwipe, WindowInsets.safeDrawing)
+                .then(if (isEditing) Modifier else Modifier.nestedScroll(verticalSwipe))
                 .verticalScroll(rememberScrollState())
                 .testTag(HOME_TAG)
                 .then(if (isEditing) Modifier else Modifier.homeGestures())

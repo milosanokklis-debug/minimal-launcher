@@ -1,9 +1,11 @@
 package dev.milo.minimal.drawer
 
+import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.systemGestureExclusion
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.OnNewIntentProvider
 import androidx.core.util.Consumer
 import dev.milo.minimal.R
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.apps.SwipeApp
 import dev.milo.minimal.widgets.scrollsSidewaysAt
 
@@ -55,6 +60,9 @@ internal val EDGE_WIDTH = 24.dp
 /** Android ignores exclusion rects beyond this height per edge: https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav */
 internal val MAX_EXCLUSION_HEIGHT = 200.dp
 
+/** The least that Android asks for something to touch. */
+private val SWIPE_ACTION_HEIGHT = 48.dp
+
 /** Where the thumb rests along an edge. */
 internal val LOWER_MIDDLE = BiasAlignment(0f, 0.4f)
 
@@ -63,7 +71,8 @@ private val MIN_DRAG = 48.dp
 
 /**
  * Shows [home]. From anywhere on it, a swipe to the left brings the drawer in from the right, and one to the right opens
- * the app chosen for that. A new intent, as Home sends, closes the drawer.
+ * the app chosen for that. A new intent, as Home sends, closes the drawer. Swipes up and down are left to [home], but
+ * screen readers find the apps chosen for them here.
  */
 @Composable
 fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home: @Composable () -> Unit) {
@@ -73,19 +82,30 @@ fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home
     val state = remember(minDrag) {
         DrawerState(scope, minDrag, ViewConfiguration.get(view.context).scaledMinimumFlingVelocity.toFloat())
     }
-    val swipeApp by viewModel.swipeApp.collectAsState()
-    val openSwipeApp = {
-        viewModel.openSwipeApp { Toast.makeText(view.context, it, Toast.LENGTH_LONG).show() }
-    }
+    val swipeApps = viewModel.swipeApps.mapValues { (_, app) -> app.collectAsState().value }
+    val openRight = { viewModel.openSwipeApp(Swipe.RIGHT, view.context::tell) }
     OnNewIntent(newIntents) { state.close() }
-    Box(Modifier.fillMaxSize().sideSwipe(state, view, openSwipeApp)) {
+    Box(Modifier.fillMaxSize().sideSwipe(state, view, openRight)) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = state.homeOffset(size.width) }) { home() }
         EdgeStrip(
-            swipeApp.displayName().let { if (swipeApp == SwipeApp.Missing) it else stringResource(R.string.swipe_open, it) },
+            openLabel(Swipe.RIGHT, swipeApps.getValue(Swipe.RIGHT)),
             !state.isVisible,
-            openSwipeApp,
+            openRight,
             Modifier.align(AbsoluteAlignment.CenterLeft),
         )
+        // In the margin at the ends of the strip at the left, where they cover no row of home.
+        for ((swipe, place) in listOf(Swipe.DOWN to AbsoluteAlignment.TopLeft, Swipe.UP to AbsoluteAlignment.BottomLeft)) {
+            val app = swipeApps.getValue(swipe)
+            if (app != SwipeApp.Default && !state.isVisible) {
+                Box(
+                    Modifier
+                        .align(place)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .size(EDGE_WIDTH, SWIPE_ACTION_HEIGHT)
+                        .screenReaderButton(openLabel(swipe, app)) { viewModel.openSwipeApp(swipe, view.context::tell) },
+                )
+            }
+        }
         EdgeStrip(
             stringResource(R.string.drawer_open),
             !state.isVisible,
@@ -117,10 +137,28 @@ internal fun OnNewIntent(newIntents: OnNewIntentProvider, action: () -> Unit) {
 }
 
 @Composable
-internal fun SwipeApp.displayName() = when (this) {
-    SwipeApp.Camera -> stringResource(R.string.swipe_camera)
+internal fun SwipeApp.displayName(swipe: Swipe) = when (this) {
+    SwipeApp.Default -> stringResource(swipe.defaultName)
     is SwipeApp.Chosen -> app.displayName
     SwipeApp.Missing -> stringResource(R.string.swipe_missing)
+}
+
+@Composable
+private fun openLabel(swipe: Swipe, app: SwipeApp): String {
+    val name = app.displayName(swipe)
+    return if (app == SwipeApp.Missing) name else stringResource(R.string.swipe_open, name)
+}
+
+/** Says on screen why the app for a swipe did not open. */
+internal fun Context.tell(@StringRes message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+/** A place without a drawing that only screen readers can use; it leaves touches alone. */
+private fun Modifier.screenReaderButton(label: String, action: () -> Unit) = semantics {
+    contentDescription = label
+    onClick {
+        action()
+        true
+    }
 }
 
 /**
@@ -134,13 +172,7 @@ private fun EdgeStrip(label: String, takesSwipes: Boolean, onClick: () -> Unit, 
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
             .fillMaxHeight()
             .width(EDGE_WIDTH)
-            .semantics {
-                contentDescription = label
-                onClick {
-                    onClick()
-                    true
-                }
-            },
+            .screenReaderButton(label, onClick),
     ) {
         if (takesSwipes) {
             Box(

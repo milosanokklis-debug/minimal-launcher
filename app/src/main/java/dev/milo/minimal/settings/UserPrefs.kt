@@ -16,10 +16,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.MinimalTheme
-import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
@@ -39,9 +39,8 @@ private val THEME_FONT = stringPreferencesKey("theme_font")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val WALLPAPER_TEXT_COLOR = stringPreferencesKey("wallpaper_text_color")
-private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
 private val BACKGROUND = stringPreferencesKey("background")
-private val SWIPE_APP = stringPreferencesKey("swipe_app")
+private val SWIPE_APPS = Swipe.entries.associateWith { stringPreferencesKey(it.storedName) }
 private val DAILY_UPDATE_CHECK = booleanPreferencesKey("daily_update_check")
 private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 private val FOUND_UPDATE = stringPreferencesKey("found_update")
@@ -49,7 +48,6 @@ private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 
 /** Stored as the color for the Wallpaper theme when that follows the wallpaper although other themes have a color. */
 private const val FOLLOWS_WALLPAPER = "auto"
-private val ThemeAlignment.stored get() = name.lowercase()
 private val Background.stored get() = name.lowercase()
 
 val FONT_SCALES = 0.5f..2f
@@ -71,7 +69,6 @@ data class ThemePrefs(
     val id: String?,
     val fontScale: Float,
     val textColor: String?,
-    val alignment: ThemeAlignment? = null,
     val background: Background = Background.WALLPAPER,
     val font: AppFont? = null,
     val wallpaperText: WallpaperText = WallpaperText.LikeOtherThemes,
@@ -109,13 +106,11 @@ class UserPrefs(private val store: DataStore<Preferences>) {
 
     val theme: Flow<ThemePrefs> = store.data
         .map { prefs ->
-            val alignment = ThemeAlignment.entries.find { it.stored == prefs[THEME_ALIGNMENT] }
             val background = Background.entries.find { it.stored == prefs[BACKGROUND] } ?: Background.WALLPAPER
             ThemePrefs(
                 prefs[THEME_ID],
                 prefs[THEME_FONT_SCALE] ?: 1f,
                 prefs[THEME_TEXT_COLOR],
-                alignment,
                 background,
                 // A backup of a later version can name a font that this one does not have.
                 AppFont.of(prefs[THEME_FONT]),
@@ -128,8 +123,9 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         }
         .distinctUntilChanged()
 
-    /** The app that a swipe to the right on home opens; null is the phone's camera app. */
-    val swipeApp: Flow<AppKey?> = store.data.map { it[SWIPE_APP]?.let(AppKey::parse) }.distinctUntilChanged()
+    /** The app chosen for [swipe], null when none is. */
+    fun swipeApp(swipe: Swipe): Flow<AppKey?> =
+        store.data.map { it[SWIPE_APPS.getValue(swipe)]?.let(AppKey::parse) }.distinctUntilChanged()
 
     /** Whether Settings looks for a new version once a day; on until the user turns it off. */
     val checksForUpdates: Flow<Boolean> = store.data.map { it[DAILY_UPDATE_CHECK] ?: true }.distinctUntilChanged()
@@ -180,18 +176,14 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     private fun requireColor(color: String?) =
         require(color == null || isThemeColor(color)) { "$color is not #RRGGBB or #AARRGGBB" }
 
-    /** Replaces the theme's alignment; null brings it back. */
-    suspend fun setThemeAlignment(alignment: ThemeAlignment?) {
-        store.edit { if (alignment == null) it.remove(THEME_ALIGNMENT) else it[THEME_ALIGNMENT] = alignment.stored }
-    }
-
     suspend fun setBackground(background: Background) {
         store.edit { it[BACKGROUND] = background.stored }
     }
 
-    /** Null brings the phone's camera app back. */
-    suspend fun setSwipeApp(key: AppKey?) {
-        store.edit { if (key == null) it.remove(SWIPE_APP) else it[SWIPE_APP] = key.toString() }
+    /** Null clears the choice. */
+    suspend fun setSwipeApp(swipe: Swipe, key: AppKey?) {
+        val preference = SWIPE_APPS.getValue(swipe)
+        store.edit { if (key == null) it.remove(preference) else it[preference] = key.toString() }
     }
 
     suspend fun setChecksForUpdates(on: Boolean) {
@@ -221,10 +213,9 @@ private val SETTING_NAMES = setOf(
     THEME_FONT_SCALE,
     THEME_TEXT_COLOR,
     WALLPAPER_TEXT_COLOR,
-    THEME_ALIGNMENT,
     BACKGROUND,
-    SWIPE_APP,
     DAILY_UPDATE_CHECK,
+    *SWIPE_APPS.values.toTypedArray(),
 ).map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
@@ -273,15 +264,12 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
         THEME_TEXT_COLOR.name -> this[THEME_TEXT_COLOR] = text?.takeIf(::isThemeColor) ?: return false
         WALLPAPER_TEXT_COLOR.name ->
             this[WALLPAPER_TEXT_COLOR] = text?.takeIf { it == FOLLOWS_WALLPAPER || isThemeColor(it) } ?: return false
-        THEME_ALIGNMENT.name -> {
-            val alignment = ThemeAlignment.entries.find { it.stored == text } ?: return false
-            this[THEME_ALIGNMENT] = alignment.stored
-        }
         BACKGROUND.name -> {
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored
         }
-        SWIPE_APP.name -> this[SWIPE_APP] = text?.takeIf { AppKey.parse(it) != null } ?: return false
+        in Swipe.entries.map { it.storedName } ->
+            this[stringPreferencesKey(name)] = text?.takeIf { AppKey.parse(it) != null } ?: return false
         DAILY_UPDATE_CHECK.name -> {
             val isOn = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
             this[DAILY_UPDATE_CHECK] = isOn ?: return false

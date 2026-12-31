@@ -92,6 +92,7 @@ fun colorSchemeOf(theme: MinimalTheme): ColorScheme {
     val text = themeColor(theme.colors.text)
     return (if (hasLightBackground(theme)) lightColorScheme() else darkColorScheme()).copy(
         primary = themeColor(theme.colors.accent),
+        onPrimary = background.copy(alpha = 1f),
         background = background,
         onBackground = text,
         surface = background,

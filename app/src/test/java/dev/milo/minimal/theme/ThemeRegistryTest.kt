@@ -244,21 +244,16 @@ class ThemeRegistryTest {
     }
 
     @Test
-    fun alignmentOverrideIsStoredAndGoesOnTopOfTheTheme() = runTest(UnconfinedTestDispatcher()) {
+    fun anAlignmentStoredByAnOldVersionHasNoEffect() = runTest(UnconfinedTestDispatcher()) {
         val store = store()
-        val prefs = UserPrefs(store)
-        val registry = registry(prefs = prefs)
-        val key = stringPreferencesKey("theme_alignment")
+        val registry = registry(prefs = UserPrefs(store))
 
-        prefs.setThemeAlignment(ThemeAlignment.END)
-        assertEquals(ThemeAlignment.END, registry.active.first { it != MinimalTheme.BuiltIn }.alignment)
-        assertEquals("end", store.data.first()[key])
+        store.edit {
+            it[stringPreferencesKey("theme_alignment")] = "end"
+            it[stringPreferencesKey("theme_text_color")] = "#112233"
+        }
 
-        prefs.setThemeAlignment(null)
-        assertEquals(MinimalTheme.BuiltIn, registry.active.first { it == MinimalTheme.BuiltIn })
-        assertEquals(null, store.data.first()[key])
-
-        store.edit { it[key] = "sideways" }
-        assertEquals(null, prefs.theme.first().alignment)
+        val active = registry.active.first { it.colors.text == "#112233" }
+        assertEquals(MinimalTheme.BuiltIn.alignment, active.alignment)
     }
 }

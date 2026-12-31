@@ -35,9 +35,11 @@ class AppRepository(
             .sortedByName(locale())
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val swipeApp: StateFlow<SwipeApp> = combine(apps.filter { it.isNotEmpty() }, prefs.swipeApp) { apps, key ->
-        if (key == null) SwipeApp.Camera else apps.find { it.key == key }?.let(SwipeApp::Chosen) ?: SwipeApp.Missing
-    }.stateIn(scope, SharingStarted.Eagerly, SwipeApp.Camera)
+    val swipeApps: Map<Swipe, StateFlow<SwipeApp>> = Swipe.entries.associateWith { swipe ->
+        combine(apps.filter { it.isNotEmpty() }, prefs.swipeApp(swipe)) { apps, key ->
+            if (key == null) SwipeApp.Default else apps.find { it.key == key }?.let(SwipeApp::Chosen) ?: SwipeApp.Missing
+        }.stateIn(scope, SharingStarted.Eagerly, SwipeApp.Default)
+    }
 
     fun launch(key: AppKey) = source.launch(key)
 

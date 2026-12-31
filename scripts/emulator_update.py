@@ -45,7 +45,9 @@ PORT = 8099
 BUTTON = "Update Minimal"
 # v0.1.288, the first release, still has these two buttons instead.
 OLD_BUTTONS = ("Check for updates", "Download and install")
-LOOK = ("Text color: Blue", "Alignment: Center")
+LOOK = ("Text color: Blue",)
+# Older versions could replace the alignment of the theme. The choice has no effect in newer ones.
+OLD_ALIGNMENT = "Alignment: Center"
 NEW_NAME = "Renamed"
 # v0.1.364, the first release with this choice, names it after the other direction.
 FIRST_WITH_SWIPE_APP = 364
@@ -205,8 +207,12 @@ class InAppUpdate(Smoke):
         for choice in LOOK:
             self.scroll_to(choice)
             self.choose(choice)
+        # The label after the comma comes below it on the page of every version.
+        has_alignment = OLD_ALIGNMENT in self.scroll_to(OLD_ALIGNMENT, "Import theme")
+        if has_alignment:
+            self.choose(OLD_ALIGNMENT)
         self.screenshot("settings-before-update")
-        return f"font size 110 %, {', '.join(LOOK)}"
+        return f"font size 110 %, {', '.join(LOOK)}{', ' + OLD_ALIGNMENT if has_alignment else ''}"
 
     def rename_and_hide(self):
         """Renames one app and hides another, neither of them the favorite or the one in the folder."""
@@ -318,7 +324,7 @@ class InAppUpdate(Smoke):
         self.check("Rename and hide an app", self.rename_and_hide)
         self.check("Theme colour background", self.theme_color_background)
         self.check("Theme Paper", lambda: self.pick_theme("Paper"))
-        self.check("Font size, text color and alignment", self.change_look)
+        self.check("Font size and text color", self.change_look)
         self.check("App for the swipe", self.choose_swipe_app)
 
 

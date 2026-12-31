@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       light:
-        description: Only the main features, the main pages on small phones, and the update
+        description: Only the main features, the swipes down and up, the main pages on small phones, and the update
         type: boolean
         default: false
   pull_request:
@@ -14,6 +14,8 @@ on:
       - scripts/test_emulator_smoke.py
       - scripts/emulator_swipe.py
       - scripts/test_emulator_swipe.py
+      - scripts/emulator_gestures.py
+      - scripts/test_emulator_gestures.py
       - scripts/emulator_fonts.py
       - scripts/test_emulator_fonts.py
       - scripts/emulator_screens.py
@@ -95,9 +97,13 @@ jobs:
         suite: >-
           ${{ fromJSON((inputs.light || contains(github.event.pull_request.body, 'Lighter emulator tests')) && '[
             {"name": "emulator", "run": "emulator_smoke.py"},
+            {"name": "gestures-normal", "run": "emulator_gestures.py", "group": "normal"},
+            {"name": "gestures-small", "run": "emulator_gestures.py", "group": "small"},
             {"name": "screens-small", "run": "emulator_screens.py", "group": "small"}
           ]' || '[
             {"name": "emulator", "run": "emulator_smoke.py"},
+            {"name": "gestures-normal", "run": "emulator_gestures.py", "group": "normal"},
+            {"name": "gestures-small", "run": "emulator_gestures.py", "group": "small"},
             {"name": "icon", "run": "emulator_icon.py"},
             {"name": "swipe", "run": "emulator_swipe.py"},
             {"name": "fonts", "run": "emulator_fonts.py", "group": "themes"},

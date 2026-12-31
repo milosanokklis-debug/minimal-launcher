@@ -22,30 +22,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.ThemedDialog
 import dev.milo.minimal.theme.LocalMinimalTheme
-import dev.milo.minimal.theme.plate
 
-/** An option whose [choices] are too many to show beside it: it names the [current] one, and a tap lists them all. */
+/**
+ * An option whose [choices] are too many to show on the page: it names the [current] one, with a
+ * [note] below it, and a tap lists them all.
+ */
 @Composable
 internal fun PickerOption(
     @StringRes title: Int,
     current: String,
+    note: String? = null,
     choices: LazyListScope.(onPicked: () -> Unit) -> Unit,
 ) {
     var isPicking by remember { mutableStateOf(false) }
     val close = { isPicking = false }
-    Options(title) { group ->
-        val label = stringResource(R.string.option_choice, group, current)
-        TextButton({ isPicking = true }, Modifier.semantics { contentDescription = label }) {
-            Text(current, Modifier.plate(), style = MaterialTheme.typography.bodyLarge)
-        }
-    }
+    ValueRow(title, current, note) { isPicking = true }
     if (isPicking) {
         ThemedDialog(
             title,

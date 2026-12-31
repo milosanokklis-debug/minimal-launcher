@@ -75,7 +75,7 @@ class Swipe(Smoke):
     def open_option(self, name):
         """Goes to the swipe's app in Settings, which has to be [name], and returns the nodes of the page."""
         self.open_home_menu("Settings")
-        self.wait_for_label("Background")
+        self.wait_for_label("Gestures")
         self.scroll_to(f"{OPTION}: {name}")
         return self.dump()
 

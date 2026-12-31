@@ -3,13 +3,13 @@ package dev.milo.minimal.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -21,22 +21,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.NameDialog
-import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.home.GlyphButton
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.LocalMinimalTheme
-import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.plate
 import dev.milo.minimal.theme.themeColor
-import dev.milo.minimal.widgets.Line
 import kotlin.math.roundToInt
 
 private val SWATCHES = mapOf(
@@ -48,18 +47,14 @@ private val SWATCHES = mapOf(
     "#64B5F6" to R.string.color_blue,
 )
 
-private val ALIGNMENTS = mapOf(
-    ThemeAlignment.START to R.string.alignment_start,
-    ThemeAlignment.CENTER to R.string.alignment_center,
-    ThemeAlignment.END to R.string.alignment_end,
-)
+private val CHOICE_SHAPE = RoundedCornerShape(10.dp)
 
 private val BACKGROUNDS = mapOf(
     Background.WALLPAPER to R.string.background_wallpaper,
     Background.THEME to R.string.background_theme,
 )
 
-/** The background, font, font size, text color and alignment that go with any theme. */
+/** The background, font, font size and text color that go with any theme. */
 @Composable
 internal fun LookOptions(viewModel: SettingsViewModel) {
     val look by viewModel.look.collectAsState()
@@ -69,18 +64,12 @@ internal fun LookOptions(viewModel: SettingsViewModel) {
                 Choice(group, name, look.background == background) { viewModel.setBackground(background) }
             }
         } else {
-            Line(stringResource(R.string.background_backdrop), MaterialTheme.colorScheme.onSurfaceVariant)
+            SmallText(stringResource(R.string.background_backdrop), MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     FontOption(look.font, viewModel::setFont)
     FontSize(look.fontScale, viewModel::setFontScale)
     TextColor(look.textColorOn(LocalMinimalTheme.current), viewModel::setTextColor)
-    Options(R.string.option_alignment) { group ->
-        Choice(group, R.string.option_default, look.alignment == null) { viewModel.setAlignment(null) }
-        ALIGNMENTS.forEach { (alignment, name) ->
-            Choice(group, name, look.alignment == alignment) { viewModel.setAlignment(alignment) }
-        }
-    }
 }
 
 @Composable
@@ -91,14 +80,16 @@ private fun FontSize(scale: Float, onChange: (Float?) -> Unit) = Options(R.strin
     fun Step(@StringRes glyph: Int, @StringRes label: Int, scale: Float) =
         GlyphButton(stringResource(glyph), stringResource(label), enabled = scale in FONT_SCALES) { onChange(scale) }
 
-    Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
-    Text(
-        stringResource(R.string.font_percent, tenths * 10),
-        Modifier.minimumInteractiveComponentSize().plate(),
-        color = MaterialTheme.colorScheme.onBackground,
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    Step(R.string.edit_plus, R.string.font_larger, (tenths + 1) / 10f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
+        Text(
+            stringResource(R.string.font_percent, tenths * 10),
+            Modifier.plate(),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Step(R.string.edit_plus, R.string.font_larger, (tenths + 1) / 10f)
+    }
     Choice(group, R.string.option_default, scale == 1f) { onChange(null) }
 }
 
@@ -122,24 +113,11 @@ internal fun TextColor(color: String?, onChange: (String?) -> Unit) = Options(R.
     }
 }
 
-/** A named row of choices; [choices] gets the name. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun Options(@StringRes title: Int, choices: @Composable (String) -> Unit) {
-    val theme = LocalMinimalTheme.current
-    val name = stringResource(title)
-    Line(name, MaterialTheme.colorScheme.onBackground)
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(theme.spacing.rowDp.dp, rowAlignment(theme)),
-        verticalArrangement = Arrangement.Center,
-    ) { choices(name) }
-}
-
 @Composable
 private fun choiceLabel(group: String, @StringRes name: Int) =
     stringResource(R.string.option_choice, group, stringResource(name))
 
+/** A choice in a frame of its own, thicker around the chosen one. */
 @Composable
 private fun Choice(group: String, @StringRes name: Int, isSelected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -153,7 +131,7 @@ private fun Choice(group: String, @StringRes name: Int, isSelected: Boolean, onC
     ) {
         Text(
             stringResource(name),
-            Modifier.plate(),
+            Modifier.plate().choiceFrame(isSelected, CHOICE_SHAPE).padding(horizontal = 14.dp, vertical = 6.dp),
             color = if (isSelected) colors.primary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -161,8 +139,13 @@ private fun Choice(group: String, @StringRes name: Int, isSelected: Boolean, onC
 }
 
 @Composable
-private fun Swatch(color: String, label: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun Modifier.choiceFrame(isSelected: Boolean, shape: Shape): Modifier {
     val colors = MaterialTheme.colorScheme
+    return border(if (isSelected) 2.dp else 1.dp, if (isSelected) colors.primary else colors.outline, shape)
+}
+
+@Composable
+private fun Swatch(color: String, label: String, isSelected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
@@ -172,10 +155,11 @@ private fun Swatch(color: String, label: String, isSelected: Boolean, onClick: (
     ) {
         Box(
             Modifier
-                .size(28.dp)
-                .plate()
-                .background(themeColor(color))
-                .border(if (isSelected) 3.dp else 1.dp, if (isSelected) colors.primary else colors.outline),
+                .size(40.dp)
+                .plate(DpSize.Zero)
+                .choiceFrame(isSelected, CircleShape)
+                .padding(5.dp)
+                .background(themeColor(color), CircleShape),
         )
     }
 }
