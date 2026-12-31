@@ -83,10 +83,17 @@ jobs:
       - name: Delete the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"
+      # Phones that install a release signed with another key can never update again.
       - name: Check the signature
+        env:
+          CERTIFICATE: 1f72d56be5ab8d69f922d43c75136af15d7afea28146026aa132e8f5507eac58
         run: |
           cp app/build/outputs/apk/release/app-release.apk minimal.apk
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)" verify minimal.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)" verify --print-certs minimal.apk > certificates.txt
+          if ! grep -q "certificate SHA-256 digest: $CERTIFICATE\$" certificates.txt; then
+            echo "::error::The APK is not signed with the release key."
+            exit 1
+          fi
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
