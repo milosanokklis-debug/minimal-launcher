@@ -9,22 +9,25 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Bundle
+import android.util.Log
 import kotlin.random.Random
 
-/** Sets the wallpaper that the text extra `name` asks for, `dark`, `light` or `busy`, and closes. */
+/** Sets the wallpaper that the text extra `name` asks for, `dark`, `light` or `busy`, logs that and closes. */
 class SetWallpaperActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val screen = resources.displayMetrics
         val bitmap = Bitmap.createBitmap(screen.widthPixels, screen.heightPixels, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        when (val name = intent.getStringExtra("name")) {
+        val name = intent.getStringExtra("name")
+        when (name) {
             "dark" -> canvas.drawGradient("#0A1030", "#401030")
             "light" -> canvas.drawGradient("#FFF6D8", "#BFE0F0")
             "busy" -> canvas.drawConfetti()
             else -> error("no wallpaper $name")
         }
         WallpaperManager.getInstance(this).setBitmap(bitmap)
+        Log.i("TestWallpapers", "$name is set")
         finish()
     }
 }

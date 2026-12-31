@@ -133,10 +133,10 @@ def side_brightness(raw):
 
 
 def is_wallpaper(name, brightness):
-    """Whether [brightness] along the sides fits the test wallpaper [name]; letters may hide it at one side."""
+    """Whether [brightness] along the sides fits the test wallpaper [name]; the dark plate of the letters may hide a light one at one side."""
     dark = sum(value < 0.25 for value in brightness) / len(brightness)
     light = sum(value > 0.75 for value in brightness) / len(brightness)
-    return {"dark": dark > 0.9, "light": light > 0.9, "busy": dark > 0.1 and light > 0.1}[name]
+    return {"dark": dark > 0.9, "light": light > 0.45, "busy": dark > 0.1 and light > 0.1}[name]
 
 
 def sides_are(raw, color):
@@ -574,6 +574,8 @@ class Smoke:
     def wallpaper_theme(self, name):
         process = shell(f"pidof {PACKAGE}").strip()
         shell(f"am start -n {WALLPAPER_ACTIVITY} --es name {name}")
+        # Home pressed too early keeps the activity from starting.
+        wait_for(f"the {name} wallpaper set", lambda: f"{name} is set" in shell("logcat -d -s TestWallpapers"), seconds=60)
         pages = self.check_pages(f"wallpaper-{name}", lambda raw: is_wallpaper(name, side_brightness(raw)))
         if shell(f"pidof {PACKAGE}").strip() != process:
             raise CheckFailed("Minimal was restarted")
