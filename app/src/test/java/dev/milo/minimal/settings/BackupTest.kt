@@ -14,6 +14,7 @@ import dev.milo.minimal.home.UnknownItem
 import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeAlignment
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
 import dev.milo.minimal.theme.ThemeSource
@@ -142,6 +143,23 @@ class BackupTest {
         assertEquals(mapOf("ink.json" to ink, "paper.json" to paper), new.themeTexts())
         assertEquals("Ink", new.registry.active.first { it.id == "ink" }.name)
         assertEquals(emptyList<Int>(), new.host.deleted)
+    }
+
+    @Test
+    fun theThemesWithABackdropComeBackChosen() = backupTest {
+        for ((id, backdrop) in mapOf("wallpaper" to ThemeBackdrop.WALLPAPER, "aquatic" to ThemeBackdrop.AQUATIC)) {
+            val file = File("../themes/$id.json").readText()
+            val old = Phone(this, "old-$id").apply {
+                library.import(file)
+                prefs.setThemeId(id)
+            }
+            val new = Phone(this, "new-$id")
+
+            new.backup.restore(old.backup.export())
+
+            assertEquals(mapOf("$id.json" to file), new.themeTexts())
+            assertEquals(backdrop, new.registry.active.first { it.id == id }.backdrop)
+        }
     }
 
     @Test

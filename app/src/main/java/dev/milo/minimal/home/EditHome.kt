@@ -1,5 +1,6 @@
 package dev.milo.minimal.home
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -7,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,8 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
-import kotlin.math.abs
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.plate
+import kotlin.math.abs
 
 /** The home column with a handle to move each row and a button to remove it. Folders still open and close. */
 @Composable
@@ -234,6 +238,8 @@ private fun EditRow(
 internal fun GlyphButton(glyph: String, label: String, enabled: Boolean = true, onClick: () -> Unit) = Glyph(
     glyph,
     Modifier.clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+    // Without a frame, a sign reads as a part of the fish and waves around it.
+    isFramed = LocalMinimalTheme.current.backdrop == ThemeBackdrop.AQUATIC,
 )
 
 private fun accessibilityAction(label: String, action: () -> Unit) = CustomAccessibilityAction(label) {
@@ -242,15 +248,15 @@ private fun accessibilityAction(label: String, action: () -> Unit) = CustomAcces
 }
 
 @Composable
-private fun Glyph(text: String, modifier: Modifier) =
+private fun Glyph(text: String, modifier: Modifier, isFramed: Boolean = false) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val frame = if (isFramed) Modifier.size(32.dp).plate().border(1.dp, color, RoundedCornerShape(4.dp)) else Modifier.plate()
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text,
-            Modifier.plate().clearAndSetSemantics {},
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        Box(frame, contentAlignment = Alignment.Center) {
+            Text(text, Modifier.clearAndSetSemantics {}, color = color, style = MaterialTheme.typography.bodyLarge)
+        }
     }
+}
 
 /** Where the row at [from] lands when dragged by [offset]: past each row it covers more than half of. */
 internal fun dropIndex(from: Int, offset: Float, heights: List<Int>): Int {
