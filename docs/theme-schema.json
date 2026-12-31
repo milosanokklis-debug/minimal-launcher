@@ -37,7 +37,7 @@
       "enum": ["solid", "wallpaper", null]
     },
     "backdrop": {
-      "description": "What is behind every page, whatever backgroundMode and the Background setting say: the phone's wallpaper, or a sea drawn in ASCII letters. Each text then gets a plate that keeps it readable. Missing or none means no backdrop.",
+      "description": "What is behind every page, whatever backgroundMode and the Background setting say: the phone's wallpaper, or a drawing in ASCII letters, which aquatic has of jellyfish. Behind each text is a plate or a gap in the drawing that keeps it readable. Missing or none means no backdrop.",
       "enum": ["none", "wallpaper", "aquatic", null]
     },
     "font": {

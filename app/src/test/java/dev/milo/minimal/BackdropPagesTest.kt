@@ -92,11 +92,11 @@ class BackdropPagesTest {
 
     private fun themeFile(id: String) = File("../themes/$id.json").readText()
 
-    private fun show(id: String, page: @Composable () -> Unit) {
+    private fun show(id: String, ownText: Color? = null, page: @Composable () -> Unit) {
         val theme = (ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme
         compose.setContent {
             MinimalThemeProvider(theme) {
-                BackdropProvider(ownText = null, wallpaper) { HomeThemeProvider(background, wallpaper, page) }
+                BackdropProvider(ownText, wallpaper) { HomeThemeProvider(background, wallpaper, page) }
             }
         }
     }
@@ -127,7 +127,7 @@ class BackdropPagesTest {
             val alpha = android.graphics.Color.alpha(screen.getPixel(x.toInt(), box.center.y.toInt()))
             assertTrue("${node.config} has $alpha of 255 behind it", alpha >= 178)
         }
-        val edge = (0 until screen.height).count { screen.getPixel(screen.width - 2, it) == 0 }
+        val edge = (0 until screen.height).count { screen.getPixel(1, it) == 0 }
         assertTrue("the edge shows the wallpaper in $edge of ${screen.height} rows", edge > screen.height * 9 / 10)
     }
 
@@ -194,6 +194,35 @@ class BackdropPagesTest {
     }
 
     @Test
+    fun theDrawingLeavesRoomAroundEachTextAlsoAfterScrolling() {
+        val settings = SettingsFixture(folder, themeFile("aquatic"))
+        show("aquatic") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {}) }
+        val water = android.graphics.Color.parseColor("#04203D")
+        fun assertRoomAround(text: String) {
+            val box = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val screen = draw()
+            for (y in box.top.toInt()..box.bottom.toInt()) for (x in listOf(box.left.toInt() - 4, box.right.toInt() + 4)) {
+                assertEquals("beside $text at $x, $y", water, screen.getPixel(x, y))
+            }
+        }
+
+        compose.waitForText("Font size")
+        assertRoomAround("Font size")
+        compose.scrollSettingsTo(hasText("Check once a day"))
+        assertRoomAround("Installed version: ${BuildConfig.VERSION_NAME}")
+    }
+
+    @Test
+    fun aTextColorThatIsHardToReadOnTheWaterGetsALightRoom() {
+        show("aquatic", ownText = Color.Black) { DrawerScreen(home.drawer, onClose = {}) }
+        compose.waitForText("Mail")
+
+        val box = compose.onNodeWithText("Mail", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val beside = draw().getPixel(box.left.toInt() - 4, box.center.y.toInt())
+        assertEquals(android.graphics.Color.WHITE, beside)
+    }
+
+    @Test
     fun pickingAThemeKeepsThePageOpen() {
         var theme by mutableStateOf(MinimalTheme.BuiltIn)
         var starts = 0
@@ -232,7 +261,7 @@ class BackdropPagesTest {
     }
 
     @Test
-    fun theSeaIsBehindHomeWithEitherBackground() {
+    fun theDrawingIsBehindHomeWithEitherBackground() {
         show("aquatic") { HomeScreen(home.viewModel, compose.activity) }
         val water = android.graphics.Color.parseColor("#04203D")
         val screens = Background.entries.map {
@@ -269,7 +298,7 @@ class BackdropPagesTest {
     }
 
     @Test
-    fun theFontSizeButtonsHaveAFrameOnlyOverTheSea() {
+    fun theFontSizeButtonsHaveAFrameOnlyOverADrawing() {
         val settings = SettingsFixture(folder)
         var id by mutableStateOf("aquatic")
         compose.setContent {

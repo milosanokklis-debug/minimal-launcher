@@ -9,7 +9,7 @@ import emulator_smoke as smoke
 
 DUMP = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node text="" resource-id="" package="dev.milo.minimal" content-desc="" checked="false" selected="false" bounds="[0,0][1080,2400]">
-<node text="" resource-id="" package="dev.milo.minimal" content-desc="All apps" checked="false" selected="false" bounds="[0,0][63,2400]" />
+<node text="" resource-id="" package="dev.milo.minimal" content-desc="All apps" checked="false" selected="false" bounds="[1017,0][1080,2400]" />
 <node text="Files &amp; more" resource-id="" package="dev.milo.minimal" content-desc="" checked="false" selected="false" bounds="[63,400][363,500]" />
 </node></hierarchy>"""
 
@@ -34,7 +34,7 @@ class FindNode(unittest.TestCase):
 
     def test_by_description_with_its_center(self):
         node = smoke.find(smoke.parse_nodes(DUMP), "All apps")
-        self.assertEqual(node.center, (31, 1200))
+        self.assertEqual(node.center, (1048, 1200))
 
     def test_only_a_whole_label_matches(self):
         self.assertIsNone(smoke.find(smoke.parse_nodes(DUMP), "Files"))
@@ -124,11 +124,19 @@ class BackdropTest(unittest.TestCase):
         self.assertEqual(["busy"], self.fitting(self.screen("#FFFFFF", "#000000", "#808080")))
         self.assertEqual([], self.fitting(self.screen("#808080")))
 
-    def test_the_sea_is_water_with_letters(self):
-        letters = [self.WATER] * 5 + ["#8CC4E8"]
-        self.assertTrue(smoke.shows_sea(self.screen(letters), self.WATER))
-        self.assertFalse(smoke.shows_sea(self.screen(self.WATER), self.WATER))
-        self.assertFalse(smoke.shows_sea(self.screen("#000000"), self.WATER))
+    def test_a_page_is_found_between_the_borders_of_android_8(self):
+        raw = self.screen("#000000")
+        self.assertEqual((0, 0, 60, 100), smoke.page_frame(raw, (60, 100)))
+        self.assertEqual((0, 35, 60, 65), smoke.page_frame(raw, (120, 60)))
+        self.assertEqual((5, 0, 55, 100), smoke.page_frame(raw, (100, 200)))
+
+    def test_art_is_water_with_letters_on_all_sides(self):
+        rows = [["#8CC4E8" if x % 4 == y else self.WATER for x in range(60)] for y in range(4)]
+        squeezed_to_the_left = [row[:30] + [self.WATER] * 30 for row in rows]
+        self.assertTrue(smoke.shows_art(self.screen(*rows), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen(*squeezed_to_the_left), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen(self.WATER), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen("#000000"), self.WATER))
         self.assertTrue(smoke.sides_are(self.screen(self.WATER), self.WATER))
         self.assertFalse(smoke.sides_are(self.screen("#000000"), self.WATER))
 

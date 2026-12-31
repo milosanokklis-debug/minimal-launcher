@@ -96,7 +96,7 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         }
         .distinctUntilChanged()
 
-    /** The app that a swipe to the left on home opens; null is the phone's camera app. */
+    /** The app that a swipe to the right on home opens; null is the phone's camera app. */
     val swipeApp: Flow<AppKey?> = store.data.map { it[SWIPE_APP]?.let(AppKey::parse) }.distinctUntilChanged()
 
     /** Whether Settings looks for a new version once a day; on until the user turns it off. */

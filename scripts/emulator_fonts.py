@@ -15,7 +15,7 @@ from emulator_screens import GROUPS, Screens
 STRINGS = Path(__file__).parent.parent / "app/src/main/res/values/strings.xml"
 OPTION = "Font"
 OWN = "Theme default"
-THEMES = {"Paper": "Playfair Display", "Ink": "Special Elite", "Wallpaper": "Caveat", "Aquatic": "Orbitron"}
+THEMES = {"Paper": "Playfair Display", "Ink": "Special Elite", "Wallpaper": "Caveat", "Jellyfish": "Orbitron"}
 
 # The widest font and the narrowest one.
 EXTREMES = ("Orbitron", "Caveat")

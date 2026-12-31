@@ -206,11 +206,11 @@ class SettingsOptionsTest {
 
     @Test
     fun theSwipeOpensTheCameraUntilAnotherAppIsChosen() {
-        fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe left opens: $name"))
+        fun waitForSwipeApp(name: String) = compose.scrollSettingsTo(hasContentDescription("Swipe right opens: $name"))
         runBlocking { settings.prefs.setHidden(notes.key, true) }
         waitForSwipeApp("Camera")
 
-        choose("Swipe left opens: Camera")
+        choose("Swipe right opens: Camera")
         compose.waitForText("Notes")
         compose.tap("Notes")
         waitForSwipeApp("Notes")
@@ -219,7 +219,7 @@ class SettingsOptionsTest {
         source.installed = listOf(mail)
         waitForSwipeApp("App not installed")
 
-        choose("Swipe left opens: App not installed")
+        choose("Swipe right opens: App not installed")
         compose.tap("Camera (default)")
         waitForSwipeApp("Camera")
         waitForStored("hidden_apps")

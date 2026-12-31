@@ -29,7 +29,7 @@ from emulator_smoke import (
 NAME = "Minimal"
 HINT = "Make Minimal your home app"
 HOME_APP_ROW = "Home app"
-THEMES = ("Ink", "Paper", "Wallpaper", "Aquatic", "Minimal")
+THEMES = ("Ink", "Paper", "Wallpaper", "Jellyfish", "Minimal")
 HOME_INTENT = "-a android.intent.action.MAIN -c android.intent.category.HOME"
 
 
