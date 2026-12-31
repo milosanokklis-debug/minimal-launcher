@@ -90,7 +90,8 @@ jobs:
           - { name: emulator, run: emulator_smoke.py }
           - { name: icon, run: emulator_icon.py }
           - { name: swipe, run: emulator_swipe.py }
-          - { name: fonts, run: emulator_fonts.py }
+          - { name: fonts, run: emulator_fonts.py, group: themes }
+          - { name: fonts-screens, run: emulator_fonts.py, group: screens }
           - { name: screens-upright, run: emulator_screens.py, group: upright }
           - { name: screens-landscape, run: emulator_screens.py, group: landscape }
           - { name: screens-font-scales, run: emulator_screens.py, group: font-scales }
