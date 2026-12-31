@@ -607,6 +607,30 @@ class Smoke:
         self.screenshot("wallpaper-busy-edit")
         return "screenshots of the menu and of Edit home over the busy wallpaper"
 
+    def wallpaper_restart(self):
+        shell(f"am force-stop {PACKAGE}")
+        self.show_home()
+        wait_for("the busy wallpaper after a force stop", lambda: is_wallpaper("busy", side_brightness(raw_screen())))
+        self.screenshot("wallpaper-busy-restarted")
+        return "the busy wallpaper is behind home again after a force stop"
+
+    def folder_dialog(self, theme, colors):
+        """Opens the dialog of the folder's apps over [theme] and checks that it is all one of [colors]."""
+        self.show_home()
+        long_press(self.wait_for_label(FOLDER))
+        self.tap_label("Add apps")
+        done = self.wait_for_label("Done")
+        self.wait_for_label(self.folder_app)
+        self.screenshot(f"{theme.lower()}-folder-dialog")
+        raw = raw_screen()
+        left, top, right, bottom = done.bounds
+        beside = {pixel(raw, left - away, (top + bottom) // 2) for away in range(60, 400, 20)}
+        if len(beside) != 1 or not beside <= colors:
+            raise CheckFailed(f"beside Done the dialog has {', '.join(sorted(beside))}, not one of {', '.join(sorted(colors))}")
+        self.tap_label("Done")
+        self.wait_for_bare_home()
+        return f"“Add apps” of {FOLDER} is a dialog of plain {beside.pop()}, with {self.folder_app} in it"
+
     def aquatic_theme(self):
         self.pick_lower_theme("Aquatic")
         water = theme_background("Aquatic")
@@ -693,7 +717,10 @@ class Smoke:
         for name in WALLPAPERS:
             self.check(f"Wallpaper theme, {name} wallpaper", lambda: self.wallpaper_theme(name))
         self.check("Wallpaper theme, menu and edit mode", self.wallpaper_menu)
+        self.check("Wallpaper theme after a restart", self.wallpaper_restart)
+        self.check("Wallpaper theme, folder dialog", lambda: self.folder_dialog("Wallpaper", {"#000000", "#FFFFFF"}))
         self.check("Aquatic theme", self.aquatic_theme)
+        self.check("Aquatic theme, folder dialog", lambda: self.folder_dialog("Aquatic", {theme_background("Aquatic")}))
         for theme in ("Ink", "Minimal", "Paper"):
             self.check(f"Theme {theme}", lambda: self.pick_theme(theme))
         self.check("Kept after a force stop", self.force_stop)

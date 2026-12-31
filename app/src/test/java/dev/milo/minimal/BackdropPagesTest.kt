@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -48,8 +51,10 @@ import dev.milo.minimal.theme.HomeThemeProvider
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.ParsedTheme
+import dev.milo.minimal.theme.READABLE
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeParser
+import dev.milo.minimal.theme.contrast
 import dev.milo.minimal.widgets.FakeWidgetHost
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetProvider
@@ -216,6 +221,50 @@ class BackdropPagesTest {
         assertTrue("water", lowerHalf.count { it == water } > lowerHalf.size / 2)
         assertTrue("art", lowerHalf.count { it != water } > lowerHalf.size / 100)
         compose.onNodeWithTag(CLOCK_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCheckMarkIsReadableInItsBox() {
+        lateinit var colors: ColorScheme
+        var id by mutableStateOf("wallpaper")
+        compose.setContent {
+            MinimalThemeProvider((ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme) {
+                BackdropProvider(ownText = null, wallpaper) { colors = MaterialTheme.colorScheme }
+            }
+        }
+        for (theme in listOf("wallpaper", "aquatic")) {
+            for (main in listOf(null, Color.Black, Color.White)) {
+                id = theme
+                wallpaper = main
+                compose.waitForIdle()
+                val contrast = contrast(colors.onPrimary, colors.primary)
+                assertTrue("$theme over $main: $contrast", contrast >= READABLE)
+            }
+        }
+    }
+
+    @Test
+    fun theFontSizeButtonsHaveAFrameOnlyOverTheSea() {
+        val settings = SettingsFixture(folder)
+        var id by mutableStateOf("aquatic")
+        compose.setContent {
+            MinimalThemeProvider((ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme) {
+                BackdropProvider(ownText = null, wallpaper) {
+                    SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {})
+                }
+            }
+        }
+        for ((theme, framed) in listOf("aquatic" to true, "paper" to false)) {
+            id = theme
+            val screen = draw()
+            for (label in listOf("Smaller font", "Larger font")) {
+                val box = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
+                val x = box.center.x.toInt()
+                val above = (box.top.toInt()..box.center.y.toInt()).map { screen.getPixel(x - 10, it) }
+                val frame = (ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme.colors.dimText
+                assertEquals("$label in $theme", framed, android.graphics.Color.parseColor(frame) in above)
+            }
+        }
     }
 
     private companion object {
