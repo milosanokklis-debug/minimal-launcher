@@ -20,6 +20,7 @@ import dev.milo.minimal.R
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.clearOfArt
 import dev.milo.minimal.theme.plate
 
 const val WIDGET_TAG = "widget"
@@ -39,7 +40,7 @@ fun WidgetFrame(item: WidgetItem, host: WidgetHost) {
         horizontalAlignment = rowAlignment(theme),
     ) {
         if (isAvailable) {
-            AndroidView(factory = { host.createView(it, item.id) }, Modifier.fillMaxSize())
+            AndroidView(factory = { host.createView(it, item.id) }, Modifier.fillMaxSize().clearOfArt())
         } else {
             Text(
                 stringResource(R.string.widget_unavailable),

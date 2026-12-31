@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -11,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -43,6 +46,7 @@ import dev.milo.minimal.home.HOME_TAG
 import dev.milo.minimal.home.HomeFixture
 import dev.milo.minimal.home.HomeLayout
 import dev.milo.minimal.home.HomeScreen
+import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.home.tap
 import dev.milo.minimal.settings.SettingsFixture
 import dev.milo.minimal.settings.SettingsScreen
@@ -58,7 +62,10 @@ import dev.milo.minimal.theme.READABLE
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeParser
 import dev.milo.minimal.theme.contrast
+import dev.milo.minimal.theme.page
 import dev.milo.minimal.widgets.FakeWidgetHost
+import dev.milo.minimal.widgets.WIDGET_TAG
+import dev.milo.minimal.widgets.WidgetFrame
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetProvider
 import java.io.File
@@ -101,7 +108,9 @@ class BackdropPagesTest {
         }
     }
 
+    /** The page without the title bar of the test activity, so that places on it are those of the nodes. */
     private fun draw(): Bitmap {
+        compose.runOnUiThread { compose.activity.actionBar?.hide() }
         compose.waitForIdle()
         val root: View = compose.activity.window.decorView
         root.background = null
@@ -199,8 +208,8 @@ class BackdropPagesTest {
         show("aquatic") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {}) }
         val water = android.graphics.Color.parseColor("#04203D")
         fun assertRoomAround(text: String) {
-            val box = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val screen = draw()
+            val box = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             for (y in box.top.toInt()..box.bottom.toInt()) for (x in listOf(box.left.toInt() - 4, box.right.toInt() + 4)) {
                 assertEquals("beside $text at $x, $y", water, screen.getPixel(x, y))
             }
@@ -217,9 +226,27 @@ class BackdropPagesTest {
         show("aquatic", ownText = Color.Black) { DrawerScreen(home.drawer, onClose = {}) }
         compose.waitForText("Mail")
 
+        val screen = draw()
         val box = compose.onNodeWithText("Mail", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val beside = draw().getPixel(box.left.toInt() - 4, box.center.y.toInt())
+        val beside = screen.getPixel(box.left.toInt() - 4, box.center.y.toInt())
         assertEquals(android.graphics.Color.WHITE, beside)
+    }
+
+    @Test
+    fun theDrawingLeavesRoomForAWidget() {
+        show("aquatic") {
+            Column(Modifier.fillMaxSize().page(Color.Black)) {
+                WidgetFrame(WidgetItem(1, "clock/Analog", 300), FakeWidgetHost().apply { labels[1] = "Clock" })
+            }
+        }
+        compose.waitForIdle()
+
+        val water = android.graphics.Color.parseColor("#04203D")
+        fun letters(screen: Bitmap, rows: IntRange) = rows.sumOf { y -> (0 until screen.width).count { screen.getPixel(it, y) != water } }
+        val screen = draw()
+        val box = compose.onNodeWithTag(WIDGET_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals(0, letters(screen, box.top.toInt() until box.bottom.toInt()))
+        assertTrue("no drawing below the widget", letters(screen, box.bottom.toInt() + 30 until screen.height) > 0)
     }
 
     @Test

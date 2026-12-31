@@ -231,8 +231,8 @@ choice is kept for other themes.
   main color (Android 8.1 or newer), a light wallpaper gives light plates and dark text and a dark one the reverse, also
   when you change it. Otherwise the plates suit `colors.text`. `colors.background` is not used.
 - `aquatic` paints `colors.background` with jellyfish in ASCII letters on it, from faint to bright in `colors.divider`,
-  `colors.dimText` and `colors.text`. Around every text, the letters of the drawing are left out. The name is older than
-  the drawing.
+  `colors.dimText` and `colors.text`. Around every text and behind widgets, the letters of the drawing are left out. In
+  Settings, Themes and the widget list the drawing is fainter. The name is older than the drawing.
 
 `colors.dimText` and `colors.accent` are made lighter or darker where they would be hard to read. The **Text color** you
 choose in the settings stays as it is and the plates follow it. Where it is hard to read on the color of the drawing's

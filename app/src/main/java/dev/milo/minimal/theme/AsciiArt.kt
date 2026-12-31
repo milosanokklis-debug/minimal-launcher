@@ -197,13 +197,14 @@ private var shared: Pair<ScreenKey, WeakReference<ImageBitmap>>? = null
 private fun sharedDrawing(key: ScreenKey, draw: () -> ImageBitmap): ImageBitmap =
     shared?.takeIf { it.first == key }?.second?.get() ?: draw().also { shared = key to WeakReference(it) }
 
-/** Paints the drawing `assets/art/[name].txt` behind the content, in the colors of [theme], with room for each [plate]. */
+/** Paints the drawing `assets/art/[name].txt` behind the content, in the colors of [theme], with room for each [plate]. [strength] 1 is as bright as they are. */
 @Composable
-internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float = 1f): Modifier {
+internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float = 1f, strength: Float = 1f): Modifier {
     val context = LocalContext.current
     val art = remember(context, name) { AsciiArt.parse(context.readArt(name)) }
     val cutouts = remember { ArtCutouts() }
-    val behindText = LocalPlate.current ?: themeColor(theme.colors.background).copy(alpha = 1f)
+    val water = themeColor(theme.colors.background).copy(alpha = 1f)
+    val behindText = LocalPlate.current ?: water
     return then(ArtPageElement(cutouts)).drawWithCache {
         val cell = SizeF(CELL_WIDTH.toPx() * scale, CELL_HEIGHT.toPx() * scale)
         val width = size.width.roundToInt().coerceAtLeast(1)
@@ -213,7 +214,8 @@ internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float =
         }
         val grid = ArtGrid(width, height, cell)
         onDrawBehind {
-            drawImage(image)
+            drawRect(water)
+            drawImage(image, alpha = strength)
             clear(freePlaces(grid, cutouts.boxes.values), grid, behindText)
         }
     }
