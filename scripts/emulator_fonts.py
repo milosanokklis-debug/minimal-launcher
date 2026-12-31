@@ -30,9 +30,7 @@ class Fonts(Swipe):
     def pick_font(self, name):
         self.open_home_menu("Settings")
         self.wait_for_label("Font size")
-        self.scroll_to(f"{OPTION}: {self.font}")
-        self.tap_label(f"{OPTION}: {self.font}")
-        self.wait_for_label("Cancel")
+        self.open_list(f"{OPTION}: {self.font}")
         self.scroll_in_list(name)
         self.tap_label(name)
         self.wait_for_label(f"{OPTION}: {name}")
@@ -54,8 +52,8 @@ class Fonts(Swipe):
     def list_of_fonts(self):
         adb_bytes("install", "-r", self.wallpapers, timeout=300)
         self.open_home_menu("Settings")
-        self.tap_label(f"{OPTION}: {OWN}")
-        self.wait_for_label("Cancel")
+        self.wait_for_label("Font size")
+        self.open_list(f"{OPTION}: {OWN}")
         self.screenshot("font-list-top")
         names = font_names(STRINGS.read_text())
         self.scroll_in_list(names[-1])

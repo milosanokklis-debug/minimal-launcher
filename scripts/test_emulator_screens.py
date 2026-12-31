@@ -21,8 +21,13 @@ class ScreenSet(unittest.TestCase):
         self.assertTrue(screens.fills((0, 0, 1184, 720), small))
         self.assertFalse(screens.fills((0, 0, 720, 1280), small))
 
-    def test_landscape_swaps_the_sides(self):
-        self.assertEqual((1280, 720), screens.UPRIGHT[0].landscape[1:3])
+    def test_landscape_swaps_the_sides_and_keeps_the_size_in_dp(self):
+        self.assertEqual((1280, 720, 320), screens.UPRIGHT[0].landscape[1:4])
+        for screen in screens.UPRIGHT:
+            turned = screen.landscape
+            self.assertLessEqual(turned.width, screens.WIDEST)
+            self.assertAlmostEqual(screen.height / screen.density, turned.width / turned.density, delta=0.02)
+            self.assertAlmostEqual(screen.width / screen.density, turned.height / turned.density, delta=0.02)
 
 
 if __name__ == "__main__":
