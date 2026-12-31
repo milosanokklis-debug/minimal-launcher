@@ -197,7 +197,7 @@ class Icon(Smoke):
         return f"opened by its icon as the home app; {self.home_and_back()}"
 
     def not_in_own_list(self):
-        nodes = self.open_drawer("left")
+        nodes = self.open_drawer()
         tap(find(nodes, "Search"))
         shell("input text minim")
         wait_for("the list filtered", lambda: not find(self.dump(), "Settings"))
