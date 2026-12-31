@@ -94,7 +94,9 @@ class Screens(Swipe):
         nodes = self.dump()
         left, top, right, bottom = nodes[0].bounds
         height = bottom - top
-        shell(f"input swipe {right - 10} {top + height * 40 // 100} {right - 10} {top + height * 85 // 100} 2000")
+        # Android 8 still reports the old width of the navigation bar here, so this stays 20 dp away from it.
+        x = right - 20 * screen.density // 160
+        shell(f"input swipe {x} {top + height * 40 // 100} {x} {top + height * 85 // 100} 2000")
         wait_for("other apps after a slide along the letters", lambda: names(self.dump()) != names(nodes))
         self.wait_for_label("Search")
         self.screenshot(f"{screen.name}-letters")
