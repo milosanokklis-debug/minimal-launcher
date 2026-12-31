@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -24,7 +25,10 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
@@ -60,6 +64,7 @@ import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetProvider
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -125,6 +130,27 @@ class BackdropPagesTest {
         }
         val edge = (0 until screen.height).count { screen.getPixel(screen.width - 2, it) == 0 }
         assertTrue("the edge shows the wallpaper in $edge of ${screen.height} rows", edge > screen.height * 9 / 10)
+    }
+
+    @Test
+    fun theHomeAppHint() {
+        show("wallpaper") { HomeScreen(home.viewModel, compose.activity, chooseHomeApp = {}) }
+
+        assertPlatesOverTheWallpaper("Make Minimal your home app")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h480dp", fontScale = 2f)
+    fun theHomeAppHintFitsOnASmallPhoneWithLargeText() {
+        show("wallpaper") { HomeScreen(home.viewModel, compose.activity, chooseHomeApp = {}) }
+        val hint = compose.onNodeWithText("Make Minimal your home app").performScrollTo()
+
+        val results = mutableListOf<TextLayoutResult>()
+        hint.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        assertFalse(results.single().hasVisualOverflow)
+        val shown = hint.fetchSemanticsNode()
+        assertEquals(shown.size.width.toFloat(), shown.boundsInRoot.width)
+        assertEquals(shown.size.height.toFloat(), shown.boundsInRoot.height)
     }
 
     @Test

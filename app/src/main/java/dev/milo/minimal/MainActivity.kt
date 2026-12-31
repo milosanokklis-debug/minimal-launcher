@@ -29,6 +29,9 @@ import dev.milo.minimal.drawer.DrawerViewModel
 import dev.milo.minimal.home.HomeMenuHooks
 import dev.milo.minimal.home.HomeScreen
 import dev.milo.minimal.home.HomeViewModel
+import dev.milo.minimal.home.homeIntent
+import dev.milo.minimal.home.isHomeApp
+import dev.milo.minimal.home.openHomeAppChoice
 import dev.milo.minimal.settings.SettingsScreen
 import dev.milo.minimal.settings.SettingsViewModel
 import dev.milo.minimal.theme.BackdropProvider
@@ -75,8 +78,17 @@ class MainActivity : ComponentActivity() {
         show(home.widgets.onBindResult(it.resultCode == RESULT_OK))
     }
 
+    private var isHome by mutableStateOf(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isHome = isHomeApp()
+        if (isHome && savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            startActivity(homeIntent())
+            finishAndRemoveTask()
+            return
+        }
+        replaceOpenHome()
         setContent {
             PageTheme { background, wallpaper ->
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -106,12 +118,26 @@ class MainActivity : ComponentActivity() {
                                 themes = { screen = Screen.THEMES },
                                 settings = { screen = Screen.SETTINGS },
                             )
-                            HomeScreen(home, newIntents = this, hooks) { WidgetFrame(it, app.widgets) }
+                            HomeScreen(
+                                home,
+                                newIntents = this,
+                                hooks,
+                                chooseHomeApp = if (isHome) null else ::openHomeAppChoice,
+                            ) { WidgetFrame(it, app.widgets) }
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Android keeps the home screen opened by the Home button apart from the one opened by the icon. Both would draw the
+     * same widgets, and a widget only updates in one place, so the newest one stays.
+     */
+    private fun replaceOpenHome() {
+        app.openHome?.finishAndRemoveTask()
+        app.openHome = this
     }
 
     /** Draws [content], any page, in the active theme. It gets the user's background and the wallpaper's main color. */
@@ -133,12 +159,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isHome = isHomeApp()
         updates.onResume()
     }
 
     override fun onStop() {
         app.widgets.stopListening()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (app.openHome === this) app.openHome = null
+        super.onDestroy()
     }
 
     @Deprecated("The widget service sends the result of a setup screen only here.")

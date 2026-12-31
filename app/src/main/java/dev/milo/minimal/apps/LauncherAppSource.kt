@@ -19,7 +19,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-/** The phone's launchable apps over all user profiles, from [LauncherApps]. */
+/** The phone's launchable apps over all user profiles, from [LauncherApps], without Minimal itself. */
 class LauncherAppSource(context: Context) : AppSource {
     private val appContext = context.applicationContext
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
@@ -63,7 +63,7 @@ class LauncherAppSource(context: Context) : AppSource {
 
     override fun load(): List<SourceApp> = users.userProfiles.flatMap { user ->
         val serial = users.getSerialNumberForUser(user)
-        launcherApps.getActivityList(null, user).map {
+        launcherApps.getActivityList(null, user).filter { it.componentName.packageName != appContext.packageName }.map {
             val component = it.componentName
             SourceApp(
                 AppKey(component.packageName, component.className, serial),
