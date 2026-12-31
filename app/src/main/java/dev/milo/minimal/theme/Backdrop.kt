@@ -33,7 +33,7 @@ private const val PREVIEW_SCALE = 0.55f
 private const val OUTLINE_ALPHA = 0.5f
 
 /** How far the shadow that sets text off from the wallpaper reaches. */
-private val WALLPAPER_SHADOW = 4.dp
+private val WALLPAPER_SHADOW = 3.dp
 
 /** What [Modifier.plate] paints behind a text; null in themes without a drawing behind the text. */
 internal val LocalPlate = staticCompositionLocalOf<Color?> { null }
