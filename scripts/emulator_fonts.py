@@ -65,12 +65,14 @@ class Fonts(Swipe):
         before = raw_screen()
         self.pick_font(name)
         self.show_home()
-        wait_for(f"home in {name}", lambda: raw_screen() != before)
+        # The default theme has this font already.
+        if name != "Phone sans serif":
+            wait_for(f"home in {name}", lambda: raw_screen() != before)
         file = name.lower().replace(" ", "-")
         self.screenshot(f"font-{file}-home")
         self.open_drawer()
         self.screenshot(f"font-{file}-app-list")
-        return "picked in Settings, where its name shows; home changed"
+        return "picked in Settings, where its name shows; screenshots of home and the app list"
 
     def on_theme(self, theme, font):
         self.pick_lower_theme(theme)
