@@ -3,7 +3,7 @@ package dev.milo.minimal.settings
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +72,7 @@ private fun ThemeChoice(info: ThemeInfo, isActive: Boolean, onPick: () -> Unit) 
     }
 }
 
-/** A small home screen in [theme]. Its height is fixed and its text sizes have a maximum, so any theme fits. */
+/** A small home screen in [theme]. Its text sizes have a maximum, and it only gets higher with a large system font. */
 @Composable
 private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = PreviewTheme(theme) {
     val colors = MaterialTheme.colorScheme
@@ -80,7 +80,7 @@ private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = PreviewTheme
     Column(
         Modifier
             .fillMaxWidth()
-            .height(PREVIEW_HEIGHT)
+            .heightIn(min = PREVIEW_HEIGHT)
             .clipToBounds()
             .previewPage(homeBackgroundOf(theme))
             .border(Dp.Hairline, borderColor)

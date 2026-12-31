@@ -45,7 +45,7 @@
       "additionalProperties": true,
       "properties": {
         "family": {
-          "description": "sans, serif, mono or condensed. Any other name renders as sans.",
+          "description": "A font of the phone: sans, serif, mono or condensed. Or one that comes with the app: figtree, atkinson, space-grotesk, quicksand, lora, playfair, jetbrains-mono, special-elite, oswald, caveat, orbitron or pixelify. Any other name renders as sans. The Font setting replaces it.",
           "$ref": "#/$defs/text"
         },
         "weight": { "enum": ["thin", "light", "normal", "medium", "bold", null] },

@@ -18,6 +18,9 @@ from pathlib import Path
 from emulator_icon import open_from_phone_launcher, phone_launcher
 from emulator_smoke import (
     ACTIVITY,
+    FAVORITES,
+    FOLDER,
+    FOLDER_APPS,
     PACKAGE,
     CheckFailed,
     NotTestable,
@@ -26,6 +29,7 @@ from emulator_smoke import (
     find,
     front_package,
     is_chosen,
+    long_press,
     press,
     run_and_report,
     shell,
@@ -41,6 +45,8 @@ PORT = 8099
 BUTTON = "Update Minimal"
 # v0.1.288, the first release, still has these two buttons instead.
 OLD_BUTTONS = ("Check for updates", "Download and install")
+LOOK = ("Text color: Blue", "Alignment: Center")
+NEW_NAME = "Renamed"
 # v0.1.364, the first release with this choice, names it after the other direction.
 FIRST_WITH_SWIPE_APP = 364
 OLD_OPTION = "Swipe left opens"
@@ -128,6 +134,7 @@ class InAppUpdate(Smoke):
         self.lower = lower
         self.swipe_package = None
         self.higher = higher
+        self.hidden_app = None
 
     def version(self):
         return installed_version(shell(f"dumpsys package {PACKAGE}"))
@@ -190,6 +197,54 @@ class InAppUpdate(Smoke):
 
         wait_for(f"versionCode {self.higher}", is_updated, seconds=180)
 
+    def change_look(self):
+        self.open_home_menu("Settings")
+        self.scroll_to("Larger font")
+        self.tap_label("Larger font")
+        self.wait_for_label("110 %")
+        for choice in LOOK:
+            self.scroll_to(choice)
+            self.choose(choice)
+        self.screenshot("settings-before-update")
+        return f"font size 110 %, {', '.join(LOOK)}"
+
+    def rename_and_hide(self):
+        """Renames one app and hides another, neither of them the favorite or the one in the folder."""
+        labels = [app for app in FOLDER_APPS + FAVORITES if app not in (self.favorite, self.folder_app)]
+        renamed = self.first_present(self.open_drawer(), labels)
+        long_press(self.wait_for_label(renamed))
+        self.tap_label("Rename")
+        self.wait_for_label("Save")
+        shell(f"input text {NEW_NAME}")
+        self.wait_for_label(NEW_NAME)
+        self.tap_label("Save")
+        hidden = self.first_present(self.open_drawer(), [label for label in labels if label != renamed])
+        long_press(self.wait_for_label(hidden))
+        self.tap_label("Hide")
+        wait_for(f"{hidden} gone from the list", lambda: not find(self.dump(), hidden))
+        self.hidden_app = hidden
+        return f"{renamed} is now called {NEW_NAME}, and {hidden} is hidden"
+
+    def check_apps_kept(self):
+        """Checks the favorite, the folder, the new name and the hidden app."""
+        if not (self.favorite and self.folder_app and self.hidden_app):
+            raise CheckFailed("the favorite, folder or hidden app was never made, so there is nothing to keep")
+        self.show_home()
+        self.wait_for_label(self.favorite)
+        self.check_folder()
+        self.check_background("Paper")
+        self.screenshot("home-after-update")
+        nodes = self.open_drawer()
+        if not find(nodes, NEW_NAME) or find(nodes, self.hidden_app):
+            raise CheckFailed(f"the list has no {NEW_NAME}, or it has {self.hidden_app} again")
+
+    def check_look_kept(self):
+        for choice in ("Theme colour", *LOOK):
+            self.scroll_to(choice)
+            wait_for(f"{choice} still chosen", lambda: is_chosen(self.dump(), choice))
+        self.wait_for_label("110 %")
+        self.screenshot("look-after-update")
+
     def choose_swipe_app(self):
         """Chooses the favorite as the app for the swipe, and remembers its package."""
         if self.lower < FIRST_WITH_SWIPE_APP:
@@ -227,18 +282,17 @@ class InAppUpdate(Smoke):
             raise CheckFailed("there was no update")
         if not self.is_home_app():
             raise CheckFailed("Minimal is no longer the home app")
-        self.show_home()
-        self.wait_for_label(self.favorite)
-        self.check_background("Paper")
-        self.screenshot("home-after-update")
+        self.check_apps_kept()
         self.open_home_menu("Settings")
-        wait_for("Theme colour still chosen", lambda: is_chosen(self.dump(), "Theme colour"))
+        self.wait_for_label("Font size")
+        self.check_look_kept()
         self.scroll_to(f"Installed version: 0.1.{self.higher}")
         self.scroll_to("Check once a day")
         self.screenshot("settings-after-update")
         return (
-            f"Settings shows version 0.1.{self.higher}; {self.favorite} is still on home, with the Paper theme and the "
-            "background “Theme colour”"
+            f"Settings shows version 0.1.{self.higher}; as before: {self.favorite} and “{FOLDER}” with {self.folder_app} on "
+            f"home, {NEW_NAME} in the list, {self.hidden_app} hidden, the Paper theme, “Theme colour”, font size 110 %, "
+            f"{', '.join(LOOK)}"
         )
 
     def icon(self):
@@ -252,7 +306,7 @@ class InAppUpdate(Smoke):
         return f"the higher version is in the app list of {launcher} and opens from there, with {self.favorite} on it"
 
     def set_up(self):
-        """Installs the lower version and changes a favorite, a setting and the theme."""
+        """Installs the lower version and changes all that has to survive an update."""
         shell("logcat -G 16M")
         wait_until_calm()
         clear_error_dialogs()
@@ -260,8 +314,11 @@ class InAppUpdate(Smoke):
         self.check("Start", self.start)
         self.check("Set as home app", self.become_home_app)
         self.check("Add a favorite", self.add_favorite)
+        self.check("Add a folder", self.add_folder)
+        self.check("Rename and hide an app", self.rename_and_hide)
         self.check("Theme colour background", self.theme_color_background)
         self.check("Theme Paper", lambda: self.pick_theme("Paper"))
+        self.check("Font size, text color and alignment", self.change_look)
         self.check("App for the swipe", self.choose_swipe_app)
 
 

@@ -1,9 +1,12 @@
 package dev.milo.minimal.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -99,6 +102,57 @@ class SettingsOptionsTest {
         choose("Background: Phone wallpaper")
         waitForSelected("Background: Phone wallpaper")
         assertEquals("wallpaper", stored("background"))
+    }
+
+    @Test
+    fun aFontIsPickedFromAListAndTheThemesOwnComesBack() {
+        choose("Font: Theme default")
+        for (name in listOf("Phone serif", "Figtree")) compose.waitForText(name)
+        compose.tap("Figtree")
+        waitForTheme { it.font == base.font.copy(family = "figtree") }
+        waitForStored("theme_font")
+        assertEquals("figtree", stored("theme_font"))
+
+        choose("Font: Figtree")
+        compose.tap("Phone serif")
+        waitForTheme { it.font.family == "serif" }
+
+        choose("Font: Phone serif")
+        compose.onNode(hasText("Theme default") and hasAnyAncestor(isDialog())).performClick()
+        waitForTheme { it == base }
+        waitForStored()
+    }
+
+    @Test
+    fun theLicencesOfTheFontsCanBeRead() {
+        val show = hasText("Show font licences")
+        compose.scrollSettingsTo(show)
+        compose.onNode(show).performClick()
+        compose.waitForText("Done")
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            compose.onAllNodes(hasText("Copyright", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.tap("Done")
+    }
+
+    @Test
+    fun theLicencesStayOpenWhenTheListAboveThemGrows() {
+        val show = hasText("Show font licences")
+        compose.scrollSettingsTo(show)
+        compose.onNode(show).performClick()
+        compose.waitForText("Done")
+
+        val many = (1..40).map { sourceApp("App $it") }
+        source.installed = many
+        runBlocking { many.forEach { settings.prefs.setHidden(it.key, true) } }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            settings.viewModel.hiddenApps.value.size == many.size
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test

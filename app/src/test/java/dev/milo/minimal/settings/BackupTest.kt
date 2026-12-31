@@ -11,6 +11,7 @@ import dev.milo.minimal.home.HomeLayout
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.home.UnknownItem
 import dev.milo.minimal.home.WidgetItem
+import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
@@ -90,6 +91,7 @@ class BackupTest {
         prefs.setHidden(mail, true)
         prefs.rename(chat, "Talk \"now\"")
         prefs.setThemeId("ink")
+        prefs.setThemeFont(AppFont.LORA)
         prefs.setThemeFontScale(1.1f)
         prefs.setThemeTextColor("#112233")
         prefs.setThemeAlignment(ThemeAlignment.END)
@@ -174,6 +176,7 @@ class BackupTest {
                 "hidden_apps": ["mail/Main#0"],
                 "rename:chat/Main#10": "Talk \"now\"",
                 "theme_id": "ink",
+                "theme_font": "lora",
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
                 "theme_alignment": "end",
@@ -323,6 +326,8 @@ class BackupTest {
             "background" to "1",
             "swipe_app" to "\"mail\"",
             "swipe_app" to "1",
+            "theme_font" to "\" \"",
+            "theme_font" to "1",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")
@@ -350,6 +355,16 @@ class BackupTest {
 
         assertEquals(emptySet<String>(), phone.stored().keys - "home_layout")
         assertEquals(HomeLayout(), phone.home.layout.first())
+    }
+
+    @Test
+    fun aFontOfALaterVersionShowsTheThemesOwn() = backupTest {
+        val phone = Phone(this, "phone")
+
+        phone.backup.restore(document(prefs = """{"theme_font":"wingdings"}"""))
+
+        assertEquals(null, phone.prefs.theme.first().font)
+        assertEquals("sans", phone.registry.active.value.font.family)
     }
 
     @Test

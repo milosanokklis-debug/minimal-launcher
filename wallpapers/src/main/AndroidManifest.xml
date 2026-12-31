@@ -21,5 +21,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Letters that most fonts do not have. -->
+        <activity-alias
+            android:name=".LettersActivity"
+            android:exported="true"
+            android:label="Äpfel Żółć Ωμέγα Привет 日本 שלום 😀"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

@@ -569,9 +569,9 @@ class Smoke:
 
     def open_settings(self):
         self.open_home_menu("Settings")
-        self.wait_for_label("Font size")
+        self.wait_for_label("Background")
         self.screenshot("settings")
-        return "from the home menu; the font size option shows"
+        return "from the home menu; its first option shows"
 
     def pick_theme(self, theme):
         self.open_home_menu("Themes")
@@ -614,7 +614,7 @@ class Smoke:
         pages = {
             "home": self.show_home,
             "app-list": self.open_drawer,
-            "settings": lambda: open_page("Settings", "Font size"),
+            "settings": lambda: open_page("Settings", "Background"),
             "themes": lambda: open_page("Themes", "Import theme"),
             "widgets": open_widgets,
         }
