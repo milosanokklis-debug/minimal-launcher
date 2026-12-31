@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** The least contrast of text that is easy to read: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum */
-private const val READABLE = 4.5f
+internal const val READABLE = 4.5f
 
 private val SCRIM_PERCENTS = 20..70
 

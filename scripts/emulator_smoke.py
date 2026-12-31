@@ -1,6 +1,6 @@
 """Drives Minimal on a running Android emulator over adb and reports what works.
 
-usage: emulator_smoke.py <app-debug.apk> <output folder>
+usage: emulator_smoke.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
 
 Writes report.md, screenshots, UI dumps and logcat to the output folder. Exits with 1 when an item failed.
 """
@@ -24,6 +24,8 @@ FAILED = "failed"
 NOT_TESTABLE = "not testable"
 
 THEMES = Path(__file__).parent.parent / "themes"
+WALLPAPER_ACTIVITY = f"{PACKAGE}.wallpapers/.SetWallpaperActivity"
+WALLPAPERS = ("dark", "light", "busy")
 FAVORITES = ("Clock", "Files", "Messages", "Phone")
 FOLDER_APPS = ("Calendar", "Camera", "Chrome", "Contacts")
 FOLDER = "Tools"
@@ -117,6 +119,38 @@ def shows_wallpaper(raw, theme_color):
     width, height = struct.unpack_from("<2I", raw)
     points = [(x, height * percent // 100) for x in (6, width - 7) for percent in (20, 35, 50, 65, 80)]
     return any(pixel(raw, x, y) != theme_color for x, y in points)
+
+
+def side_colors(raw):
+    """The colors of a raw screencap at places along its sides, where Minimal draws no text."""
+    width, height = struct.unpack_from("<2I", raw)
+    return [pixel(raw, x, height * percent // 100) for x in (6, width - 7) for percent in range(15, 85, 2)]
+
+
+def side_brightness(raw):
+    """How bright a raw screencap is, from 0 to 1, at the places of side_colors."""
+    return [sum(bytes.fromhex(color[1:])) / 765 for color in side_colors(raw)]
+
+
+def is_wallpaper(name, brightness):
+    """Whether [brightness] along the sides fits the test wallpaper [name]; the dark plate of the letters may hide a light one at one side."""
+    dark = sum(value < 0.25 for value in brightness) / len(brightness)
+    light = sum(value > 0.75 for value in brightness) / len(brightness)
+    return {"dark": dark > 0.9, "light": light > 0.45, "busy": dark > 0.1 and light > 0.1}[name]
+
+
+def sides_are(raw, color):
+    """Whether most places along the sides of a raw screencap have [color]."""
+    colors = side_colors(raw)
+    return colors.count(color) > len(colors) / 2
+
+
+def shows_sea(raw, water):
+    """Whether the lower part of a raw screencap is mostly [water], with letters of another color on it."""
+    width, height = struct.unpack_from("<2I", raw)
+    colors = [pixel(raw, x, y) for y in range(height * 60 // 100, height * 90 // 100, 11) for x in range(3, width, 7)]
+    share = colors.count(water) / len(colors)
+    return 0.5 < share < 0.998
 
 
 def app_problems(logcat):
@@ -239,8 +273,9 @@ def theme_background(theme):
 class Smoke:
     """One run of all items on the emulator. An item is a method that returns how it was checked, or raises."""
 
-    def __init__(self, apk, output):
+    def __init__(self, apk, wallpapers, output):
         self.apk = apk
+        self.wallpapers = wallpapers
         self.output = output
         self.results = []
         self.last_dump = ""
@@ -488,6 +523,88 @@ class Smoke:
         self.screenshot(f"home-{theme.lower()}")
         return f"its row is selected and home has its background {theme_background(theme)}"
 
+    def pick_lower_theme(self, theme):
+        """Picks [theme] in Themes, after a scroll when it is below the screen."""
+        self.open_home_menu("Themes")
+        self.wait_for_label("Import theme")
+        self.scroll_to(theme)
+        self.choose(theme)
+
+    def scroll_to(self, label):
+        """Scrolls down until [label] is well above the navigation bar."""
+        for _ in range(5):
+            nodes = self.dump()
+            left, top, right, bottom = nodes[0].bounds
+            node = find(nodes, label)
+            if node and node.center[1] < top + (bottom - top) * 80 // 100:
+                return
+            x, y = (left + right) // 2, (top + bottom) // 2
+            shell(f"input swipe {x} {y + (bottom - top) // 5} {x} {y - (bottom - top) // 5} 1000")
+        raise CheckFailed(f"“{label}” is not in the list")
+
+    def check_pages(self, prefix, is_right):
+        """Opens every page, checks its background with [is_right] and takes its screenshot."""
+
+        def open_page(choice, label):
+            self.open_home_menu(choice)
+            self.wait_for_label(label)
+
+        def open_widgets():
+            self.open_home_menu("Add widget")
+            wait_for("a widget in the list", lambda: clickable_labels(self.dump()))
+
+        pages = {
+            "home": self.show_home,
+            "app-list": lambda: self.open_drawer("left"),
+            "settings": lambda: open_page("Settings", "Font size"),
+            "themes": lambda: open_page("Themes", "Import theme"),
+            "widgets": open_widgets,
+        }
+        for page, show in pages.items():
+            show()
+            wait_for(f"the background of {prefix} behind {page}", lambda: is_right(raw_screen()))
+            self.screenshot(f"{prefix}-{page}")
+        return ", ".join(pages)
+
+    def install_wallpapers(self):
+        adb_bytes("install", "-r", self.wallpapers, timeout=300)
+        self.pick_lower_theme("Wallpaper")
+        return "“Wallpaper” picked in Themes with one tap, while Background is Theme colour"
+
+    def wallpaper_theme(self, name):
+        process = shell(f"pidof {PACKAGE}").strip()
+        shell(f"am start -n {WALLPAPER_ACTIVITY} --es name {name}")
+        # Home pressed too early keeps the activity from starting.
+        wait_for(f"the {name} wallpaper set", lambda: f"{name} is set" in shell("logcat -d -s TestWallpapers"), seconds=60)
+        pages = self.check_pages(f"wallpaper-{name}", lambda raw: is_wallpaper(name, side_brightness(raw)))
+        if shell(f"pidof {PACKAGE}").strip() != process:
+            raise CheckFailed("Minimal was restarted")
+        return f"the {name} wallpaper is at the sides of {pages}; Minimal was not restarted"
+
+    def wallpaper_menu(self):
+        nodes = self.show_home()
+        left, top, right, bottom = nodes[0].bounds
+        x, y = (left + right) // 2, top + (bottom - top) * 85 // 100
+        shell(f"input swipe {x} {y} {x} {y} 1200")
+        self.wait_for_label("Edit home")
+        self.screenshot("wallpaper-busy-menu")
+        self.tap_label("Edit home")
+        self.wait_for_label("Done")
+        self.screenshot("wallpaper-busy-edit")
+        return "screenshots of the menu and of Edit home over the busy wallpaper"
+
+    def aquatic_theme(self):
+        self.pick_lower_theme("Aquatic")
+        water = theme_background("Aquatic")
+        pages = self.check_pages("aquatic", lambda raw: sides_are(raw, water))
+        self.open_home_menu("Themes")
+        self.scroll_to("Wallpaper")
+        self.screenshot("aquatic-themes-end")
+        shell(f"am force-stop {PACKAGE}")
+        self.show_home()
+        wait_for("the sea after a force stop", lambda: shows_sea(raw_screen(), water))
+        return f"the water {water} is at the sides of {pages}; the sea is on home after a force stop"
+
     def check_background(self, theme):
         color = theme_background(theme)
         wait_for(f"the background {color} of {theme}", lambda: background() == color)
@@ -557,6 +674,11 @@ class Smoke:
         self.check("Phone wallpaper by default", self.phone_wallpaper)
         self.check("Settings opens", self.open_settings)
         self.check("Theme colour background", self.theme_color_background)
+        self.check("Wallpaper theme", self.install_wallpapers)
+        for name in WALLPAPERS:
+            self.check(f"Wallpaper theme, {name} wallpaper", lambda: self.wallpaper_theme(name))
+        self.check("Wallpaper theme, menu and edit mode", self.wallpaper_menu)
+        self.check("Aquatic theme", self.aquatic_theme)
         for theme in ("Ink", "Minimal", "Paper"):
             self.check(f"Theme {theme}", lambda: self.pick_theme(theme))
         self.check("Kept after a force stop", self.force_stop)
@@ -565,12 +687,12 @@ class Smoke:
 
 
 def main(arguments):
-    if len(arguments) != 2:
+    if len(arguments) != 3:
         sys.exit(__doc__)
-    apk, output = arguments[0], Path(arguments[1])
+    apk, wallpapers, output = arguments[0], arguments[1], Path(arguments[2])
     output.mkdir(parents=True, exist_ok=True)
     title = f"Android {shell('getprop ro.build.version.release').strip()} (API {shell('getprop ro.build.version.sdk').strip()})"
-    smoke = Smoke(apk, output)
+    smoke = Smoke(apk, wallpapers, output)
     try:
         smoke.run()
     finally:

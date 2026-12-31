@@ -11,6 +11,7 @@ data class MinimalTheme(
     val name: String,
     val colors: ThemeColors,
     val backgroundMode: BackgroundMode,
+    val backdrop: ThemeBackdrop,
     val font: ThemeFont,
     val clock: ThemeClock,
     val icons: ThemeIcons,
@@ -31,6 +32,7 @@ data class MinimalTheme(
                 divider = "#2A2A2A",
             ),
             backgroundMode = BackgroundMode.SOLID,
+            backdrop = ThemeBackdrop.NONE,
             font = ThemeFont(
                 family = "sans",
                 weight = ThemeWeight.LIGHT,
@@ -61,6 +63,14 @@ data class ThemeColors(
 enum class BackgroundMode {
     @SerialName("solid") SOLID,
     @SerialName("wallpaper") WALLPAPER,
+}
+
+/** What is behind every page, whatever the user's [Background]; each text then gets a plate that keeps it readable. */
+@Serializable
+enum class ThemeBackdrop {
+    @SerialName("none") NONE,
+    @SerialName("wallpaper") WALLPAPER,
+    @SerialName("aquatic") AQUATIC,
 }
 
 /** An unknown [family] renders as `sans`. */

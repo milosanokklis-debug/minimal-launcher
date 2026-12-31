@@ -119,7 +119,7 @@ class ThemeMappingTest {
 
     @Test
     fun textOfEachBundledThemeIsReadableOverAnyWallpaper() {
-        val themes = bundledThemes()
+        val themes = bundledThemes().filter { it.backdrop == ThemeBackdrop.NONE }
         assertEquals(setOf("ink", "minimal", "paper"), themes.map { it.id }.toSet())
 
         for (theme in themes) for (wallpaper in grays) {

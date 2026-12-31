@@ -54,7 +54,8 @@ An uninstalled app disappears from the home screen by itself. A hidden one comes
 Long-press an empty place on the home screen, then **Settings**:
 
 - **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
-  lightened just enough to read the text. **Theme colour** paints the theme's background instead.
+  lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
+  **Wallpaper** and **Aquatic** bring their own background, so there this setting does nothing.
 - Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
@@ -67,6 +68,12 @@ Long-press an empty place on the home screen, then **Settings**:
 Long-press an empty place on the home screen, then **Themes**. Each theme shows a preview; tap one to use it.
 **Import theme** adds a `.json` theme file of at most 64 KB from the phone and says what is wrong with a file it
 refuses. A theme with the same id is only replaced after you agree. **Delete** removes an imported theme.
+
+Built in are Minimal, Ink, Paper and two that go behind every page, settings included:
+
+- **Wallpaper** shows the phone's wallpaper. Each text has a small dark or light plate that follows the wallpaper's
+  colors and keeps it readable on any picture.
+- **Aquatic** is a blue sea drawn in ASCII letters.
 
 The look comes from JSON theme files: [how to write one](docs/themes.md). `docs/theme-schema.json` is the exact
 format. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from
@@ -83,7 +90,8 @@ Gradle with JDK 17: `./gradlew assembleDebug testDebugUnitTest lintDebug`.
 ## Test on an emulator
 
 The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
-main features. It runs on pull requests that change the test itself. To start it by hand: **Actions > emulator > Run
+main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme.
+It runs on pull requests that change the test itself. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result table is in the summary of the run. The screenshots and logs are under **Artifacts**, in

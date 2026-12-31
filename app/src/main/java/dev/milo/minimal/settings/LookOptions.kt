@@ -33,6 +33,8 @@ import dev.milo.minimal.home.GlyphButton
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
+import dev.milo.minimal.theme.ThemeBackdrop
+import dev.milo.minimal.theme.plate
 import dev.milo.minimal.theme.themeColor
 import dev.milo.minimal.widgets.Line
 import kotlin.math.roundToInt
@@ -62,8 +64,12 @@ private val BACKGROUNDS = mapOf(
 internal fun LookOptions(viewModel: SettingsViewModel) {
     val look by viewModel.look.collectAsState()
     Options(R.string.option_background) { group ->
-        BACKGROUNDS.forEach { (background, name) ->
-            Choice(group, name, look.background == background) { viewModel.setBackground(background) }
+        if (LocalMinimalTheme.current.backdrop == ThemeBackdrop.NONE) {
+            BACKGROUNDS.forEach { (background, name) ->
+                Choice(group, name, look.background == background) { viewModel.setBackground(background) }
+            }
+        } else {
+            Line(stringResource(R.string.background_backdrop), MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     FontSize(look.fontScale, viewModel::setFontScale)
@@ -87,6 +93,7 @@ private fun FontSize(scale: Float, onChange: (Float?) -> Unit) = Options(R.strin
     Step(R.string.edit_minus, R.string.font_smaller, (tenths - 1) / 10f)
     Text(
         stringResource(R.string.font_percent, tenths * 10),
+        Modifier.plate(),
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyLarge,
     )
@@ -145,6 +152,7 @@ private fun Choice(group: String, @StringRes name: Int, isSelected: Boolean, onC
     ) {
         Text(
             stringResource(name),
+            Modifier.plate(),
             color = if (isSelected) colors.primary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -164,6 +172,7 @@ private fun Swatch(color: String, label: String, isSelected: Boolean, onClick: (
         Box(
             Modifier
                 .size(28.dp)
+                .plate()
                 .background(themeColor(color))
                 .border(if (isSelected) 3.dp else 1.dp, if (isSelected) colors.primary else colors.outline),
         )

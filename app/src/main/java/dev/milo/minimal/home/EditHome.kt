@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +38,7 @@ import androidx.compose.ui.zIndex
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
 import kotlin.math.abs
+import dev.milo.minimal.theme.plate
 
 /** The home column with a handle to move each row and a button to remove it. Folders still open and close. */
 @Composable
@@ -47,7 +49,7 @@ fun EditHome(
     onToggleFolder: (String) -> Unit,
     onDone: () -> Unit,
 ) {
-    TextButton(onDone) { Text(stringResource(R.string.done)) }
+    TextButton(onDone) { Text(stringResource(R.string.done), Modifier.plate()) }
     EditList(
         rows,
         id = { it.id },
@@ -101,6 +103,7 @@ private fun HeightControls(name: String, heightDp: Int, onResize: (Int) -> Unit)
     GlyphButton(stringResource(R.string.edit_minus), stringResource(R.string.edit_shorter, name)) { onResize(-1) }
     Text(
         heightDp.toString(),
+        Modifier.plate(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyLarge,
     )
@@ -216,7 +219,7 @@ private fun EditRow(
         )
         Text(
             name,
-            nameModifier.weight(1f),
+            nameModifier.weight(1f).wrapContentWidth(Alignment.Start).plate(),
             color = MaterialTheme.colorScheme.onBackground,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
@@ -243,7 +246,7 @@ private fun Glyph(text: String, modifier: Modifier) =
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         Text(
             text,
-            Modifier.clearAndSetSemantics {},
+            Modifier.plate().clearAndSetSemantics {},
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )

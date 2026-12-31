@@ -2,7 +2,6 @@ package dev.milo.minimal.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -34,6 +33,8 @@ import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.homeBackgroundOf
+import dev.milo.minimal.theme.page
+import dev.milo.minimal.theme.plate
 import dev.milo.minimal.widgets.Line
 
 const val SETTINGS_TAG = "settings"
@@ -66,7 +67,7 @@ fun SettingsScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(homeBackgroundOf(theme))
+            .page(homeBackgroundOf(theme))
             .safeDrawingPadding()
             .padding(horizontal = screenMargin(theme))
             .testTag(SETTINGS_TAG),
@@ -123,13 +124,13 @@ private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -
 
 @Composable
 private fun ActionButton(@StringRes name: Int, onClick: () -> Unit) =
-    TextButton(onClick) { Text(stringResource(name)) }
+    TextButton(onClick) { Text(stringResource(name), Modifier.plate()) }
 
 @Composable
 private fun HiddenAppRow(name: String, onUnhide: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     val label = stringResource(R.string.hidden_unhide_named, name)
     Line(name, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
     TextButton(onUnhide, Modifier.semantics { contentDescription = label }) {
-        Text(stringResource(R.string.hidden_unhide))
+        Text(stringResource(R.string.hidden_unhide), Modifier.plate())
     }
 }

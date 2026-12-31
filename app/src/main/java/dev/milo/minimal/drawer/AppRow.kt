@@ -35,6 +35,7 @@ import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeIcons
+import dev.milo.minimal.theme.plate
 
 const val ICON_TAG = "appIcon"
 
@@ -107,6 +108,7 @@ internal fun ListRow(
         icon()
         Text(
             text,
+            Modifier.plate(),
             color = MaterialTheme.colorScheme.onBackground,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,

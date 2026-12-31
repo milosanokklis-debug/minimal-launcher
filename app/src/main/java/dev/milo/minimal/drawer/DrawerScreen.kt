@@ -1,7 +1,6 @@
 package dev.milo.minimal.drawer
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
+import dev.milo.minimal.theme.page
+import dev.milo.minimal.theme.plate
 
 /** The full-screen app list with its search. Asks to be closed on back and after launching an app. */
 @Composable
@@ -62,7 +63,7 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .page(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
     ) {
         SearchField(
@@ -104,7 +105,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -
     BasicTextField(
         query,
         onQuery,
-        modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp),
+        modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp).plate(),
         textStyle = style,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onSubmit() }),

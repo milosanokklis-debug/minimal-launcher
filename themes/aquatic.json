@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "aquatic",
+  "name": "Aquatic",
+  "colors": {
+    "background": "#04203D",
+    "text": "#E3F4FF",
+    "dimText": "#8CC4E8",
+    "accent": "#5CE1FF",
+    "divider": "#2F7FB0"
+  },
+  "backgroundMode": "solid",
+  "backdrop": "aquatic",
+  "font": {
+    "family": "mono",
+    "weight": "normal",
+    "labelSp": 18,
+    "headerSp": 22,
+    "clockSp": 56,
+    "dateSp": 16
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 14 }
+}
