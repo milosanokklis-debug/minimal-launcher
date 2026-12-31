@@ -6,10 +6,11 @@ Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 """
 
 import sys
+from itertools import cycle
 from pathlib import Path
 from typing import NamedTuple
 
-from emulator_smoke import find, press, run_and_report, shell, wait_for
+from emulator_smoke import TEXT_COLORS, find, press, raw_screen, run_and_report, shell, shows_text_in, wait_for
 from emulator_swipe import CAMERA, OPTION, Swipe
 
 
@@ -87,13 +88,26 @@ class Screens(Swipe):
         size = f"{screen.width * 160 // screen.density} x {screen.height * 160 // screen.density} dp, font scale {screen.font_scale}"
         return f"{size}: swipe right opens all apps, swipe left the camera; Settings reaches the choice of the app"
 
+    def on_wallpaper(self, screen, color):
+        """Picks the Wallpaper theme and a text color for it on [screen]."""
+        self.pick_lower_theme("Wallpaper")
+        self.pick_text_color(color)
+        self.screenshot(f"{screen.name}-wallpaper-text-color")
+        self.show_home()
+        wait_for(f"{color} text on home", lambda: shows_text_in(raw_screen(), TEXT_COLORS[color]))
+        self.screenshot(f"{screen.name}-wallpaper-home")
+        self.open_drawer()
+        self.screenshot(f"{screen.name}-wallpaper-app-list")
+        return f"picked in Themes, with the text color {color} below it, which home has"
+
     def run(self):
         shell("settings put system accelerometer_rotation 0")
         # The note about an update comes late to Settings and moves what is about to be tapped.
         shell("svc wifi disable; svc data disable")
         self.set_up()
-        for screen in self.screens:
+        for screen, color in zip(self.screens, cycle(TEXT_COLORS)):
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
+            self.check(f"Wallpaper theme on {screen.name}", lambda: self.on_wallpaper(screen, color))
         self.check("No crash or ANR", self.no_problems)
 
 
