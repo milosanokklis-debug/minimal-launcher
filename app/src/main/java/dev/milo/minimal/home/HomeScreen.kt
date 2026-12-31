@@ -80,7 +80,8 @@ private enum class FolderPopup { MENU, RENAME, APPS }
 
 /**
  * The clock, the date and the home column, which can be edited. A new intent, as Home sends, closes everything that is
- * open on it. A swipe down opens [shade]. [widget] draws a widget item.
+ * open on it. A swipe down opens [shade]. [widget] draws a widget item. [chooseHomeApp] leads to Android's choice of the
+ * home app; it is null while Minimal is the home app, and only then back stays on this screen.
  */
 @Composable
 fun HomeScreen(
@@ -88,6 +89,7 @@ fun HomeScreen(
     newIntents: OnNewIntentProvider,
     hooks: HomeMenuHooks = HomeMenuHooks(),
     shade: NotificationShade = LocalContext.current.let { remember(it) { SystemNotificationShade(it) } },
+    chooseHomeApp: (() -> Unit)? = null,
     widget: @Composable (WidgetItem) -> Unit = {},
 ) {
     val theme = LocalMinimalTheme.current
@@ -107,7 +109,7 @@ fun HomeScreen(
         homePresses++
         viewModel.clearFolderPick()
     }
-    BackHandler { isEditing = false }
+    BackHandler(enabled = isEditing || chooseHomeApp == null) { isEditing = false }
 
     fun toggleFolder(id: String) {
         if (!openFolders.remove(id)) openFolders += id
@@ -145,6 +147,7 @@ fun HomeScreen(
             if (isEditing) {
                 EditHome(rows, viewModel, openFolders, ::toggleFolder, onDone = { isEditing = false })
             } else {
+                chooseHomeApp?.let { HomeAppHint(it) }
                 rows.forEach { row ->
                     key(row.id) {
                         when (row) {
