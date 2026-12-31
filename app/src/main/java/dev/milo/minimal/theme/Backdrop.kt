@@ -1,6 +1,8 @@
 package dev.milo.minimal.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,6 +32,9 @@ internal val PLATE_OUTSET = DpSize(8.dp, 3.dp)
 private val PLATE_CORNER = 6.dp
 
 private const val PREVIEW_SCALE = 0.55f
+/** How much of a drawing is hidden behind the bars of Android. */
+private const val BAR_VEIL = 0.8f
+
 private const val OUTLINE_ALPHA = 0.5f
 
 /** How far the shadow that sets text off from the wallpaper reaches. */
@@ -137,9 +142,21 @@ internal fun Modifier.page(color: Color): Modifier {
     val theme = LocalMinimalTheme.current
     val art = theme.backdrop.art
     return when {
-        art != null -> asciiArt(theme, art)
+        art != null -> asciiArt(theme, art).fadedBehindBars(themeColor(theme.colors.background).copy(alpha = BAR_VEIL))
         theme.backdrop == ThemeBackdrop.WALLPAPER -> this
         else -> background(color)
+    }
+}
+
+/** Paints [veil] behind Android's status and navigation bars, so that a drawing does not hide their icons. */
+@Composable
+private fun Modifier.fadedBehindBars(veil: Color): Modifier {
+    val density = LocalDensity.current
+    val top = WindowInsets.systemBars.getTop(density).toFloat()
+    val bottom = WindowInsets.systemBars.getBottom(density).toFloat()
+    return drawBehind {
+        drawRect(veil, size = Size(size.width, top))
+        drawRect(veil, Offset(0f, size.height - bottom), Size(size.width, bottom))
     }
 }
 
