@@ -1,7 +1,7 @@
 # Minimal
 
 A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text
-on the background of a theme; swipe sideways anywhere for all apps.
+over the phone's wallpaper; swipe sideways anywhere for all apps.
 It uses the network only for updates. Android 8.0 (API 26) or newer.
 
 ## Install
@@ -70,10 +70,9 @@ An uninstalled app disappears from the home screen by itself. A hidden one comes
 
 Long-press an empty place on the home screen, then **Settings**:
 
-- **Background**: a theme you pick shows its own background. **Phone wallpaper** shows your wallpaper behind the home
-  screen and all apps instead, darkened or lightened just enough to read the text, until you pick a theme again.
-  **Theme colour** always paints the theme's background color. The themes **Wallpaper** and **Aquatic** go behind every
-  page, so there this setting does nothing.
+- **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
+  lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
+  **Wallpaper** and **Aquatic** bring their own background, so there this setting does nothing.
 - Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
@@ -113,17 +112,14 @@ with the key in the repository's Actions secrets (`RELEASE_KEYSTORE_BASE64` inst
 ## Test on an emulator
 
 The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
-main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the themes over them, and
-updates a release APK from inside the app to a higher version, with throwaway keys and a local server. The
-**kept-settings** jobs fill in v0.1.309, install this version over it and check that nothing is lost.
+main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
+updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, **update-report-api-26** and **-35**, and **kept-settings-report-…**.
+**emulator-report-api-26** and **-35**, and **update-report-api-26** and **-35**.
 
-The **published-update** workflow tries a real update: it installs an older release from its public link, picks the
-Minimal theme over a bright wallpaper, adds a favorite, a folder, a renamed and a hidden app and other settings, and
-updates to the newest release with the button in Settings, on both Android versions. It does so with **Background**
-never touched and with **Phone wallpaper** tapped there. Start it by hand after a release, with the tag of the older one,
-such as `v0.1.309`.
+The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
+theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it
+by hand after a release, with the tag of the older one, such as `v0.1.288`.

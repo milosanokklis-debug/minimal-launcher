@@ -34,7 +34,6 @@ import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.ThemeAlignment
 import dev.milo.minimal.theme.ThemeBackdrop
-import dev.milo.minimal.theme.ownBackgroundOf
 import dev.milo.minimal.theme.plate
 import dev.milo.minimal.theme.themeColor
 import dev.milo.minimal.widgets.Line
@@ -65,11 +64,9 @@ private val BACKGROUNDS = mapOf(
 internal fun LookOptions(viewModel: SettingsViewModel) {
     val look by viewModel.look.collectAsState()
     Options(R.string.option_background) { group ->
-        val theme = LocalMinimalTheme.current
-        if (theme.backdrop == ThemeBackdrop.NONE) {
-            val shown = look.background ?: ownBackgroundOf(theme)
+        if (LocalMinimalTheme.current.backdrop == ThemeBackdrop.NONE) {
             BACKGROUNDS.forEach { (background, name) ->
-                Choice(group, name, shown == background) { viewModel.setBackground(background) }
+                Choice(group, name, look.background == background) { viewModel.setBackground(background) }
             }
         } else {
             Line(stringResource(R.string.background_backdrop), MaterialTheme.colorScheme.onSurfaceVariant)
