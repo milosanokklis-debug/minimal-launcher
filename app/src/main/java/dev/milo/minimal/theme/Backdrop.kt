@@ -34,6 +34,14 @@ private val PLATE_PERCENTS = 70..100
 internal val PLATE_OUTSET = DpSize(8.dp, 3.dp)
 private val PLATE_CORNER = 6.dp
 
+private const val PREVIEW_SCALE = 0.55f
+
+/** How much of a drawing is hidden behind the bars of Android. */
+private const val BAR_VEIL = 0.8f
+
+/** How bright a drawing is on a page full of text. Its remains between the texts would look like text themselves. */
+private const val QUIET = 0.4f
+
 private const val OUTLINE_ALPHA = 0.5f
 
 /** What [Modifier.plate] paints behind a text; null in themes without a backdrop. */
@@ -140,17 +148,28 @@ internal fun hasLightPage(): Boolean {
     return if (plate == null) hasLightBackground(theme) else plate.luminance() > 0.5f
 }
 
-/** What a whole page has behind it: the theme's backdrop, or [color] when it has none. */
+/** What a whole page has behind it: the theme's backdrop, or [color] when it has none. A drawing is faint if [isQuiet]. */
 @Composable
-internal fun Modifier.page(color: Color): Modifier {
+internal fun Modifier.page(color: Color, isQuiet: Boolean = false): Modifier {
     val theme = LocalMinimalTheme.current
-    return when (theme.backdrop) {
-        ThemeBackdrop.NONE -> background(color)
-        ThemeBackdrop.WALLPAPER -> barPlates()
-        ThemeBackdrop.AQUATIC -> {
-            val density = LocalDensity.current
-            sea(theme, WindowInsets.systemBars.getTop(density), WindowInsets.systemBars.getBottom(density))
-        }
+    val art = theme.backdrop.art
+    return when {
+        art != null -> asciiArt(theme, art, strength = if (isQuiet) QUIET else 1f)
+            .fadedBehindBars(themeColor(theme.colors.background).copy(alpha = BAR_VEIL))
+        theme.backdrop == ThemeBackdrop.WALLPAPER -> barPlates()
+        else -> background(color)
+    }
+}
+
+/** Paints [veil] behind Android's status and navigation bars, so that a drawing does not hide their icons. */
+@Composable
+private fun Modifier.fadedBehindBars(veil: Color): Modifier {
+    val density = LocalDensity.current
+    val top = WindowInsets.systemBars.getTop(density).toFloat()
+    val bottom = WindowInsets.systemBars.getBottom(density).toFloat()
+    return drawBehind {
+        drawRect(veil, size = Size(size.width, top))
+        drawRect(veil, Offset(0f, size.height - bottom), Size(size.width, bottom))
     }
 }
 
@@ -158,12 +177,18 @@ internal fun Modifier.page(color: Color): Modifier {
 @Composable
 internal fun Modifier.previewPage(color: Color): Modifier {
     val theme = LocalMinimalTheme.current
-    return when (theme.backdrop) {
-        ThemeBackdrop.NONE -> background(color)
-        ThemeBackdrop.WALLPAPER -> drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
-        ThemeBackdrop.AQUATIC -> sea(theme, top = 0, bottom = 0, scale = 0.6f)
+    val art = theme.backdrop.art
+    return when {
+        art != null -> asciiArt(theme, art, PREVIEW_SCALE)
+        theme.backdrop == ThemeBackdrop.WALLPAPER -> drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
+        else -> background(color)
     }
 }
+
+/** Keeps a drawing away from a widget, whose thin parts would get lost in it. */
+@Composable
+internal fun Modifier.clearOfArt(): Modifier =
+    if (LocalMinimalTheme.current.backdrop.art == null) this else then(ArtCutoutElement(DpSize.Zero))
 
 /** Keeps Android's own icons at the edges of the screen visible over the wallpaper. */
 @Composable
@@ -185,19 +210,23 @@ private fun Modifier.barPlates(): Modifier {
     }
 }
 
-/** Over the sea, the plates of two rows meet, so no half letters are left between them; they never reach the next text. */
+/** Over a drawing, the plates of two rows meet, so nothing of it is left between them. */
 @Composable
 private fun pageOutset(): DpSize {
     val theme = LocalMinimalTheme.current
     val gap = theme.spacing.rowDp.dp
-    if (theme.backdrop != ThemeBackdrop.AQUATIC) return PLATE_OUTSET
+    if (theme.backdrop.art == null) return PLATE_OUTSET
     return DpSize(gap.coerceIn(PLATE_OUTSET.width, 12.dp), maxOf(PLATE_OUTSET.height, gap / 2))
 }
 
-/** Over a backdrop, paints what makes the text in this layout readable, larger than it by [outset]. Every text on a page needs it. */
+/**
+ * Over a backdrop, makes the text in this layout readable, also [outset] around it: with a filled shape over the
+ * wallpaper, and with a gap in the drawing over a drawing. Every text on a page needs it.
+ */
 @Composable
 internal fun Modifier.plate(outset: DpSize = pageOutset()): Modifier {
     val color = LocalPlate.current ?: return this
+    if (LocalMinimalTheme.current.backdrop.art != null) return then(ArtCutoutElement(outset))
     return drawBehind {
         val x = outset.width.toPx()
         val y = outset.height.toPx()

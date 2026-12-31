@@ -73,7 +73,7 @@ fun SettingsScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .page(homeBackgroundOf(theme))
+            .page(homeBackgroundOf(theme), isQuiet = true)
             .safeDrawingPadding()
             .padding(horizontal = screenMargin(theme))
             .testTag(SETTINGS_TAG),

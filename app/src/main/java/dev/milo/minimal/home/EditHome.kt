@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.milo.minimal.R
 import dev.milo.minimal.theme.LocalMinimalTheme
-import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.plate
 import kotlin.math.abs
 
@@ -238,8 +237,8 @@ private fun EditRow(
 internal fun GlyphButton(glyph: String, label: String, enabled: Boolean = true, onClick: () -> Unit) = Glyph(
     glyph,
     Modifier.clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-    // Without a frame, a sign reads as a part of the fish and waves around it.
-    isFramed = LocalMinimalTheme.current.backdrop == ThemeBackdrop.AQUATIC,
+    // Without a frame, a sign reads as a part of the drawing around it.
+    isFramed = LocalMinimalTheme.current.backdrop.art != null,
 )
 
 private fun accessibilityAction(label: String, action: () -> Unit) = CustomAccessibilityAction(label) {
