@@ -1,7 +1,6 @@
 package dev.milo.minimal.settings
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -57,7 +56,7 @@ class BackupTest {
     /** One phone's setup, stored under [name]. */
     private inner class Phone(scope: TestScope, name: String) {
         val themes: File = temporary.root.resolve("$name-themes")
-        val data: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+        val data: DataStore<Preferences> = settingsStore(scope.backgroundScope) {
             temporary.root.resolve("$name.preferences_pb")
         }
         val prefs = UserPrefs(data)

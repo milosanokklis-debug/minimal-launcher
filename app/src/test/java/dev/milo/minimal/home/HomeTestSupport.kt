@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.milo.minimal.apps.AppRepository
@@ -20,6 +19,7 @@ import dev.milo.minimal.apps.AppSource
 import dev.milo.minimal.drawer.DrawerViewModel
 import dev.milo.minimal.drawer.waitForText
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.widgets.FakeWidgetHost
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +33,7 @@ typealias HomeRule = AndroidComposeTestRule<*, out ComponentActivity>
 /** The real home screen parts over [source]; the settings live in [folder]. */
 class HomeFixture(source: AppSource, folder: TemporaryFolder) {
     private val scope = CoroutineScope(Dispatchers.Default)
-    private val data = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+    private val data = settingsStore(scope) { folder.root.resolve("settings.preferences_pb") }
     private val repository = AppRepository(source, UserPrefs(data), scope, { Locale.US })
     val store = HomeStore(data)
     val widgetHost = FakeWidgetHost()

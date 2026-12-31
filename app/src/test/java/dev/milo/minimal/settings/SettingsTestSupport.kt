@@ -5,7 +5,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import dev.milo.minimal.apps.AppRepository
@@ -77,7 +76,7 @@ class SettingsFixture(
     }
 
     private fun store(folder: TemporaryFolder, name: String) =
-        PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("$name.preferences_pb") }
+        settingsStore(scope) { folder.root.resolve("$name.preferences_pb") }
 
     init {
         runBlocking { registry.reload() }

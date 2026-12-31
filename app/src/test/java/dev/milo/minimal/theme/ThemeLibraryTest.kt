@@ -1,7 +1,7 @@
 package dev.milo.minimal.theme
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.settings.settingsStore
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -29,7 +29,7 @@ class ThemeLibraryTest {
 
     private fun libraryTest(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val io = UnconfinedTestDispatcher(testScheduler)
-        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+        val store = settingsStore(backgroundScope) {
             File(temporary.root, "settings.preferences_pb")
         }
         registry = ThemeRegistry(FolderThemeSource(themes), bundled, UserPrefs(store), backgroundScope, io)

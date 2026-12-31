@@ -1,12 +1,12 @@
 package dev.milo.minimal.home
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.settings.settingsStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -39,7 +39,7 @@ class HomeStoreTest {
     private val notes = AppKey("notes", "Main", 0)
     private val chat = AppKey("chat", "Main", 10)
 
-    private fun TestScope.dataStore() = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+    private fun TestScope.dataStore() = settingsStore(backgroundScope) {
         folder.root.resolve("settings.preferences_pb")
     }
 

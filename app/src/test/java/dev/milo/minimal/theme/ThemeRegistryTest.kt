@@ -1,13 +1,13 @@
 package dev.milo.minimal.theme
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.milo.minimal.settings.ThemePrefs
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.settings.settingsStore
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +36,7 @@ class ThemeRegistryTest {
     private fun theme(id: String, name: String) = file("$id.json", """{"id": "$id", "name": "$name"}""")
 
     private fun TestScope.store(): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "settings.preferences_pb") }
+        settingsStore(backgroundScope) { File(folder.root, "settings.preferences_pb") }
 
     private fun TestScope.registry(
         imported: ThemeSource = FakeSource(),
