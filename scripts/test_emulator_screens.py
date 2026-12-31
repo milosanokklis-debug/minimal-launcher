@@ -15,6 +15,12 @@ class ScreenSet(unittest.TestCase):
             self.assertIn(f"{screen.name}-landscape", names)
         self.assertLessEqual({0.85, 1.0, 2.0}, {screen.font_scale for screen in every})
 
+    def test_a_page_fills_its_screen_beside_the_navigation_bar_only(self):
+        small = screens.UPRIGHT[0].landscape
+        self.assertTrue(screens.fills((0, 0, 1280, 720), small))
+        self.assertTrue(screens.fills((0, 0, 1184, 720), small))
+        self.assertFalse(screens.fills((0, 0, 720, 1280), small))
+
     def test_landscape_swaps_the_sides(self):
         self.assertEqual((1280, 720), screens.UPRIGHT[0].landscape[1:3])
 

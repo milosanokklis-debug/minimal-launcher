@@ -44,6 +44,12 @@ GROUPS = {
 }
 
 
+def fills(bounds, screen):
+    """Whether a page with [bounds] is as large as [screen], except for the bars that Android may keep free of it."""
+    left, top, right, bottom = bounds
+    return all(0.8 * size <= shown <= size for shown, size in ((right - left, screen.width), (bottom - top, screen.height)))
+
+
 class Screens(Swipe):
     def __init__(self, apk, wallpapers, output, screens):
         super().__init__(apk, wallpapers, output)
@@ -56,7 +62,7 @@ class Screens(Swipe):
 
         def is_drawn():
             nodes = self.dump()
-            return find(nodes, "All apps") and nodes[0].bounds[2] == screen.width
+            return find(nodes, "All apps") and fills(nodes[0].bounds, screen)
 
         press("KEYCODE_HOME")
         wait_for(f"home on {screen.width}x{screen.height}", is_drawn, seconds=60)
