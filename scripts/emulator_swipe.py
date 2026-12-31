@@ -16,6 +16,7 @@ from emulator_smoke import (
     Smoke,
     adb_bytes,
     clear_error_dialogs,
+    find,
     front_package,
     navigation,
     run_and_report,
@@ -79,10 +80,24 @@ class Swipe(Smoke):
         self.scroll_to(f"{OPTION}: {name}")
         return self.dump()
 
+    def open_app_list(self, current):
+        """Taps the swipe's app, [current], in Settings, which has to be open."""
+        option = f"{OPTION}: {current}"
+
+        def is_open():
+            if find(self.dump(), CAMERA):
+                return True
+            # The note about an update comes late to Settings and moves the option: the tap may miss it.
+            self.scroll_to(option)
+            self.tap_label(option)
+            time.sleep(ANIMATION)
+            return find(self.dump(), CAMERA)
+
+        wait_for("the list of apps for the swipe", is_open, seconds=60)
+
     def choose_app(self, current, app):
         self.open_option(current)
-        self.tap_label(f"{OPTION}: {current}")
-        self.wait_for_label(CAMERA)
+        self.open_app_list(current)
         self.screenshot("swipe-app-list")
         self.scroll_to(app)
         self.tap_label(app)

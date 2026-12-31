@@ -13,6 +13,10 @@ from emulator_smoke import find, press, run_and_report, shell, wait_for
 from emulator_swipe import CAMERA, OPTION, Swipe
 
 
+# Android 8 makes a screen at most twice as wide as the real one, which has 1080 pixels.
+WIDEST = 2160
+
+
 class Screen(NamedTuple):
     name: str
     width: int
@@ -22,7 +26,14 @@ class Screen(NamedTuple):
 
     @property
     def landscape(self):
-        return self._replace(name=f"{self.name}-landscape", width=self.height, height=self.width)
+        """The same size in dp on its side, with fewer pixels where it would be wider than [WIDEST]."""
+        scale = min(1, WIDEST / self.height)
+        return self._replace(
+            name=f"{self.name}-landscape",
+            width=round(self.height * scale),
+            height=round(self.width * scale),
+            density=round(self.density * scale),
+        )
 
 
 UPRIGHT = (
@@ -56,8 +67,7 @@ class Screens(Swipe):
         self.screens = screens
 
     def set_screen(self, screen):
-        shell(f"settings put system user_rotation {int(screen.width > screen.height)}")
-        shell(f"wm size {min(screen.width, screen.height)}x{max(screen.width, screen.height)}")
+        shell(f"wm size {screen.width}x{screen.height}")
         shell(f"wm density {screen.density}")
         shell(f"settings put system font_scale {screen.font_scale}")
 
@@ -79,8 +89,7 @@ class Screens(Swipe):
         self.wait_for_camera()
         self.open_option("Camera")
         self.screenshot(f"{screen.name}-settings")
-        self.tap_label(f"{OPTION}: Camera")
-        self.wait_for_label(CAMERA)
+        self.open_app_list("Camera")
         self.wait_for_label("Cancel")
         self.screenshot(f"{screen.name}-swipe-app-list")
         self.tap_label("Cancel")
@@ -88,9 +97,6 @@ class Screens(Swipe):
         return f"{size}: swipe right opens all apps, swipe left the camera; Settings reaches the choice of the app"
 
     def run(self):
-        shell("settings put system accelerometer_rotation 0")
-        # The note about an update comes late to Settings and moves what is about to be tapped.
-        shell("svc wifi disable; svc data disable")
         self.set_up()
         for screen in self.screens:
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
