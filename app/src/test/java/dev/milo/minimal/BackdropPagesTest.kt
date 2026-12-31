@@ -194,6 +194,25 @@ class BackdropPagesTest {
     }
 
     @Test
+    fun theDrawingLeavesRoomAroundEachTextAlsoAfterScrolling() {
+        val settings = SettingsFixture(folder, themeFile("aquatic"))
+        show("aquatic") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {}) }
+        val water = android.graphics.Color.parseColor("#04203D")
+        fun assertRoomAround(text: String) {
+            val box = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val screen = draw()
+            for (y in box.top.toInt()..box.bottom.toInt()) for (x in listOf(box.left.toInt() - 4, box.right.toInt() + 4)) {
+                assertEquals("beside $text at $x, $y", water, screen.getPixel(x, y))
+            }
+        }
+
+        compose.waitForText("Font size")
+        assertRoomAround("Font size")
+        compose.scrollSettingsTo(hasText("Check once a day"))
+        assertRoomAround("Installed version: ${BuildConfig.VERSION_NAME}")
+    }
+
+    @Test
     fun pickingAThemeKeepsThePageOpen() {
         var theme by mutableStateOf(MinimalTheme.BuiltIn)
         var starts = 0

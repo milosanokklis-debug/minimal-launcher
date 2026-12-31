@@ -201,7 +201,7 @@ private fun Modifier.barPlates(): Modifier {
     }
 }
 
-/** Over a drawing, the plates of two rows meet, so no half letters are left between them; they never reach the next text. */
+/** Over a drawing, the plates of two rows meet, so nothing of it is left between them. */
 @Composable
 private fun pageOutset(): DpSize {
     val theme = LocalMinimalTheme.current
@@ -210,10 +210,14 @@ private fun pageOutset(): DpSize {
     return DpSize(gap.coerceIn(PLATE_OUTSET.width, 12.dp), maxOf(PLATE_OUTSET.height, gap / 2))
 }
 
-/** Over a backdrop, paints what makes the text in this layout readable, larger than it by [outset]. Every text on a page needs it. */
+/**
+ * Over a backdrop, makes the text in this layout readable, also [outset] around it: with a filled shape over the
+ * wallpaper, and with a gap in the drawing over a drawing. Every text on a page needs it.
+ */
 @Composable
 internal fun Modifier.plate(outset: DpSize = pageOutset()): Modifier {
     val color = LocalPlate.current ?: return this
+    if (LocalMinimalTheme.current.backdrop.art != null) return then(ArtCutoutElement(outset))
     return drawBehind {
         val x = outset.width.toPx()
         val y = outset.height.toPx()

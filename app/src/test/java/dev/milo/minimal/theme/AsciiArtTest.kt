@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.util.SizeF
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -108,6 +109,17 @@ class AsciiArtTest(private val backdrop: ThemeBackdrop) {
             assertTrue("no bars at the right edge", inkOfBars.first().isNotEmpty())
             assertEquals("the bars are not in line", 1, inkOfBars.toSet().size)
         }
+    }
+
+    @Test
+    fun aTextTakesWholeLettersAndTheShortRestsBetweenTexts() {
+        val grid = ArtGrid(100, 200, SizeF(10f, 10f))
+        val texts = listOf(Rect(12f, 11f, 48f, 19f), Rect(12f, 51f, 48f, 59f), Rect(12f, 111f, 48f, 120f))
+        val rows = freePlaces(grid, texts).map { row -> row.joinToString("") { if (it) "x" else "." } }
+
+        val besideText = ".xxxx....."
+        val open = ".........."
+        assertEquals(listOf(open) + List(5) { besideText } + List(5) { open } + besideText + List(8) { open }, rows)
     }
 
     @Test

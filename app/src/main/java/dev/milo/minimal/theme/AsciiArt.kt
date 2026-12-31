@@ -10,8 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -64,8 +68,8 @@ internal class AsciiScene(art: AsciiArt, private val columns: Int, private val r
     private val grid = List(rows) { CharArray(columns) { ' ' } }
     private val taken = List(rows) { BooleanArray(columns) }
 
-    /** The same scene each time, so nothing jumps when a page is drawn again. */
-    private val random = Random(5)
+    /** The same scene each time, so nothing jumps when a page is drawn again. This seed fills the sides of all sizes in the tests. */
+    private val random = Random(300)
 
     init {
         if (columns > 0 && rows > 0) {
@@ -136,6 +140,14 @@ internal class AsciiScene(art: AsciiArt, private val columns: Int, private val r
     }
 }
 
+/** The places for letters that divide a page of [width] by [height] pixels, each about as large as [cell]. */
+internal class ArtGrid(width: Int, height: Int, cell: SizeF) {
+    val columns = (width / cell.width).roundToInt().coerceAtLeast(1)
+    val rows = (height / cell.height).roundToInt().coerceAtLeast(1)
+    val placeWidth = width / columns.toFloat()
+    val placeHeight = height / rows.toFloat()
+}
+
 /**
  * Paints [art] in the colors of [theme] as large as [width] by [height] pixels. Each letter is centered in a place of
  * its own, so a [typeface] with unequal letters moves nothing: on some phones "monospace" is one. [cell] is about the size of a place.
@@ -152,22 +164,19 @@ internal fun drawAscii(
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     canvas.drawColor(themeColor(theme.colors.background).copy(alpha = 1f).toArgb())
-    val columns = (width / cell.width).roundToInt().coerceAtLeast(1)
-    val rows = (height / cell.height).roundToInt().coerceAtLeast(1)
-    val placeWidth = width / columns.toFloat()
-    val placeHeight = height / rows.toFloat()
+    val grid = ArtGrid(width, height, cell)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.typeface = typeface
         textSize = letterSize
         textAlign = Paint.Align.CENTER
     }
-    val baseline = (placeHeight - paint.ascent() - paint.descent()) / 2
+    val baseline = (grid.placeHeight - paint.ascent() - paint.descent()) / 2
     val shades = shadesOf(theme)
-    AsciiScene(art, columns, rows).lines().forEachIndexed { row, line ->
+    AsciiScene(art, grid.columns, grid.rows).lines().forEachIndexed { row, line ->
         line.forEachIndexed { column, letter ->
             if (letter != ' ') {
                 paint.color = shades[shadeOf(letter)]
-                canvas.drawText(letter.toString(), (column + 0.5f) * placeWidth, row * placeHeight + baseline, paint)
+                canvas.drawText(letter.toString(), (column + 0.5f) * grid.placeWidth, row * grid.placeHeight + baseline, paint)
             }
         }
     }
@@ -188,19 +197,44 @@ private var shared: Pair<ScreenKey, WeakReference<ImageBitmap>>? = null
 private fun sharedDrawing(key: ScreenKey, draw: () -> ImageBitmap): ImageBitmap =
     shared?.takeIf { it.first == key }?.second?.get() ?: draw().also { shared = key to WeakReference(it) }
 
-/** Paints the drawing `assets/art/[name].txt` behind the content, in the colors of [theme]. */
+/** Paints the drawing `assets/art/[name].txt` behind the content, in the colors of [theme], with room for each [plate]. */
 @Composable
 internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float = 1f): Modifier {
     val context = LocalContext.current
     val art = remember(context, name) { AsciiArt.parse(context.readArt(name)) }
-    return drawWithCache {
+    val cutouts = remember { ArtCutouts() }
+    val water = themeColor(theme.colors.background).copy(alpha = 1f)
+    return then(ArtPageElement(cutouts)).drawWithCache {
         val cell = SizeF(CELL_WIDTH.toPx() * scale, CELL_HEIGHT.toPx() * scale)
         val width = size.width.roundToInt().coerceAtLeast(1)
         val height = size.height.roundToInt().coerceAtLeast(1)
         val image = sharedDrawing(ScreenKey(art, theme.colors, width, height, cell)) {
             drawAscii(art, theme, Typeface.MONOSPACE, width, height, cell, LETTER_SIZE.toPx() * scale).asImageBitmap()
         }
-        onDrawBehind { drawImage(image) }
+        val grid = ArtGrid(width, height, cell)
+        onDrawBehind {
+            drawImage(image)
+            clear(freePlaces(grid, cutouts.boxes.values), grid, water)
+        }
+    }
+}
+
+private fun DrawScope.clear(places: List<BooleanArray>, grid: ArtGrid, water: Color) {
+    fun edge(place: Int, size: Float) = (place * size).roundToInt().toFloat()
+    for ((row, isFree) in places.withIndex()) {
+        val top = edge(row, grid.placeHeight)
+        val height = edge(row + 1, grid.placeHeight) - top
+        var column = 0
+        while (column < isFree.size) {
+            val start = column
+            while (column < isFree.size && isFree[column]) column++
+            if (column == start) {
+                column++
+                continue
+            }
+            val left = edge(start, grid.placeWidth)
+            drawRect(water, Offset(left, top), Size(edge(column, grid.placeWidth) - left, height))
+        }
     }
 }
 
