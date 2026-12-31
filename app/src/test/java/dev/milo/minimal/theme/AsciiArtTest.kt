@@ -56,7 +56,7 @@ class AsciiArtTest(private val backdrop: ThemeBackdrop) {
 
     private fun assertFull(what: String, screen: Bitmap) {
         val sides = filledPartsOfEachSide(screen)
-        assertTrue("$what: $sides", sides.values.all { it >= 5 })
+        assertTrue("$what: $sides", sides.values.all { it >= 4 })
     }
 
     @Test

@@ -35,7 +35,7 @@ private const val GAP_ROWS = 4
 private const val TRIES = 30
 
 /** One in this many free places gets a speck. */
-private const val SPECKS = 90
+private const val SPECKS = 45
 private const val SPECK_LETTERS = ".,'`:"
 
 /** The letters by how much light they give, from faint to bright; any other letter is bright. */
@@ -95,9 +95,13 @@ internal class AsciiScene(art: AsciiArt, private val columns: Int, private val r
         }
     }
 
-    private fun isFree(piece: List<String>, left: Int, top: Int): Boolean {
-        forEachLetter(piece, left, top) { _, column, row -> if (taken[row][column]) return false }
-        return true
+    private fun fits(piece: List<String>, left: Int, top: Int): Boolean {
+        var isOnScreen = false
+        forEachLetter(piece, left, top) { _, column, row ->
+            if (taken[row][column]) return false
+            isOnScreen = true
+        }
+        return isOnScreen
     }
 
     private fun scatter(pieces: List<List<String>>) {
@@ -116,7 +120,7 @@ internal class AsciiScene(art: AsciiArt, private val columns: Int, private val r
             // At most a quarter of a piece is beside the screen, and a fifth above or below it.
             val left = random.nextInt(-width / 4, maxOf(1, columns - width * 3 / 4))
             val top = random.nextInt(-height / 5, maxOf(1, rows - height * 4 / 5))
-            if (isFree(piece, left, top)) {
+            if (fits(piece, left, top)) {
                 put(piece, left, top)
                 return true
             }
