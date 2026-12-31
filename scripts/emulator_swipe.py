@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from emulator_smoke import (
+    ANIMATION,
     PACKAGE,
     CheckFailed,
     Smoke,
@@ -35,8 +36,6 @@ CAMERA = "Camera (default)"
 BACKUP_FILE = "minimal-backup.json"
 # So that the first start of the camera app asks nothing. It may not want all of them.
 CAMERA_PERMISSIONS = ("CAMERA", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WRITE_EXTERNAL_STORAGE")
-# How long, in seconds, a window that has just opened may still fade in.
-ANIMATION = 1
 
 
 def packages_of(activities):
