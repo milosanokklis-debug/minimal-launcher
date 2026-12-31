@@ -115,6 +115,7 @@ fun SettingsScreen(
             }
         }
         item { Section(R.string.updates) { UpdateSection(updates) } }
+        item { Section(R.string.licenses) { Licenses() } }
     }
     SettingsDialogs(viewModel, pickers.saveVictoriaFile)
 }

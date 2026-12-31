@@ -78,7 +78,9 @@ Long-press an empty place on the home screen, then **Settings**:
 - **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
   lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
   **Wallpaper** and **Aquatic** bring their own background, so there this setting does nothing.
-- Font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
+- **Font** lists the phone's own fonts and twelve that come with the app, each in its own letters. Letters that a font
+  does not have come from the phone's font.
+- Font, font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
 - **Swipe left opens** names the app for a swipe to the left on the home screen: **Camera** until you choose another.
 - **Hidden apps** lists what you hid; **Unhide** shows an app again.
 - **Export backup** saves your settings, home screen and imported themes as one JSON file, where you choose.
@@ -104,6 +106,11 @@ format. Themes imported on the phone (`files/themes/`) win over those in the APK
 mistake is skipped.
 
 To use a theme's look in Victoria Launcher, tap **Make Victoria file** in the same list: [how to](docs/victoria.md).
+
+## Credits
+
+[CREDITS.md](CREDITS.md) lists the fonts in the app with their authors and licences. The licence texts are in the app
+too, under **Settings > Licences**.
 
 ## Build
 

@@ -95,12 +95,42 @@ An older version of the app ignores `backdrop`, so give `backgroundMode` too.
 
 | Field | Allowed | Default | What it changes |
 |---|---|---|---|
-| `font.family` | `sans`, `serif`, `mono`, `condensed` | `sans` | The typeface of all text. Any other name shows as `sans`. |
+| `font.family` | a name from [the list below](#font-names) | `sans` | The typeface of all text. Any other name shows as `sans`. |
 | `font.weight` | `thin`, `light`, `normal`, `medium`, `bold` | `light` | How heavy the text is. |
 | `font.labelSp` | number above 0 | `20` | App and folder names and most other text. App icons are as tall as this. |
 | `font.headerSp` | number above 0 | `24` | The search field in the app list. |
 | `font.clockSp` | number above 0 | `64` | The clock, and the big letter shown while you slide along the edge. |
 | `font.dateSp` | number above 0 | `18` | The date, and the titles of pop-up questions. |
+
+#### Font names
+
+Give the name in small letters, such as `"font": { "family": "lora", "weight": "normal" }`.
+
+| Name | Looks | Weights it can draw |
+|---|---|---|
+| `sans` | the phone's plain font | the phone's |
+| `serif` | the phone's font with serifs | the phone's |
+| `mono` | the phone's font with letters of one width | the phone's |
+| `condensed` | the phone's narrow font | the phone's |
+| `figtree` | clean and friendly | light to bold |
+| `atkinson` | made to be easy to read, also with poor sight | thin to bold |
+| `space-grotesk` | technical, a bit quirky | light to bold |
+| `quicksand` | round | light to bold |
+| `lora` | a book with serifs | normal to bold |
+| `playfair` | an elegant headline | normal to bold |
+| `jetbrains-mono` | code, letters of one width | thin to bold |
+| `special-elite` | an old typewriter | normal; bold is made from it |
+| `oswald` | tall and narrow | thin to bold |
+| `caveat` | handwritten | normal to bold |
+| `orbitron` | science fiction | normal to bold |
+| `pixelify` | an old computer game | normal to bold |
+
+- The first four come from the phone, so they look a little different on each phone. The others are in the app and look
+  the same everywhere. A theme cannot bring a font file of its own.
+- A weight that a font does not have becomes the nearest one it has.
+- Letters that a font does not have, such as Greek in `figtree` or emoji in all of them, come from the phone's font.
+- Handwritten and narrow fonts look smaller. Try a larger `font.labelSp` with them, and check long app names.
+- An older version of the app shows a name it does not know as `sans`.
 
 ### Layout
 
@@ -150,5 +180,6 @@ app asks before replacing it. **Delete** removes an imported theme; a built-in o
 When two themes have the same `id`, one imported on the phone wins over one from `themes/`, which wins over the
 built-in `minimal`.
 
-**Font size**, **Text color** and **Alignment** in the launcher's settings go on top of every theme. Font size scales
-all four `sp` fields and Text color replaces `colors.text`. Choose **Theme default** to see your theme's own values.
+**Font**, **Font size**, **Text color** and **Alignment** in the launcher's settings go on top of every theme. Font
+replaces `font.family`, Font size scales all four `sp` fields and Text color replaces `colors.text`. The letters of an
+ASCII backdrop are a drawing: they keep their own font and size. Choose **Theme default** to see your theme's own values.

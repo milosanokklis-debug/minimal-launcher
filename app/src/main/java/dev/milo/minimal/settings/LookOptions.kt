@@ -59,7 +59,7 @@ private val BACKGROUNDS = mapOf(
     Background.THEME to R.string.background_theme,
 )
 
-/** The background, font size, text color and alignment that go with any theme. */
+/** The background, font, font size, text color and alignment that go with any theme. */
 @Composable
 internal fun LookOptions(viewModel: SettingsViewModel) {
     val look by viewModel.look.collectAsState()
@@ -72,6 +72,7 @@ internal fun LookOptions(viewModel: SettingsViewModel) {
             Line(stringResource(R.string.background_backdrop), MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    FontOption(look.font, viewModel::setFont)
     FontSize(look.fontScale, viewModel::setFontScale)
     TextColor(look.textColor, viewModel::setTextColor)
     Options(R.string.option_alignment) { group ->

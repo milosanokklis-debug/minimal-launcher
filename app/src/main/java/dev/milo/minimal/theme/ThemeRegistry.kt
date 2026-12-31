@@ -84,6 +84,7 @@ private fun MinimalTheme.withOverrides(overrides: ThemePrefs) = copy(
     colors = colors.copy(text = overrides.textColor ?: colors.text),
     alignment = overrides.alignment ?: alignment,
     font = font.copy(
+        family = overrides.font?.id ?: font.family,
         labelSp = font.labelSp * overrides.fontScale,
         headerSp = font.headerSp * overrides.fontScale,
         clockSp = font.clockSp * overrides.fontScale,
