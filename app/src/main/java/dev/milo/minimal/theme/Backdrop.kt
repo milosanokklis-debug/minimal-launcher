@@ -39,6 +39,9 @@ private const val PREVIEW_SCALE = 0.55f
 /** How much of a drawing is hidden behind the bars of Android. */
 private const val BAR_VEIL = 0.8f
 
+/** How bright a drawing is on a page full of text. Its remains between the texts would look like text themselves. */
+private const val QUIET = 0.4f
+
 private const val OUTLINE_ALPHA = 0.5f
 
 /** What [Modifier.plate] paints behind a text; null in themes without a backdrop. */
@@ -145,13 +148,14 @@ internal fun hasLightPage(): Boolean {
     return if (plate == null) hasLightBackground(theme) else plate.luminance() > 0.5f
 }
 
-/** What a whole page has behind it: the theme's backdrop, or [color] when it has none. */
+/** What a whole page has behind it: the theme's backdrop, or [color] when it has none. A drawing is faint if [isQuiet]. */
 @Composable
-internal fun Modifier.page(color: Color): Modifier {
+internal fun Modifier.page(color: Color, isQuiet: Boolean = false): Modifier {
     val theme = LocalMinimalTheme.current
     val art = theme.backdrop.art
     return when {
-        art != null -> asciiArt(theme, art).fadedBehindBars(themeColor(theme.colors.background).copy(alpha = BAR_VEIL))
+        art != null -> asciiArt(theme, art, strength = if (isQuiet) QUIET else 1f)
+            .fadedBehindBars(themeColor(theme.colors.background).copy(alpha = BAR_VEIL))
         theme.backdrop == ThemeBackdrop.WALLPAPER -> barPlates()
         else -> background(color)
     }
@@ -180,6 +184,11 @@ internal fun Modifier.previewPage(color: Color): Modifier {
         else -> background(color)
     }
 }
+
+/** Keeps a drawing away from a widget, whose thin parts would get lost in it. */
+@Composable
+internal fun Modifier.clearOfArt(): Modifier =
+    if (LocalMinimalTheme.current.backdrop.art == null) this else then(ArtCutoutElement(DpSize.Zero))
 
 /** Keeps Android's own icons at the edges of the screen visible over the wallpaper. */
 @Composable

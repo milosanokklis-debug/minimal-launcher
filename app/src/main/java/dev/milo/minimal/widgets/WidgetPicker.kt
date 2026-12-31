@@ -48,7 +48,7 @@ fun WidgetPicker(host: WidgetHost, newIntents: OnNewIntentProvider, onPick: (App
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .page(homeBackgroundOf(theme))
+            .page(homeBackgroundOf(theme), isQuiet = true)
             .safeDrawingPadding()
             .padding(horizontal = screenMargin(theme)),
     ) {
