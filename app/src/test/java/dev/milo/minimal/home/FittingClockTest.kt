@@ -7,7 +7,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import dev.milo.minimal.theme.AppFont
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -36,22 +35,37 @@ class FittingClockTest {
         layout(0, 0, measuredWidth, measuredHeight)
     }
 
-    @Test
-    fun noFontOrSizeCutsTheTime() {
-        for (font in AppFont.entries) for (size in listOf(32f, 64f, 128f, 256f)) {
-            val clock = clock(font, size, "'23:58'")
-            assertEquals("$font $size", 1, clock.lineCount)
-            assertTrue("$font $size", clock.layout.getLineWidth(0) <= clock.width + 1)
+    private fun linesOf(clock: FittingClock) =
+        (0 until clock.lineCount).map { clock.text.substring(clock.layout.getLineStart(it), clock.layout.getLineEnd(it)).trimEnd() }
+
+    /** Which of [allowed] line breaks each font and size does not keep to. */
+    private fun wrongBreaks(text: String, vararg allowed: List<String>) =
+        AppFont.entries.flatMap { font ->
+            listOf(32f, 64f, 77f, 96f, 128f, 256f).mapNotNull { size ->
+                val clock = clock(font, size, "'$text'")
+                val fits = (0 until clock.lineCount).all { clock.layout.getLineMax(it) <= clock.width + 1 }
+                "$font at $size px: ${linesOf(clock)}, fits: $fits".takeUnless { fits && linesOf(clock) in allowed }
+            }
         }
+
+    @Test
+    fun noFontOrSizeBreaksTheTime() {
+        assertEquals(emptyList<String>(), wrongBreaks("23:58", listOf("23:58")))
+        assertEquals(emptyList<String>(), wrongBreaks("12:56 PM", listOf("12:56 PM"), listOf("12:56", "PM")))
+    }
+
+    /** Newer versions of Android put a narrow no-break space before AM and PM. */
+    @Test
+    fun noFontOrSizeBreaksATimeWithANoBreakSpace() {
+        assertEquals(emptyList<String>(), wrongBreaks("12:56\u202FPM", listOf("12:56\u202FPM")))
     }
 
     @Test
     fun aLongDateWrapsBetweenItsWordsOnly() {
-        val clock = clock(AppFont.ORBITRON, 72f, "'Wednesday, September 30'")
-
-        val lines = (0 until clock.lineCount).map { clock.text.substring(clock.layout.getLineStart(it), clock.layout.getLineEnd(it)).trim() }
-        assertEquals("Wednesday, September 30", lines.joinToString(" "))
-        assertTrue("$lines", lines.size > 1)
+        for (font in AppFont.entries) for (size in listOf(18f, 36f, 72f, 144f)) {
+            val lines = linesOf(clock(font, size, "'Wednesday, September 30'"))
+            assertEquals("$font at $size px", "Wednesday, September 30", lines.joinToString(" "))
+        }
     }
 
     @Test
