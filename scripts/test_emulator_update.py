@@ -16,6 +16,16 @@ INSTALLER = """<hierarchy><node text="" bounds="[0,0][1080,2400]">
 </node></hierarchy>"""
 
 
+class OldDrawer(unittest.TestCase):
+    def test_opens_with_a_swipe_from_the_left_whether_or_not_there_is_a_strip_at_the_right(self):
+        home = '<node text="" bounds="[0,0][1080,2400]" />'
+        left = '<node text="" content-desc="All apps" bounds="[0,0][63,2400]" />'
+        right = '<node text="" content-desc="All apps" bounds="[1017,0][1080,2400]" />'
+        for strips in (left, left + right, right + left):
+            nodes = smoke.parse_nodes(f"<hierarchy>{home}{strips}</hierarchy>")
+            self.assertEqual(update.old_drawer_swipe(nodes), (5, 1075, 1584))
+
+
 class Served(unittest.TestCase):
     def setUp(self):
         self.releases = update.Releases(port=0)
