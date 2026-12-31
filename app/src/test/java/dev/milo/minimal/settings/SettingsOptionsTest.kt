@@ -1,6 +1,7 @@
 package dev.milo.minimal.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -133,6 +134,25 @@ class SettingsOptionsTest {
             compose.onAllNodes(hasText("Copyright", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.tap("Done")
+    }
+
+    @Test
+    fun theLicencesStayOpenWhenTheListAboveThemGrows() {
+        val show = hasText("Show font licences")
+        compose.scrollSettingsTo(show)
+        compose.onNode(show).performClick()
+        compose.waitForText("Done")
+
+        val many = (1..40).map { sourceApp("App $it") }
+        source.installed = many
+        runBlocking { many.forEach { settings.prefs.setHidden(it.key, true) } }
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            settings.viewModel.hiddenApps.value.size == many.size
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test
