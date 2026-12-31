@@ -36,6 +36,7 @@ private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
 private val BACKGROUND = stringPreferencesKey("background")
+private val SWIPE_APP = stringPreferencesKey("swipe_app")
 private val DAILY_UPDATE_CHECK = booleanPreferencesKey("daily_update_check")
 private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 private val FOUND_UPDATE = stringPreferencesKey("found_update")
@@ -84,6 +85,9 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         }
         .distinctUntilChanged()
 
+    /** The app that a swipe to the left on home opens; null is the phone's camera app. */
+    val swipeApp: Flow<AppKey?> = store.data.map { it[SWIPE_APP]?.let(AppKey::parse) }.distinctUntilChanged()
+
     /** Whether Settings looks for a new version once a day; on until the user turns it off. */
     val checksForUpdates: Flow<Boolean> = store.data.map { it[DAILY_UPDATE_CHECK] ?: true }.distinctUntilChanged()
 
@@ -128,6 +132,11 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { it[BACKGROUND] = background.stored }
     }
 
+    /** Null brings the phone's camera app back. */
+    suspend fun setSwipeApp(key: AppKey?) {
+        store.edit { if (key == null) it.remove(SWIPE_APP) else it[SWIPE_APP] = key.toString() }
+    }
+
     suspend fun setChecksForUpdates(on: Boolean) {
         store.edit { it[DAILY_UPDATE_CHECK] = on }
     }
@@ -148,9 +157,16 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     }
 }
 
-private val SETTING_NAMES =
-    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT, BACKGROUND, DAILY_UPDATE_CHECK)
-        .map { it.name }
+private val SETTING_NAMES = setOf(
+    HIDDEN_APPS,
+    THEME_ID,
+    THEME_FONT_SCALE,
+    THEME_TEXT_COLOR,
+    THEME_ALIGNMENT,
+    BACKGROUND,
+    SWIPE_APP,
+    DAILY_UPDATE_CHECK,
+).map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
 
@@ -203,6 +219,7 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored
         }
+        SWIPE_APP.name -> this[SWIPE_APP] = text?.takeIf { AppKey.parse(it) != null } ?: return false
         DAILY_UPDATE_CHECK.name -> {
             val isOn = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
             this[DAILY_UPDATE_CHECK] = isOn ?: return false

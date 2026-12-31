@@ -29,12 +29,15 @@ object NoHomeActions : HomeActions {
     override suspend fun addToFolder(key: AppKey) = Unit
 }
 
-/** The real view model and settings over [source]; the settings live in [folder]. */
-fun drawerViewModel(source: AppSource, folder: TemporaryFolder, home: HomeActions = NoHomeActions): DrawerViewModel {
+/** The real apps and settings over [source]; the settings live in [folder]. */
+fun appRepository(source: AppSource, folder: TemporaryFolder): AppRepository {
     val scope = CoroutineScope(Dispatchers.Default)
     val store = settingsStore(scope) { folder.root.resolve("settings.preferences_pb") }
-    return DrawerViewModel(AppRepository(source, UserPrefs(store), scope, { Locale.US }), home, { Locale.US })
+    return AppRepository(source, UserPrefs(store), scope, { Locale.US })
 }
+
+fun drawerViewModel(source: AppSource, folder: TemporaryFolder, home: HomeActions = NoHomeActions) =
+    DrawerViewModel(appRepository(source, folder), home, { Locale.US })
 
 @Composable
 fun TestTheme(theme: MinimalTheme = MinimalTheme.BuiltIn, content: @Composable () -> Unit) {

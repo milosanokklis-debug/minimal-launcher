@@ -33,7 +33,6 @@ import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.drawer.DrawerScreen
-import dev.milo.minimal.drawer.DrawerSide
 import dev.milo.minimal.drawer.LETTER_STRIP_TAG
 import dev.milo.minimal.drawer.waitForText
 import dev.milo.minimal.home.AppItem
@@ -167,7 +166,7 @@ class BackdropPagesTest {
 
     @Test
     fun appList() {
-        show("wallpaper") { DrawerScreen(home.drawer, DrawerSide.LEFT, onClose = {}) }
+        show("wallpaper") { DrawerScreen(home.drawer, onClose = {}) }
 
         assertPlatesOverTheWallpaper("Search", "Mail", "Maps")
         val name = compose.onNodeWithText("Mail", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

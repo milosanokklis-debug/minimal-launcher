@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only for the emulator test: gives the emulator a wallpaper. It is not part of Minimal. -->
+<!-- Only for the emulator test: gives the emulator a wallpaper and an app to choose. It is not part of Minimal. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -11,5 +11,15 @@
         <activity
             android:name=".SetWallpaperActivity"
             android:exported="true" />
+        <!-- An app to choose and uninstall. Its name puts it near the top of the lists. -->
+        <activity
+            android:name=".AppActivity"
+            android:exported="true"
+            android:label="Another test app">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -39,7 +39,7 @@ import dev.milo.minimal.theme.plate
 
 /** The full-screen app list with its search. Asks to be closed on back and after launching an app. */
 @Composable
-fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Unit) {
+fun DrawerScreen(viewModel: DrawerViewModel, onClose: () -> Unit) {
     val theme = LocalMinimalTheme.current
     val query by viewModel.query.collectAsState()
     val list by viewModel.list.collectAsState()
@@ -77,15 +77,15 @@ fun DrawerScreen(viewModel: DrawerViewModel, side: DrawerSide, onClose: () -> Un
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (hasLetters) Modifier.letterTouches(list.letters, withApps, side, margin, ::touch) else Modifier),
+                .then(if (hasLetters) Modifier.letterTouches(list.letters, withApps, margin, ::touch) else Modifier),
         ) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = margin), listState) {
                 items(list.apps, key = { it.key.toString() }) { app ->
                     AppRow(app, viewModel, onClick = { if (viewModel.launch(app.key)) onClose() })
                 }
             }
-            if (hasLetters) LetterStrip(list.letters, withApps, touched?.letter, side, margin)
-            touched?.let { LetterBubble(it, side, margin) }
+            if (hasLetters) LetterStrip(list.letters, withApps, touched?.letter, margin)
+            touched?.let { LetterBubble(it, margin) }
         }
     }
 }

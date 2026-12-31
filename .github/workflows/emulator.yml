@@ -7,6 +7,10 @@ on:
       - .github/workflows/emulator.yml
       - scripts/emulator_smoke.py
       - scripts/test_emulator_smoke.py
+      - scripts/emulator_swipe.py
+      - scripts/test_emulator_swipe.py
+      - scripts/emulator_screens.py
+      - scripts/test_emulator_screens.py
       - scripts/emulator_icon.py
       - scripts/test_emulator_icon.py
       - scripts/emulator_update.py
@@ -80,7 +84,14 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [26, 35]
-        script: [smoke, icon]
+        suite:
+          - { name: emulator, run: emulator_smoke.py }
+          - { name: icon, run: emulator_icon.py }
+          - { name: swipe, run: emulator_swipe.py }
+          - { name: screens-upright, run: emulator_screens.py, group: upright }
+          - { name: screens-landscape, run: emulator_screens.py, group: landscape }
+          - { name: screens-font-scales, run: emulator_screens.py, group: font-scales }
+    name: ${{ matrix.suite.name }} (${{ matrix.api-level }})
     steps:
       - uses: actions/checkout@v7
       - run: gh run download ${{ needs.android-run.outputs.id }} --name app-debug --dir apk
@@ -104,14 +115,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           ram-size: 3072M
-          script: python3 scripts/emulator_${{ matrix.script }}.py apk/app-debug.apk apk/wallpapers-debug.apk report
+          script: python3 scripts/${{ matrix.suite.run }} apk/app-debug.apk apk/wallpapers-debug.apk report ${{ matrix.suite.group }}
       - name: Show the report
         if: always()
         run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.script == 'smoke' && 'emulator' || matrix.script }}-report-api-${{ matrix.api-level }}
+          name: ${{ matrix.suite.name }}-report-api-${{ matrix.api-level }}
           path: report
 
   update-apks:

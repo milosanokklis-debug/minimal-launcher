@@ -14,6 +14,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +78,18 @@ class LauncherAppSource(context: Context) : AppSource {
         launcherApps.startMainActivity(component, user, null, null)
     }
 
+    override fun launchCamera() = try {
+        val camera = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(camera)
+        true
+    } catch (error: ActivityNotFoundException) {
+        Log.w(TAG, "no camera app", error)
+        false
+    } catch (error: SecurityException) {
+        Log.w(TAG, "not allowed to open the camera app", error)
+        false
+    }
+
     override fun appInfo(key: AppKey) = onApp(key) { component, user ->
         launcherApps.startAppDetailsActivity(component, user, null, null)
     }
@@ -102,6 +115,10 @@ class LauncherAppSource(context: Context) : AppSource {
             launcherApps.isActivityEnabled(component, user).also { if (it) action(component, user) }
         } catch (error: ActivityNotFoundException) {
             Log.w(TAG, "no activity for $key", error)
+            false
+        } catch (error: IllegalArgumentException) {
+            // Android 15 throws this for an uninstalled app, where older versions say that it is not enabled.
+            Log.w(TAG, "$key is not installed", error)
             false
         } catch (error: SecurityException) {
             Log.w(TAG, "not allowed to open $key", error)

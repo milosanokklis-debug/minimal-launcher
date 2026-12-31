@@ -68,7 +68,7 @@ internal fun nearestWithApps(letter: String, letters: List<String>, withApps: Se
 }
 
 /**
- * Lets a finger slide along [letters] at the [side] of this list. On the letters, [lettersWidth] wide, a touch acts at
+ * Lets a finger slide along [letters] at the left of this list. On the letters, [lettersWidth] wide, a touch acts at
  * once; beside them only a drag up or down does, so that taps reach the rows. [onTouch] gets the nearest letter
  * [withApps] at each move, wherever the finger goes, and null when it lifts.
  */
@@ -76,12 +76,11 @@ internal fun nearestWithApps(letter: String, letters: List<String>, withApps: Se
 internal fun Modifier.letterTouches(
     letters: List<String>,
     withApps: Set<String>,
-    side: DrawerSide,
     lettersWidth: Dp,
     onTouch: (LetterTouch?) -> Unit,
 ): Modifier {
     val currentOnTouch by rememberUpdatedState(onTouch)
-    return pointerInput(letters, withApps, side, lettersWidth) {
+    return pointerInput(letters, withApps, lettersWidth) {
         fun touch(position: Offset) {
             val letter = nearestWithApps(letterAt(position.y, size.height, letters), letters, withApps)
             currentOnTouch(LetterTouch(letter, position.y))
@@ -89,9 +88,8 @@ internal fun Modifier.letterTouches(
 
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
-            val fromEdge = if (side == DrawerSide.LEFT) down.position.x else size.width - down.position.x
-            if (fromEdge > touchWidth(lettersWidth).toPx()) return@awaitEachGesture
-            val start = if (fromEdge <= lettersWidth.toPx()) {
+            if (down.position.x > touchWidth(lettersWidth).toPx()) return@awaitEachGesture
+            val start = if (down.position.x <= lettersWidth.toPx()) {
                 down
             } else {
                 awaitDrag(down, PointerEventPass.Initial)
@@ -110,7 +108,7 @@ internal fun Modifier.letterTouches(
 }
 
 /**
- * The [letters] from top to bottom at the [side] of the list, faint for those not [withApps]. Screen readers skip
+ * The [letters] from top to bottom at the left of the list, faint for those not [withApps]. Screen readers skip
  * them: they have the list and the search.
  */
 @Composable
@@ -118,15 +116,13 @@ internal fun BoxScope.LetterStrip(
     letters: List<String>,
     withApps: Set<String>,
     touched: String?,
-    side: DrawerSide,
     lettersWidth: Dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.labelSmall
     // Faint letters would be unreadable over a backdrop, so there those with apps stand out instead.
     val onPlate = LocalPlate.current != null
-    val edge = if (side == DrawerSide.LEFT) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight
-    Box(Modifier.align(edge).fillMaxHeight()) {
+    Box(Modifier.align(AbsoluteAlignment.CenterLeft).fillMaxHeight()) {
         Box(
             Modifier
                 .align(LOWER_MIDDLE)
@@ -137,7 +133,7 @@ internal fun BoxScope.LetterStrip(
     }
     BoxWithConstraints(
         Modifier
-            .align(edge)
+            .align(AbsoluteAlignment.CenterLeft)
             .width(lettersWidth)
             .fillMaxHeight()
             .plate(outset = DpSize.Zero)
@@ -167,13 +163,13 @@ internal fun BoxScope.LetterStrip(
     }
 }
 
-/** The touched letter at the height of the finger, inward from the letters at [side]. */
+/** The touched letter at the height of the finger, to the right of the letters. */
 @Composable
-internal fun LetterBubble(touch: LetterTouch, side: DrawerSide, lettersWidth: Dp) {
+internal fun LetterBubble(touch: LetterTouch, lettersWidth: Dp) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier
-            .besideFinger(touch.y, side, touchWidth(lettersWidth) + BUBBLE_GAP)
+            .besideFinger(touch.y, touchWidth(lettersWidth) + BUBBLE_GAP)
             .background(colors.primary, CircleShape)
             .padding(LocalMinimalTheme.current.spacing.edgeDp.dp),
     ) {
@@ -186,14 +182,13 @@ internal fun LetterBubble(touch: LetterTouch, side: DrawerSide, lettersWidth: Dp
     }
 }
 
-private fun Modifier.besideFinger(y: Float, side: DrawerSide, fromEdge: Dp) = layout { measurable, constraints ->
+private fun Modifier.besideFinger(y: Float, fromEdge: Dp) = layout { measurable, constraints ->
     val bubble = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val roomX = constraints.maxWidth - bubble.width
     val roomY = constraints.maxHeight - bubble.height
     layout(constraints.maxWidth, constraints.maxHeight) {
-        val inward = fromEdge.roundToPx().coerceAtMost(roomX)
         bubble.place(
-            x = if (side == DrawerSide.LEFT) inward else roomX - inward,
+            x = fromEdge.roundToPx().coerceAtMost(roomX),
             y = (y - bubble.height / 2f).roundToInt().coerceIn(0, roomY),
         )
     }

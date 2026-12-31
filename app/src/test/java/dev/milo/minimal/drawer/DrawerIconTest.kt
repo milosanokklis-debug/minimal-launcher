@@ -59,7 +59,7 @@ class DrawerIconTest {
         val viewModel = drawerViewModel(FakeSource(sourceApp("Mail")), folder)
         compose.setContent {
             view = LocalView.current
-            TestTheme(MinimalTheme.BuiltIn.copy(icons = icons)) { DrawerScreen(viewModel, DrawerSide.LEFT, onClose = {}) }
+            TestTheme(MinimalTheme.BuiltIn.copy(icons = icons)) { DrawerScreen(viewModel, onClose = {}) }
         }
         compose.waitForText("Mail")
         val center = compose.onAllNodesWithTag(ICON_TAG, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot.center

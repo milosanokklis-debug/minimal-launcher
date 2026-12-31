@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,7 +35,13 @@ class AppRepository(
             .sortedByName(locale())
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    val swipeApp: StateFlow<SwipeApp> = combine(apps.filter { it.isNotEmpty() }, prefs.swipeApp) { apps, key ->
+        if (key == null) SwipeApp.Camera else apps.find { it.key == key }?.let(SwipeApp::Chosen) ?: SwipeApp.Missing
+    }.stateIn(scope, SharingStarted.Eagerly, SwipeApp.Camera)
+
     fun launch(key: AppKey) = source.launch(key)
+
+    fun launchCamera() = source.launchCamera()
 
     fun appInfo(key: AppKey) = source.appInfo(key)
 

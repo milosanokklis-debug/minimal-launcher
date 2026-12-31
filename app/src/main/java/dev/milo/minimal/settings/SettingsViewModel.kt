@@ -78,6 +78,10 @@ class SettingsViewModel(
         .map { all -> all.filter { it.hidden } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** All apps, those hidden from the lists too. */
+    val installedApps = apps.apps
+    val swipeApp = apps.swipeApp
+
     fun closeDialog() {
         _dialog.value = null
     }
@@ -105,6 +109,11 @@ class SettingsViewModel(
 
     fun setAlignment(alignment: ThemeAlignment?) {
         viewModelScope.launch { prefs.setThemeAlignment(alignment) }
+    }
+
+    /** Null is the phone's camera app. */
+    fun setSwipeApp(key: AppKey?) {
+        viewModelScope.launch { prefs.setSwipeApp(key) }
     }
 
     fun unhide(key: AppKey) {

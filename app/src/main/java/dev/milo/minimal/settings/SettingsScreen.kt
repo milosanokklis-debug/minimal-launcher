@@ -83,6 +83,7 @@ fun SettingsScreen(
             Section(R.string.home_settings) {
                 UpdateNotice(updates)
                 LookOptions(viewModel)
+                SwipeOption(viewModel)
             }
         }
         item {

@@ -58,7 +58,7 @@ class AppMenuTest {
     @Before
     fun showDrawer() {
         val viewModel = drawerViewModel(source, folder, home)
-        compose.setContent { TestTheme { DrawerScreen(viewModel, DrawerSide.LEFT, onClose = {}) } }
+        compose.setContent { TestTheme { DrawerScreen(viewModel, onClose = {}) } }
         compose.waitForText("Mail")
     }
 

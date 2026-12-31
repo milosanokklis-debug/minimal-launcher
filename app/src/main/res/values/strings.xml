@@ -80,6 +80,13 @@
     <string name="option_alignment">Alignment</string>
     <string name="option_default">Theme default</string>
     <string name="option_choice">%1$s: %2$s</string>
+    <string name="option_swipe">Swipe left opens</string>
+    <string name="swipe_camera">Camera</string>
+    <string name="swipe_camera_default">Camera (default)</string>
+    <string name="swipe_missing">App not installed</string>
+    <string name="swipe_open">Open %s</string>
+    <string name="swipe_no_camera">No camera app found. Choose an app for this swipe in Settings.</string>
+    <string name="swipe_app_gone">The app for this swipe is gone. Choose another in Settings.</string>
     <string name="font_smaller">Smaller font</string>
     <string name="font_larger">Larger font</string>
     <string name="font_percent">%d %%</string>

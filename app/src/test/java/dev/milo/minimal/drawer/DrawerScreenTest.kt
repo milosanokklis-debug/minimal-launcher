@@ -42,7 +42,7 @@ class DrawerScreenTest {
         val viewModel = drawerViewModel(source, folder)
         compose.setContent {
             TestTheme {
-                if (shown) DrawerScreen(viewModel, DrawerSide.LEFT, onClose = { closes++ })
+                if (shown) DrawerScreen(viewModel, onClose = { closes++ })
             }
         }
         compose.waitForText("Maps")

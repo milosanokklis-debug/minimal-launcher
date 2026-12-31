@@ -1,6 +1,7 @@
 package dev.milo.minimal.drawer
 
 import androidx.lifecycle.viewModelScope
+import dev.milo.minimal.R
 import dev.milo.minimal.apps.AppEntry
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.fullIndex
@@ -13,7 +14,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * The rows that match [query], and the first row of each index letter in the order of the rows. [letters] are those to
@@ -40,6 +43,21 @@ class DrawerViewModel(
 
     fun setQuery(query: String) {
         typed.value = query
+    }
+
+    val swipeApp get() = repository.swipeApp
+
+    /** Opens the app for a swipe to the left. When it does not open, [tell] gets the text that says why. */
+    fun openSwipeApp(tell: (Int) -> Unit) {
+        viewModelScope.launch {
+            // Read here, because [swipeApp] may not have the stored choice yet right after a start.
+            val key = repository.prefs.swipeApp.first()
+            if (key == null) {
+                if (!repository.launchCamera()) tell(R.string.swipe_no_camera)
+            } else {
+                if (!launch(key)) tell(R.string.swipe_app_gone)
+            }
+        }
     }
 
     /** Launches the app when exactly one matches the query as typed now, which [list] may not show yet. */

@@ -124,7 +124,7 @@ private fun TextColor(color: String?, onChange: (String?) -> Unit) = Options(R.s
 /** A named row of choices; [choices] gets the name. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Options(@StringRes title: Int, choices: @Composable (String) -> Unit) {
+internal fun Options(@StringRes title: Int, choices: @Composable (String) -> Unit) {
     val theme = LocalMinimalTheme.current
     val name = stringResource(title)
     Line(name, MaterialTheme.colorScheme.onBackground)
