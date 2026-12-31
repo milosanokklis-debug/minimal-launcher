@@ -45,8 +45,8 @@ private val Background.stored get() = name.lowercase()
 
 val FONT_SCALES = 0.5f..2f
 
-/** The one settings store of the app; every section's settings go here. */
-val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+/** The file of the app's one [SettingsStore]; use it only through that. */
+internal val Context.settingsFile: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = ReplaceFileCorruptionHandler { error ->
         Log.e("UserPrefs", "settings file is corrupt, starting empty", error)

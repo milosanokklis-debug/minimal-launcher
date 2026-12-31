@@ -1,10 +1,10 @@
 package dev.milo.minimal.drawer
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.FakeSource
 import dev.milo.minimal.apps.sourceApp
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.settings.settingsStore
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +43,7 @@ class DrawerViewModelTest {
 
     /** Over every app of [source], with Secret hidden. */
     private suspend fun TestScope.viewModel(): DrawerViewModel {
-        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+        val store = settingsStore(backgroundScope) {
             File(folder.root, "settings.preferences_pb")
         }
         val repository = AppRepository(

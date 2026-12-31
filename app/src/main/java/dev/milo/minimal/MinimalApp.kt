@@ -5,9 +5,10 @@ import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.LauncherAppSource
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.settings.Backup
+import dev.milo.minimal.settings.SettingsStore
 import dev.milo.minimal.settings.ThemePrefs
 import dev.milo.minimal.settings.UserPrefs
-import dev.milo.minimal.settings.settingsStore
+import dev.milo.minimal.settings.settingsFile
 import dev.milo.minimal.theme.AssetThemeSource
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeLibrary
@@ -28,6 +29,9 @@ import kotlinx.coroutines.launch
 /** Holds what the whole app shares, for as long as its process lives. */
 class MinimalApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Every section's settings go here. */
+    private val store by lazy { SettingsStore(settingsFile) }
     lateinit var prefs: UserPrefs
         private set
     lateinit var themes: ThemeRegistry
@@ -37,14 +41,14 @@ class MinimalApp : Application() {
     lateinit var themeLibrary: ThemeLibrary
         private set
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
-    val home by lazy { HomeStore(settingsStore) }
+    val home by lazy { HomeStore(store) }
     val widgets by lazy { AndroidWidgetHost(this) }
     val updater by lazy { Updater(BuildConfig.UPDATE_URL, cacheDir.resolve("updates"), this::installedFacts, this::factsOf) }
-    val backup by lazy { Backup(settingsStore, themeLibrary, widgets) }
+    val backup by lazy { Backup(store, themeLibrary, widgets) }
 
     override fun onCreate() {
         super.onCreate()
-        prefs = UserPrefs(settingsStore)
+        prefs = UserPrefs(store)
         look = prefs.theme.stateIn(scope, SharingStarted.Eagerly, ThemePrefs(null, 1f, null))
         val folder = filesDir.resolve("themes")
         themes = ThemeRegistry(FolderThemeSource(folder), AssetThemeSource(assets), prefs, scope)

@@ -174,6 +174,7 @@ class UpdaterTest {
 
     @Test
     fun aCancelledDownloadThatIsStillEndingLeavesTheNextOneAlone() = runBlocking {
+        updater = Updater(gitHub.latestUrl, folder, { installed }, { inFile }, timeoutMillis = 60_000)
         val release = newer()
         gitHub.hangsAt = "/minimal.apk"
         val started = CompletableDeferred<Unit>()
@@ -184,6 +185,7 @@ class UpdaterTest {
 
         updater.download(release) {}
         assertFalse(stalled.isCompleted)
+        gitHub.hangUp()
         stalled.join()
 
         assertArrayEquals(gitHub.apk, updater.apk.readBytes())

@@ -1,7 +1,7 @@
 package dev.milo.minimal.apps
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.milo.minimal.settings.UserPrefs
+import dev.milo.minimal.settings.settingsStore
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +24,7 @@ class AppRepositoryTest {
     private val chat = SourceApp(AppKey("chat", "Main", 10), "Chat", isWorkProfile = true)
 
     private fun TestScope.repository(source: AppSource): AppRepository {
-        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+        val store = settingsStore(backgroundScope) {
             File(folder.root, "settings.preferences_pb")
         }
         return AppRepository(

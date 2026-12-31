@@ -1,6 +1,5 @@
 package dev.milo.minimal.widgets
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.SavedStateHandle
@@ -10,6 +9,7 @@ import dev.milo.minimal.home.HomeItem
 import dev.milo.minimal.home.HomeLayout
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.home.WidgetItem
+import dev.milo.minimal.settings.settingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -42,7 +42,7 @@ class WidgetControllerTest {
     private val saved = SavedStateHandle()
 
     private inner class Fixture(private val test: TestScope) {
-        val data = PreferenceDataStoreFactory.create(scope = test.backgroundScope) {
+        val data = settingsStore(test.backgroundScope) {
             folder.root.resolve("settings.preferences_pb")
         }
         val home = HomeStore(data)

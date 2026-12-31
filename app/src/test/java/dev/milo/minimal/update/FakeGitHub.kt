@@ -35,9 +35,12 @@ class FakeGitHub : ExternalResource() {
 
     override fun before() = answering.start()
 
+    /** Breaks off the answers that hang. */
+    fun hangUp() = open.forEach(Socket::close)
+
     override fun after() {
         server.close()
-        open.forEach(Socket::close)
+        hangUp()
         answering.join(5_000)
     }
 
