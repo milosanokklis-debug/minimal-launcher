@@ -126,9 +126,15 @@ class Gestures(Screens):
         self.open_home_menu("Settings")
         self.wait_for_label("Gestures")
         self.screenshot(f"{screen.name}-settings-{theme.lower()}")
-        for part, label in enumerate(("Text color", "Import theme", "Export backup", "Check once a day"), 2):
+        for part, label in enumerate(("Text color", "Import theme", "Export backup"), 2):
             self.scroll_to(label)
             self.screenshot(f"{screen.name}-settings-{theme.lower()}-{part}")
+        # The last row cannot go as far up as scroll_to wants it.
+        x = screen.width // 2
+        for _ in range(3):
+            shell(f"input swipe {x} {screen.height * 7 // 10} {x} {screen.height * 3 // 10} 500")
+        self.wait_for_label("Check once a day")
+        self.screenshot(f"{screen.name}-settings-{theme.lower()}-end")
         return "all groups can be reached"
 
     def run(self):
