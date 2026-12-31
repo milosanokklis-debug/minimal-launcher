@@ -9,7 +9,16 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from emulator_smoke import find, press, run_and_report, shell, wait_for
+from emulator_smoke import (
+    find,
+    press,
+    raw_screen,
+    run_and_report,
+    shell,
+    shows_art,
+    theme_background,
+    wait_for,
+)
 from emulator_swipe import CAMERA, OPTION, Swipe
 
 
@@ -118,10 +127,24 @@ class Screens(Swipe):
         size = f"{screen.width * 160 // screen.density} x {screen.height * 160 // screen.density} dp, font scale {screen.font_scale}"
         return f"{size}: swipe left opens all apps, {letters}, swipe right the camera; Settings reaches the choice of the app"
 
+    def on_jellyfish(self, screen):
+        """Picks the theme with a drawing on [screen], which has to fill it."""
+        self.pick_lower_theme("Jellyfish")
+        self.screenshot(f"{screen.name}-jellyfish-themes")
+        self.show_home()
+        size = screen.width, screen.height
+        water = theme_background("Jellyfish")
+        wait_for("the drawing at all four sides of home", lambda: shows_art(raw_screen(), water, size))
+        self.screenshot(f"{screen.name}-jellyfish-home")
+        self.open_drawer()
+        self.screenshot(f"{screen.name}-jellyfish-app-list")
+        return "the drawing is at all four sides of home"
+
     def run(self):
         self.set_up()
         for screen in self.screens:
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
+            self.check(f"Jellyfish theme on {screen.name}", lambda: self.on_jellyfish(screen))
         self.check("No crash or ANR", self.no_problems)
 
 

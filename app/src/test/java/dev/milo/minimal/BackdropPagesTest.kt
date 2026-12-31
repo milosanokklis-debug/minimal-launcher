@@ -232,7 +232,7 @@ class BackdropPagesTest {
     }
 
     @Test
-    fun theSeaIsBehindHomeWithEitherBackground() {
+    fun theDrawingIsBehindHomeWithEitherBackground() {
         show("aquatic") { HomeScreen(home.viewModel, compose.activity) }
         val water = android.graphics.Color.parseColor("#04203D")
         val screens = Background.entries.map {
@@ -269,7 +269,7 @@ class BackdropPagesTest {
     }
 
     @Test
-    fun theFontSizeButtonsHaveAFrameOnlyOverTheSea() {
+    fun theFontSizeButtonsHaveAFrameOnlyOverADrawing() {
         val settings = SettingsFixture(folder)
         var id by mutableStateOf("aquatic")
         compose.setContent {
