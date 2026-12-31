@@ -128,6 +128,12 @@ class BackdropTest(unittest.TestCase):
         self.assertTrue(smoke.shows_text_in(self.screen("#000000", "#FFB300"), "#FFB300"))
         self.assertFalse(smoke.shows_text_in(self.screen("#000000", "#FFB400"), "#FFB300"))
 
+    def test_a_page_is_found_between_the_borders_of_android_8(self):
+        raw = self.screen("#000000")
+        self.assertEqual((0, 0, 60, 100), smoke.page_frame(raw, (60, 100)))
+        self.assertEqual((0, 35, 60, 65), smoke.page_frame(raw, (120, 60)))
+        self.assertEqual((5, 0, 55, 100), smoke.page_frame(raw, (100, 200)))
+
     def test_art_is_water_with_letters_on_all_sides(self):
         rows = [["#8CC4E8" if x % 4 == y else self.WATER for x in range(60)] for y in range(4)]
         squeezed_to_the_left = [row[:30] + [self.WATER] * 30 for row in rows]

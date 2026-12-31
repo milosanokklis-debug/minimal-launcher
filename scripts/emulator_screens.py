@@ -125,7 +125,9 @@ class Screens(Swipe):
         self.pick_lower_theme("Jellyfish")
         self.screenshot(f"{screen.name}-jellyfish-themes")
         self.show_home()
-        wait_for("the drawing at all four sides of home", lambda: shows_art(raw_screen(), theme_background("Jellyfish")))
+        size = screen.width, screen.height
+        water = theme_background("Jellyfish")
+        wait_for("the drawing at all four sides of home", lambda: shows_art(raw_screen(), water, size))
         self.screenshot(f"{screen.name}-jellyfish-home")
         self.open_drawer()
         self.screenshot(f"{screen.name}-jellyfish-app-list")

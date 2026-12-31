@@ -156,18 +156,31 @@ def sides_are(raw, color):
     return colors.count(color) > len(colors) / 2
 
 
-def shows_art(raw, water):
-    """Whether each side of a raw screencap, a sixth of it deep, is mostly [water] with letters of other colors on it."""
+def page_frame(raw, size):
+    """Where a raw screencap has a page of [size] pixels: Android 8 shows other sizes than its own scaled, between borders."""
     width, height = struct.unpack_from("<2I", raw)
-    across, down = range(3, width, 5), range(3, height, 7)
+    scale = min(width / size[0], height / size[1])
+    shown = round(size[0] * scale), round(size[1] * scale)
+    left, top = (width - shown[0]) // 2, (height - shown[1]) // 2
+    return left, top, left + shown[0], top + shown[1]
+
+
+def shows_art(raw, water, size=None):
+    """Whether each side of the page, a sixth of it deep, is mostly [water] with letters of other colors on it.
+
+    [size] is that of the page in pixels, when it is not that of the raw screencap."""
+    left, top, right, bottom = page_frame(raw, size or struct.unpack_from("<2I", raw))
+    deep_x, deep_y = (right - left) / 6, (bottom - top) / 6
+    across, down = range(left + 3, right - 1, 5), range(top + 3, bottom - 1, 7)
     sides = (
-        [(x, y) for x in across if x < width / 6 for y in down],
-        [(x, y) for x in across if x > width * 5 / 6 for y in down],
-        [(x, y) for x in across for y in down if y < height / 6],
-        [(x, y) for x in across for y in down if y > height * 5 / 6],
+        [(x, y) for x in across if x < left + deep_x for y in down],
+        [(x, y) for x in across if x > right - deep_x for y in down],
+        [(x, y) for x in across for y in down if y < top + deep_y],
+        [(x, y) for x in across for y in down if y > bottom - deep_y],
     )
+    # Between the letters is water, but a scaled picture mixes the two.
     shares = [sum(pixel(raw, x, y) == water for x, y in side) / len(side) for side in sides]
-    return all(0.5 < share < 0.998 for share in shares)
+    return all(0.4 < share < 0.998 for share in shares)
 
 
 def app_problems(logcat):
