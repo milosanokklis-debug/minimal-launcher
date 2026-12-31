@@ -5,9 +5,9 @@ import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
@@ -163,7 +163,7 @@ class BackdropPagesTest {
         var theme by mutableStateOf(MinimalTheme.BuiltIn)
         var starts = 0
         compose.setContent {
-            MinimalThemeProvider(theme) { BackdropProvider(ownText = null, wallpaper) { remember { starts++ } } }
+            MinimalThemeProvider(theme) { BackdropProvider(ownText = null, wallpaper) { LaunchedEffect(Unit) { starts++ } } }
         }
         for (backdrop in ThemeBackdrop.entries + ThemeBackdrop.NONE) {
             theme = MinimalTheme.BuiltIn.copy(backdrop = backdrop)
