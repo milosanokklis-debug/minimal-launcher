@@ -15,6 +15,8 @@ from emulator_swipe import CAMERA, OPTION, Swipe
 
 # Android 8 makes a screen at most twice as wide as the real one, which has 1080 pixels.
 WIDEST = 2160
+# The emulator's apps do not fit on a screen of at most this height in dp.
+SURELY_SCROLLS = 640
 
 
 class Screen(NamedTuple):
@@ -81,13 +83,33 @@ class Screens(Swipe):
 
         wait_for(f"home on {screen.width}x{screen.height}", is_drawn, seconds=60)
 
+    def slide_along_the_letters(self, screen):
+        """Slides down the letters at the right of the open app list and returns what that did."""
+        if screen.height * 160 // screen.density > SURELY_SCROLLS:
+            return "which may fit without scrolling"
+
+        def names(nodes):
+            return [node.text for node in nodes if len(node.text) > 1]
+
+        nodes = self.dump()
+        left, top, right, bottom = nodes[0].bounds
+        height = bottom - top
+        # Android 8 still reports the old width of the navigation bar here, so this stays 20 dp away from it.
+        x = right - 20 * screen.density // 160
+        shell(f"input swipe {x} {top + height * 40 // 100} {x} {top + height * 85 // 100} 2000")
+        wait_for("other apps after a slide along the letters", lambda: names(self.dump()) != names(nodes))
+        self.wait_for_label("Search")
+        self.screenshot(f"{screen.name}-letters")
+        return "a slide along the letters scrolls them"
+
     def on_screen(self, screen):
         """Tries both swipes and the choice of the app on [screen]."""
         self.set_screen(screen)
         self.screenshot(f"{screen.name}-home")
         self.open_drawer()
         self.screenshot(f"{screen.name}-app-list")
-        self.swipe_left()
+        letters = self.slide_along_the_letters(screen)
+        self.swipe_right()
         self.wait_for_camera()
         self.open_option("Camera")
         self.screenshot(f"{screen.name}-settings")
@@ -96,7 +118,7 @@ class Screens(Swipe):
         self.screenshot(f"{screen.name}-swipe-app-list")
         self.tap_label("Cancel")
         size = f"{screen.width * 160 // screen.density} x {screen.height * 160 // screen.density} dp, font scale {screen.font_scale}"
-        return f"{size}: swipe right opens all apps, swipe left the camera; Settings reaches the choice of the app"
+        return f"{size}: swipe left opens all apps, {letters}, swipe right the camera; Settings reaches the choice of the app"
 
     def run(self):
         self.set_up()

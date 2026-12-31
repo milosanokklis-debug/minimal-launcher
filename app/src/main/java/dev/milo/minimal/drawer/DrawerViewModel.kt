@@ -47,7 +47,7 @@ class DrawerViewModel(
 
     val swipeApp get() = repository.swipeApp
 
-    /** Opens the app for a swipe to the left. When it does not open, [tell] gets the text that says why. */
+    /** Opens the app for a swipe to the right. When it does not open, [tell] gets the text that says why. */
     fun openSwipeApp(tell: (Int) -> Unit) {
         viewModelScope.launch {
             // Read here, because [swipeApp] may not have the stored choice yet right after a start.

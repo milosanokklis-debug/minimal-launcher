@@ -7,11 +7,16 @@ import android.widget.Toast
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -57,8 +62,8 @@ internal val LOWER_MIDDLE = BiasAlignment(0f, 0.4f)
 private val MIN_DRAG = 48.dp
 
 /**
- * Shows [home]. From anywhere on it, a swipe to the right brings the drawer over it and one to the left opens the app
- * chosen for that. A new intent, as Home sends, closes the drawer.
+ * Shows [home]. From anywhere on it, a swipe to the left brings the drawer in from the right, and one to the right opens
+ * the app chosen for that. A new intent, as Home sends, closes the drawer.
  */
 @Composable
 fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home: @Composable () -> Unit) {
@@ -76,15 +81,15 @@ fun DrawerHost(viewModel: DrawerViewModel, newIntents: OnNewIntentProvider, home
     Box(Modifier.fillMaxSize().sideSwipe(state, view, openSwipeApp)) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = state.homeOffset(size.width) }) { home() }
         EdgeStrip(
-            stringResource(R.string.drawer_open),
-            !state.isVisible,
-            state::open,
-            Modifier.align(AbsoluteAlignment.CenterLeft),
-        )
-        EdgeStrip(
             swipeApp.displayName().let { if (swipeApp == SwipeApp.Missing) it else stringResource(R.string.swipe_open, it) },
             !state.isVisible,
             openSwipeApp,
+            Modifier.align(AbsoluteAlignment.CenterLeft),
+        )
+        EdgeStrip(
+            stringResource(R.string.drawer_open),
+            !state.isVisible,
+            state::open,
             Modifier.align(AbsoluteAlignment.CenterRight),
         )
         if (state.isVisible) {
@@ -120,12 +125,13 @@ internal fun SwipeApp.displayName() = when (this) {
 
 /**
  * Lets screen readers do what a swipe from this edge does, and keeps Android's back gesture off part of the edge when
- * [takesSwipes].
+ * [takesSwipes]. It is beside a navigation bar at this edge, which would cover it.
  */
 @Composable
 private fun EdgeStrip(label: String, takesSwipes: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
             .fillMaxHeight()
             .width(EDGE_WIDTH)
             .semantics {
@@ -149,15 +155,16 @@ private fun EdgeStrip(label: String, takesSwipes: Boolean, onClick: () -> Unit, 
 }
 
 /**
- * Moves the drawer with a finger that goes sideways; to the left on a closed one is [onSwipeLeft] instead. A closed
+ * Moves the drawer with a finger that goes sideways; to the right on a closed one is [onSwipeRight] instead. A closed
  * drawer sees each touch before the home screen in [view] does, because a widget keeps what it gets; an open one leaves
- * what the list and the letters take.
+ * what the list and the letters take. A finger put down before the drawer is gone only moves the drawer.
  */
-private fun Modifier.sideSwipe(state: DrawerState, view: View, onSwipeLeft: () -> Unit) = pointerInput(state, view) {
+private fun Modifier.sideSwipe(state: DrawerState, view: View, onSwipeRight: () -> Unit) = pointerInput(state, view) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
-        val pass = if (state.isVisible) PointerEventPass.Main else PointerEventPass.Initial
-        if (!state.isVisible && view.scrollsSidewaysAt(down.position.x, down.position.y)) return@awaitEachGesture
+        val isOnDrawer = state.isVisible
+        val pass = if (isOnDrawer) PointerEventPass.Main else PointerEventPass.Initial
+        if (!isOnDrawer && view.scrollsSidewaysAt(down.position.x, down.position.y)) return@awaitEachGesture
         val start = awaitDrag(down, pass) ?: return@awaitEachGesture
         val moved = start.position - down.position
         if (!moved.isSideways()) return@awaitEachGesture
@@ -166,7 +173,7 @@ private fun Modifier.sideSwipe(state: DrawerState, view: View, onSwipeLeft: () -
         val velocity = VelocityTracker()
         velocity.addPointerInputChange(down)
         velocity.addPointerInputChange(start)
-        if (!state.isVisible && moved.x < 0) {
+        if (!isOnDrawer && moved.x > 0) {
             var dragged = moved.x
             var isCancelled = false
             followFinger(down, pass) {
@@ -175,10 +182,10 @@ private fun Modifier.sideSwipe(state: DrawerState, view: View, onSwipeLeft: () -
                 // Compose ends a cancelled gesture with a consumed change; nothing else can consume one before this node.
                 isCancelled = it.isConsumed
             }
-            if (!isCancelled && state.isSwipeToTheLeft(dragged, velocity.calculateVelocity().x)) onSwipeLeft()
+            if (!isCancelled && state.isSwipeToTheRight(dragged, velocity.calculateVelocity().x)) onSwipeRight()
             return@awaitEachGesture
         }
-        state.grab(moved.x)
+        state.grab()
         state.drag(moved.x, size.width)
         var x = start.position.x
         followFinger(down, pass) {

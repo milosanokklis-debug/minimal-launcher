@@ -31,7 +31,7 @@ class DrawerStateTest {
 
     /** Drags [state] by [dragged] and lets go at [velocity]; returns how far the drawer then is from its open place. */
     private fun TestScope.dragAndLetGo(state: DrawerState, dragged: Float, velocity: Float = 0f): Float {
-        state.grab(dragged)
+        state.grab()
         state.drag(dragged, WIDTH)
         state.release(dragged, velocity, WIDTH)
         advanceUntilIdle()
@@ -42,8 +42,8 @@ class DrawerStateTest {
     fun aSlowDragNeedsTheMinimumDistance() = runTest {
         val state = closedDrawer()
 
-        assertEquals(-1000f, dragAndLetGo(state, 99f), 0f)
-        assertEquals(0f, dragAndLetGo(state, 100f), 0f)
+        assertEquals(1000f, dragAndLetGo(state, -99f), 0f)
+        assertEquals(0f, dragAndLetGo(state, -100f), 0f)
         assertEquals(0f, dragAndLetGo(state, 99f), 0f)
         assertEquals(1000f, dragAndLetGo(state, 100f), 0f)
     }
@@ -52,21 +52,22 @@ class DrawerStateTest {
     fun aFlingDecidesByItsDirection() = runTest {
         val state = closedDrawer()
 
-        assertEquals("back out", -1000f, dragAndLetGo(state, 600f, velocity = -50f), 0f)
-        assertEquals("light and short", 0f, dragAndLetGo(state, 10f, velocity = 50f), 0f)
+        assertEquals("back out", 1000f, dragAndLetGo(state, -600f, velocity = 50f), 0f)
+        assertEquals("light and short", 0f, dragAndLetGo(state, -10f, velocity = -50f), 0f)
         assertEquals("back in", 0f, dragAndLetGo(state, 600f, velocity = -50f), 0f)
-        assertEquals("out", -1000f, dragAndLetGo(state, -10f, velocity = -50f), 0f)
+        assertEquals("further in", 0f, dragAndLetGo(state, -600f, velocity = -5_000f), 0f)
+        assertEquals("out", 1000f, dragAndLetGo(state, 10f, velocity = 50f), 0f)
     }
 
     @Test
-    fun aSwipeToTheLeftIsAFlingOrALongDragThatWay() = runTest {
+    fun aSwipeToTheRightIsAFlingOrALongDragThatWay() = runTest {
         val state = closedDrawer()
 
-        assertTrue("long", state.isSwipeToTheLeft(-100f, velocity = 0f))
-        assertTrue("fling", state.isSwipeToTheLeft(-10f, velocity = -50f))
-        assertFalse("short and slow", state.isSwipeToTheLeft(-99f, velocity = -49f))
-        assertFalse("flung back", state.isSwipeToTheLeft(-600f, velocity = 50f))
-        assertFalse("to the right", state.isSwipeToTheLeft(600f, velocity = 0f))
+        assertTrue("long", state.isSwipeToTheRight(100f, velocity = 0f))
+        assertTrue("fling", state.isSwipeToTheRight(10f, velocity = 50f))
+        assertFalse("short and slow", state.isSwipeToTheRight(99f, velocity = 49f))
+        assertFalse("flung back", state.isSwipeToTheRight(600f, velocity = -50f))
+        assertFalse("to the left", state.isSwipeToTheRight(-600f, velocity = 0f))
     }
 
     @Test
@@ -76,6 +77,6 @@ class DrawerStateTest {
         testScheduler.advanceTimeBy(100)
         testScheduler.runCurrent()
 
-        assertEquals(-1000f, dragAndLetGo(state, -100f), 0f)
+        assertEquals(1000f, dragAndLetGo(state, 100f), 0f)
     }
 }

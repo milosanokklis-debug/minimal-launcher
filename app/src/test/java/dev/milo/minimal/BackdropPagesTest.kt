@@ -127,7 +127,7 @@ class BackdropPagesTest {
             val alpha = android.graphics.Color.alpha(screen.getPixel(x.toInt(), box.center.y.toInt()))
             assertTrue("${node.config} has $alpha of 255 behind it", alpha >= 178)
         }
-        val edge = (0 until screen.height).count { screen.getPixel(screen.width - 2, it) == 0 }
+        val edge = (0 until screen.height).count { screen.getPixel(1, it) == 0 }
         assertTrue("the edge shows the wallpaper in $edge of ${screen.height} rows", edge > screen.height * 9 / 10)
     }
 
