@@ -74,7 +74,7 @@ internal fun LookOptions(viewModel: SettingsViewModel) {
     }
     FontOption(look.font, viewModel::setFont)
     FontSize(look.fontScale, viewModel::setFontScale)
-    TextColor(look.textColor, viewModel::setTextColor)
+    TextColor(look.textColorOn(LocalMinimalTheme.current), viewModel::setTextColor)
     Options(R.string.option_alignment) { group ->
         Choice(group, R.string.option_default, look.alignment == null) { viewModel.setAlignment(null) }
         ALIGNMENTS.forEach { (alignment, name) ->
@@ -103,7 +103,7 @@ private fun FontSize(scale: Float, onChange: (Float?) -> Unit) = Options(R.strin
 }
 
 @Composable
-private fun TextColor(color: String?, onChange: (String?) -> Unit) = Options(R.string.option_text_color) { group ->
+internal fun TextColor(color: String?, onChange: (String?) -> Unit) = Options(R.string.option_text_color) { group ->
     var isTyping by remember { mutableStateOf(false) }
 
     Choice(group, R.string.option_default, color == null) { onChange(null) }

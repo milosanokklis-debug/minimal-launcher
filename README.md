@@ -96,8 +96,9 @@ refuses. A theme with the same id is only replaced after you agree. **Delete** r
 
 Built in are Minimal, Ink, Paper and two that go behind every page, settings included:
 
-- **Wallpaper** shows the phone's wallpaper. Each text has a small dark or light plate that follows the wallpaper's
-  colors and keeps it readable on any picture.
+- **Wallpaper** shows the phone's wallpaper with nothing but text on it. The text is light or dark to suit the
+  wallpaper, or has the **Text color** you choose right below the theme in the list. That color is only for this theme:
+  the other themes keep theirs.
 - **Aquatic** is a blue sea drawn in ASCII letters.
 
 The look comes from JSON theme files: [how to write one](docs/themes.md). `docs/theme-schema.json` is the exact

@@ -24,7 +24,7 @@ import androidx.core.graphics.toColorInt
 private val TEXT_SHADOW = 2.dp
 
 /** `dimText` is made for the theme's own background, so over a wallpaper dim text is see-through text instead. */
-private const val DIM_ALPHA = 0.85f
+internal const val DIM_ALPHA = 0.85f
 
 /** The active theme, for what [MaterialTheme] has no place for: icons, alignment, spacing, clock style. */
 val LocalMinimalTheme = staticCompositionLocalOf { MinimalTheme.BuiltIn }

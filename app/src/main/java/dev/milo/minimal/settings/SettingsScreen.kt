@@ -33,6 +33,7 @@ import dev.milo.minimal.drawer.OnNewIntent
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
 import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.homeBackgroundOf
 import dev.milo.minimal.theme.page
 import dev.milo.minimal.theme.plate
@@ -61,6 +62,7 @@ fun SettingsScreen(
     val theme = LocalMinimalTheme.current
     val themes by viewModel.themes.collectAsState()
     val hiddenApps by viewModel.hiddenApps.collectAsState()
+    val look by viewModel.look.collectAsState()
     val pickers = rememberFilePickers(viewModel)
     val close = {
         viewModel.closeDialog()
@@ -99,6 +101,9 @@ fun SettingsScreen(
                 onPick = { viewModel.pickTheme(info.id) },
                 onDelete = { viewModel.askToDelete(info) },
             )
+            if (info.id == theme.id && theme.backdrop == ThemeBackdrop.WALLPAPER) {
+                TextColor(look.textColorOn(theme), viewModel::setTextColor)
+            }
         }
         item {
             Section(R.string.hidden_apps) {

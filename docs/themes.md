@@ -76,18 +76,21 @@ choice is kept for other themes.
 ### Backdrops
 
 `backdrop` puts one picture behind the home screen, app list, settings, themes and widget list. The built-in themes
-**Wallpaper** and **Aquatic** use it. Every text gets a plate, a small filled shape just behind it, so that its contrast
-is at least 4.5:1:
+**Wallpaper** and **Aquatic** use it:
 
-- `wallpaper` shows the phone's wallpaper, untouched between the plates. The plates are black or white and at least 70%
-  opaque, enough for a wallpaper that is black in one place and white in the next. Where Android tells the wallpaper's
-  main color (Android 8.1 or newer), a light wallpaper gives light plates and dark text and a dark one the reverse, also
-  when you change it. Otherwise the plates suit `colors.text`. `colors.background` is not used.
+- `wallpaper` shows the phone's bare wallpaper. The texts only have a soft shadow, black or white, whichever suits the
+  text. Where Android tells the wallpaper's main color (Android 8.1 or newer), a light wallpaper gives dark text and a
+  dark one light text, also when you change it. Otherwise the text has `colors.text`. On a wallpaper that is light in one
+  place and dark in the next, no color is readable everywhere: choose a calm wallpaper, or a **Text color** that suits
+  it. `colors.background` is not used.
 - `aquatic` paints `colors.background` with a sea of ASCII letters on it. The waves have `colors.accent`, the fish,
-  bubbles and sand `colors.dimText` and the plants `colors.divider`. The plates look like the water.
+  bubbles and sand `colors.dimText` and the plants `colors.divider`. Every text gets a plate, a small filled shape
+  just behind it that looks like the water, so that its contrast is at least 4.5:1.
 
 `colors.dimText` and `colors.accent` are made lighter or darker where they would be hard to read. The **Text color** you
-choose in the settings stays as it is and the plates follow it. Widgets keep their own colors and get no plate.
+choose in the settings stays as it is; the plates and shadows follow it. Over the bare wallpaper it also colors the
+buttons, and it is kept apart from the color for the other themes, so black text for a light wallpaper does not make a
+black theme unreadable. Settings shows it below the theme in the list too. Widgets keep their own colors and get no plate.
 
 An older version of the app ignores `backdrop`, so give `backgroundMode` too.
 

@@ -94,6 +94,7 @@ class BackupTest {
         prefs.setThemeFont(AppFont.LORA)
         prefs.setThemeFontScale(1.1f)
         prefs.setThemeTextColor("#112233")
+        prefs.setWallpaperTextColor("#445566")
         prefs.setThemeAlignment(ThemeAlignment.END)
         prefs.setSwipeApp(mail)
         prefs.setChecksForUpdates(false)
@@ -179,6 +180,7 @@ class BackupTest {
                 "theme_font": "lora",
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
+                "wallpaper_text_color": "#445566",
                 "theme_alignment": "end",
                 "swipe_app": "mail/Main#0",
                 "daily_update_check": false
@@ -328,6 +330,7 @@ class BackupTest {
             "swipe_app" to "1",
             "theme_font" to "\" \"",
             "theme_font" to "1",
+            "wallpaper_text_color" to "\"blue\"",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")
