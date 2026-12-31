@@ -7,6 +7,8 @@ on:
       - .github/workflows/emulator.yml
       - scripts/emulator_smoke.py
       - scripts/test_emulator_smoke.py
+      - scripts/emulator_icon.py
+      - scripts/test_emulator_icon.py
       - scripts/emulator_update.py
       - scripts/test_emulator_update.py
       - app/build.gradle.kts
@@ -78,6 +80,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [26, 35]
+        script: [smoke, icon]
     steps:
       - uses: actions/checkout@v7
       - run: gh run download ${{ needs.android-run.outputs.id }} --name app-debug --dir apk
@@ -101,14 +104,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           ram-size: 3072M
-          script: python3 scripts/emulator_smoke.py apk/app-debug.apk apk/wallpapers-debug.apk report
+          script: python3 scripts/emulator_${{ matrix.script }}.py apk/app-debug.apk apk/wallpapers-debug.apk report
       - name: Show the report
         if: always()
         run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: emulator-report-api-${{ matrix.api-level }}
+          name: ${{ matrix.script == 'smoke' && 'emulator' || matrix.script }}-report-api-${{ matrix.api-level }}
           path: report
 
   update-apks:

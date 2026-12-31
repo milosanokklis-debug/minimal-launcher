@@ -15,7 +15,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from emulator_icon import open_from_phone_launcher, phone_launcher
 from emulator_smoke import (
+    ACTIVITY,
     PACKAGE,
     CheckFailed,
     Smoke,
@@ -182,6 +184,16 @@ class InAppUpdate(Smoke):
             "background “Theme colour”"
         )
 
+    def icon(self):
+        """Makes the phone's launcher the home app for a moment, to look for Minimal in its app list."""
+        launcher = phone_launcher()
+        shell(f"cmd package set-home-activity {launcher}")
+        open_from_phone_launcher(self, launcher)
+        self.wait_for_label(self.favorite)
+        shell(f"cmd package set-home-activity {ACTIVITY}")
+        wait_for("Minimal as the home app", self.is_home_app)
+        return f"the higher version is in the app list of {launcher} and opens from there, with {self.favorite} on it"
+
     def set_up(self):
         """Installs the lower version and changes a favorite, a setting and the theme."""
         shell("logcat -G 16M")
@@ -259,6 +271,7 @@ class LocalUpdate(InAppUpdate):
         self.check("Cancel a stalled download", self.cancel_stalled)
         self.check("Update in the app", self.update)
         self.check("Settings kept", self.kept)
+        self.check("Icon in the phone's launcher", self.icon)
         self.check("No crash or ANR", self.no_problems)
 
 
