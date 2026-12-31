@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,8 +51,10 @@ import dev.milo.minimal.theme.HomeThemeProvider
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.ParsedTheme
+import dev.milo.minimal.theme.READABLE
 import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeParser
+import dev.milo.minimal.theme.contrast
 import dev.milo.minimal.widgets.FakeWidgetHost
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetProvider
@@ -217,6 +221,26 @@ class BackdropPagesTest {
         assertTrue("water", lowerHalf.count { it == water } > lowerHalf.size / 2)
         assertTrue("art", lowerHalf.count { it != water } > lowerHalf.size / 100)
         compose.onNodeWithTag(CLOCK_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCheckMarkIsReadableInItsBox() {
+        lateinit var colors: ColorScheme
+        var id by mutableStateOf("wallpaper")
+        compose.setContent {
+            MinimalThemeProvider((ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme) {
+                BackdropProvider(ownText = null, wallpaper) { colors = MaterialTheme.colorScheme }
+            }
+        }
+        for (theme in listOf("wallpaper", "aquatic")) {
+            for (main in listOf(null, Color.Black, Color.White)) {
+                id = theme
+                wallpaper = main
+                compose.waitForIdle()
+                val contrast = contrast(colors.onPrimary, colors.primary)
+                assertTrue("$theme over $main: $contrast", contrast >= READABLE)
+            }
+        }
     }
 
     @Test

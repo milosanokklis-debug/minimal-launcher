@@ -69,6 +69,7 @@ private fun ColorScheme.over(colors: PlateColors): ColorScheme {
     val solid = colors.plate.copy(alpha = 1f)
     return copy(
         primary = colors.accent,
+        onPrimary = solid,
         background = solid,
         onBackground = colors.text,
         surface = solid,
