@@ -28,6 +28,7 @@ from emulator_smoke import (
 
 NAME = "Minimal"
 HINT = "Make Minimal your home app"
+HOME_APP_ROW = "Home app"
 THEMES = ("Ink", "Paper", "Wallpaper", "Aquatic", "Minimal")
 HOME_INTENT = "-a android.intent.action.MAIN -c android.intent.category.HOME"
 
@@ -97,6 +98,15 @@ class Icon(Smoke):
     def wait_for_launcher(self):
         wait_for_front(self.launcher.partition("/")[0])
 
+    def wait_for_choice(self):
+        """Android's page for the home app, or its list of default apps on Android 8.0."""
+
+        def choice():
+            nodes = self.dump()
+            return front_package() != PACKAGE and (find(nodes, NAME) or find(nodes, HOME_APP_ROW))
+
+        return wait_for("Android's choice of the home app", choice)
+
     def is_one_home_screen(self):
         return open_home_screens(shell("dumpsys activity activities")) == 1
 
@@ -106,6 +116,8 @@ class Icon(Smoke):
 
     def icon(self):
         self.launcher = phone_launcher()
+        # Android 8.0 forgets the home app when another one is installed, and asks at the next press of Home.
+        shell(f"cmd package set-home-activity {self.launcher}")
         open_from_phone_launcher(self, self.launcher)
         self.wait_for_label(HINT)
         self.screenshot("opened-by-icon")
@@ -136,7 +148,7 @@ class Icon(Smoke):
             if not (0 < left < right < 720 and 0 < top < bottom < 1280):
                 raise CheckFailed(f"the hint has the bounds {left}, {top}, {right}, {bottom}")
             tap(hint)
-            wait_for("Android's choice of the home app", lambda: front_package() != PACKAGE and find(self.dump(), NAME))
+            self.wait_for_choice()
         finally:
             shell("wm size reset; wm density reset; settings put system font_scale 1.0")
         return f"360 x 640 dp, font scale 2.0: the hint is at {left}, {top} to {right}, {bottom} of 720 x 1280, and a tap works"
@@ -144,7 +156,7 @@ class Icon(Smoke):
     def leave_choice(self):
         self.show_home()
         self.tap_label(HINT)
-        wait_for("Android's choice of the home app", lambda: front_package() != PACKAGE and find(self.dump(), NAME))
+        self.wait_for_choice()
         press("KEYCODE_BACK")
         wait_for_front(PACKAGE)
         self.wait_for_label(HINT)
@@ -153,8 +165,10 @@ class Icon(Smoke):
     def become_home_app(self):
         self.show_home()
         self.tap_label(HINT)
-        wait_for("Android's choice of the home app", lambda: front_package() != PACKAGE and find(self.dump(), NAME))
+        choice = self.wait_for_choice()
         self.screenshot("android-home-app-choice")
+        if choice.text == HOME_APP_ROW:
+            tap(choice)
         self.tap_label(NAME)
         wait_for("Minimal as the home app", self.is_home_app)
         for _ in range(3):

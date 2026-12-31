@@ -38,8 +38,9 @@ most once a day, when you open Settings, and shows a line there when there is on
 
 ## Set it as the home app
 
-Open **Minimal** from your phone's app list, tap **Make Minimal your home app**, then pick **Minimal**. The line is only
-there while another app is the home app; until then, back and Home take you back to that one.
+Open **Minimal** from your phone's app list, tap **Make Minimal your home app**, then pick **Minimal**. Some older phones
+show a list of default apps first: tap **Home app** there. The line is only there while another app is the home app; until
+you switch, back and Home take you back to that one.
 
 To switch back, pick your previous launcher in Android's **Settings > Apps > Default apps > Home app**. Names differ a
 little between phones.
