@@ -1,6 +1,5 @@
 package dev.milo.minimal.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,11 +25,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.rowAlignment
+import dev.milo.minimal.theme.BackdropProvider
 import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.LocalWallpaperColor
 import dev.milo.minimal.theme.MinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
+import dev.milo.minimal.theme.PLATE_OUTSET
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.homeBackgroundOf
+import dev.milo.minimal.theme.plate
+import dev.milo.minimal.theme.previewPage
 import dev.milo.minimal.widgets.Line
 
 const val THEME_PREVIEW_TAG = "themePreview"
@@ -49,7 +53,7 @@ internal fun ThemeRow(info: ThemeInfo, isActive: Boolean, onPick: () -> Unit, on
     if (info.source == ThemeInfo.Source.IMPORTED) {
         val label = stringResource(R.string.theme_delete_named, info.name)
         TextButton(onDelete, Modifier.semantics { contentDescription = label }) {
-            Text(stringResource(R.string.theme_delete_button))
+            Text(stringResource(R.string.theme_delete_button), Modifier.plate())
         }
     }
 }
@@ -70,7 +74,7 @@ private fun ThemeChoice(info: ThemeInfo, isActive: Boolean, onPick: () -> Unit) 
 
 /** A small home screen in [theme]. Its height is fixed and its text sizes have a maximum, so any theme fits. */
 @Composable
-private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = MinimalThemeProvider(theme) {
+private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = PreviewTheme(theme) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(
@@ -78,7 +82,7 @@ private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = MinimalTheme
             .fillMaxWidth()
             .height(PREVIEW_HEIGHT)
             .clipToBounds()
-            .background(homeBackgroundOf(theme))
+            .previewPage(homeBackgroundOf(theme))
             .border(Dp.Hairline, borderColor)
             .padding(8.dp)
             .clearAndSetSemantics { testTag = THEME_PREVIEW_TAG },
@@ -90,9 +94,17 @@ private fun ThemePreview(theme: MinimalTheme, borderColor: Color) = MinimalTheme
     }
 }
 
+/** The colors that home has with [theme] and nothing else chosen. */
+@Composable
+private fun PreviewTheme(theme: MinimalTheme, content: @Composable () -> Unit) {
+    val wallpaper = LocalWallpaperColor.current
+    MinimalThemeProvider(theme) { BackdropProvider(ownText = null, wallpaper, content) }
+}
+
 @Composable
 private fun Sample(text: Int, style: TextStyle, maxSp: Float, color: Color) = Text(
     stringResource(text),
+    Modifier.plate(PLATE_OUTSET),
     color = color,
     maxLines = 1,
     style = style.copy(fontSize = minOf(style.fontSize.value, maxSp).sp),

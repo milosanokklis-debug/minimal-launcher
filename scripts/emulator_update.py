@@ -94,7 +94,7 @@ class Update(Smoke):
     """The items of one run; the app starts as the lower version."""
 
     def __init__(self, apks, output):
-        super().__init__(str(apks / "lower.apk"), output)
+        super().__init__(str(apks / "lower.apk"), None, output)
         self.apks = apks
         self.releases = Releases()
 

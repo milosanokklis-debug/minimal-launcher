@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "minimal-launcher"
 include(":app")
+include(":wallpapers")

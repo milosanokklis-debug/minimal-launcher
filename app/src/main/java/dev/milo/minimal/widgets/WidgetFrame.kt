@@ -20,6 +20,7 @@ import dev.milo.minimal.R
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.plate
 
 const val WIDGET_TAG = "widget"
 
@@ -42,6 +43,7 @@ fun WidgetFrame(item: WidgetItem, host: WidgetHost) {
         } else {
             Text(
                 stringResource(R.string.widget_unavailable),
+                Modifier.plate(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )

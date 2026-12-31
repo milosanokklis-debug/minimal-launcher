@@ -72,6 +72,7 @@
     <string name="option_background">Background</string>
     <string name="background_wallpaper">Phone wallpaper</string>
     <string name="background_theme">Theme colour</string>
+    <string name="background_backdrop">This theme has its own background</string>
     <string name="option_font_size">Font size</string>
     <string name="option_text_color">Text color</string>
     <string name="option_alignment">Alignment</string>

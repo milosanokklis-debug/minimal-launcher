@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color as PageColor
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -29,10 +31,12 @@ import dev.milo.minimal.home.HomeScreen
 import dev.milo.minimal.home.HomeViewModel
 import dev.milo.minimal.settings.SettingsScreen
 import dev.milo.minimal.settings.SettingsViewModel
+import dev.milo.minimal.theme.BackdropProvider
+import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.HomeThemeProvider
-import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
-import dev.milo.minimal.theme.hasLightBackground
+import dev.milo.minimal.theme.hasLightPage
+import dev.milo.minimal.theme.themeColor
 import dev.milo.minimal.theme.wallpaperColors
 import dev.milo.minimal.update.Installer
 import dev.milo.minimal.update.UpdateViewModel
@@ -74,11 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MinimalThemeProvider(app.themes) {
-                val lightBackground = hasLightBackground(LocalMinimalTheme.current)
-                SideEffect { drawBehindBars(lightBackground) }
-                val background by app.background.collectAsState()
-                val wallpaper by remember { wallpaperColors(app) }.collectAsStateWithLifecycle(null)
+            PageTheme { background, wallpaper ->
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 val goHome = { screen = Screen.HOME }
                 when (screen) {
@@ -111,6 +111,18 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** Draws [content], any page, in the active theme. It gets the user's background and the wallpaper's main color. */
+    @Composable
+    private fun PageTheme(content: @Composable (Background, PageColor?) -> Unit) = MinimalThemeProvider(app.themes) {
+        val look by app.look.collectAsState()
+        val wallpaper by remember { wallpaperColors(app) }.collectAsStateWithLifecycle(null)
+        BackdropProvider(look.textColor?.let(::themeColor), wallpaper) {
+            val lightPage = hasLightPage()
+            SideEffect { drawBehindBars(lightPage) }
+            content(look.background, wallpaper)
         }
     }
 
@@ -154,8 +166,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun drawBehindBars(lightBackground: Boolean) {
-        val style = if (lightBackground) {
+    private fun drawBehindBars(lightPage: Boolean) {
+        val style = if (lightPage) {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         } else {
             SystemBarStyle.dark(Color.TRANSPARENT)

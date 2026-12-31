@@ -28,7 +28,7 @@ jobs:
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
       - name: A release build without a signing key must fail
         run: |
-          if ./gradlew assembleRelease > release.log 2>&1; then
+          if ./gradlew :app:assembleRelease > release.log 2>&1; then
             echo "::error::A release build without a signing key passed."
             exit 1
           fi
@@ -79,7 +79,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PversionCode="$VERSION_CODE"
+        run: ./gradlew :app:assembleRelease -PversionCode="$VERSION_CODE"
       - name: Delete the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"

@@ -61,6 +61,7 @@ Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity 
 | `colors.accent` | color | `#FFFFFF` | Buttons such as **Import theme**, the chosen setting or theme, the letter you are touching and the typing cursor. |
 | `colors.divider` | color | `#2A2A2A` | Thin borders, such as around menus and theme previews. |
 | `backgroundMode` | `solid`, `wallpaper` | `solid` | `solid` paints `colors.background` and ignores its opacity. `wallpaper` lets your wallpaper show through it: `#AARRGGBB` uses its own opacity, `#RRGGBB` is half see-through. The home screen and app list follow **Background** instead, see below. |
+| `backdrop` | `none`, `wallpaper`, `aquatic` | `none` | What is behind **every** page, see [below](#backdrops). |
 
 **Background** in the launcher's settings decides what is behind the home screen and the app list:
 
@@ -68,6 +69,27 @@ Colors are `#RRGGBB`, or `#AARRGGBB` where the first two digits are the opacity 
   as makes `colors.text` readable. A theme with `backgroundMode` `wallpaper` and an `#AARRGGBB` background keeps its own
   opacity.
 - **Theme colour** paints `colors.background` solid, whatever the `backgroundMode`.
+
+A theme with a `backdrop` brings its own background, so there **Background** does nothing and Settings says so. Your
+choice is kept for other themes.
+
+### Backdrops
+
+`backdrop` puts one picture behind the home screen, app list, settings, themes and widget list. The built-in themes
+**Wallpaper** and **Aquatic** use it. Every text gets a plate, a small filled shape just behind it, so that its contrast
+is at least 4.5:1:
+
+- `wallpaper` shows the phone's wallpaper, untouched between the plates. The plates are black or white and at least 70%
+  opaque, enough for a wallpaper that is black in one place and white in the next. Where Android tells the wallpaper's
+  main color (Android 8.1 or newer), a light wallpaper gives light plates and dark text and a dark one the reverse, also
+  when you change it. Otherwise the plates suit `colors.text`. `colors.background` is not used.
+- `aquatic` paints `colors.background` with a sea of ASCII letters on it. The waves have `colors.accent`, the fish,
+  bubbles and sand `colors.dimText` and the plants `colors.divider`. The plates look like the water.
+
+`colors.dimText` and `colors.accent` are made lighter or darker where they would be hard to read. The **Text color** you
+choose in the settings stays as it is and the plates follow it. Widgets keep their own colors and get no plate.
+
+An older version of the app ignores `backdrop`, so give `backgroundMode` too.
 
 ### Fonts
 

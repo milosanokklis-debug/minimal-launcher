@@ -5,10 +5,10 @@ import dev.milo.minimal.apps.AppRepository
 import dev.milo.minimal.apps.LauncherAppSource
 import dev.milo.minimal.home.HomeStore
 import dev.milo.minimal.settings.Backup
+import dev.milo.minimal.settings.ThemePrefs
 import dev.milo.minimal.settings.UserPrefs
 import dev.milo.minimal.settings.settingsStore
 import dev.milo.minimal.theme.AssetThemeSource
-import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,7 +32,7 @@ class MinimalApp : Application() {
         private set
     lateinit var themes: ThemeRegistry
         private set
-    lateinit var background: StateFlow<Background>
+    lateinit var look: StateFlow<ThemePrefs>
         private set
     lateinit var themeLibrary: ThemeLibrary
         private set
@@ -46,7 +45,7 @@ class MinimalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         prefs = UserPrefs(settingsStore)
-        background = prefs.theme.map { it.background }.stateIn(scope, SharingStarted.Eagerly, Background.WALLPAPER)
+        look = prefs.theme.stateIn(scope, SharingStarted.Eagerly, ThemePrefs(null, 1f, null))
         val folder = filesDir.resolve("themes")
         themes = ThemeRegistry(FolderThemeSource(folder), AssetThemeSource(assets), prefs, scope)
         themeLibrary = ThemeLibrary(folder, themes)

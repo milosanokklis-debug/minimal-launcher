@@ -34,7 +34,7 @@ class HomeToSettingsScreenTest {
     @Test
     fun themesOpensFromTheHomeMenuAndBackReturns() {
         openFromMenu("Themes")
-        compose.onNodeWithText("Minimal").assertIsDisplayed()
+        compose.onNodeWithText("Import theme").assertIsDisplayed()
 
         compose.pressBack()
 

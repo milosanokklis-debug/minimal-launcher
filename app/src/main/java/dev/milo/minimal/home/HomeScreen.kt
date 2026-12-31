@@ -9,7 +9,6 @@ import android.text.format.DateFormat
 import android.util.Log
 import android.widget.TextClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -67,6 +66,8 @@ import dev.milo.minimal.drawer.ThemedMenu
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.drawer.screenMargin
 import dev.milo.minimal.theme.LocalMinimalTheme
+import dev.milo.minimal.theme.page
+import dev.milo.minimal.theme.plate
 
 const val HOME_TAG = "home"
 const val CLOCK_TAG = "clock"
@@ -129,7 +130,7 @@ fun HomeScreen(
             }
         }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().page(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -255,7 +256,7 @@ private fun FolderRow(
             if (row.apps.isEmpty()) {
                 Text(
                     stringResource(R.string.folder_empty),
-                    Modifier.padding(vertical = gap / 2),
+                    Modifier.padding(vertical = gap / 2).plate(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -308,7 +309,7 @@ private fun ClockText(
     val typeface by LocalFontFamilyResolver.current.resolve(style.fontFamily, style.fontWeight ?: FontWeight.Normal)
     AndroidView(
         factory = { TextClock(it).apply { this.tag = tag } },
-        Modifier.testTag(tag).clickable(onClickLabel = onClickLabel, onClick = onClick),
+        Modifier.testTag(tag).clickable(onClickLabel = onClickLabel, onClick = onClick).plate(),
         update = {
             it.setTextColor(color.toArgb())
             it.textSize = style.fontSize.value
