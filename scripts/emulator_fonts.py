@@ -1,6 +1,6 @@
 """Tries the Font setting, with every font and on several themes, on a running Android emulator.
 
-usage: emulator_fonts.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
+usage: emulator_fonts.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <themes or screens>
 
 Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 """
@@ -19,6 +19,8 @@ THEMES = {"Paper": "Playfair Display", "Ink": "Special Elite", "Wallpaper": "Cav
 
 # The widest font and the narrowest one.
 EXTREMES = ("Orbitron", "Caveat")
+# The screens of each part of the test; the themes are tried on the emulator's own.
+PARTS = {"themes": (), "screens": GROUPS["font-scales"]}
 
 
 def font_names(strings):
@@ -108,6 +110,13 @@ class Fonts(Screens):
     def run(self):
         self.set_up()
         self.check("Add a favorite", self.add_favorite)
+        if self.screens:
+            self.check_screens()
+        else:
+            self.check_themes()
+        self.check("No crash or ANR", self.no_problems)
+
+    def check_themes(self):
         self.check("List of fonts", self.list_of_fonts)
         for name in font_names(STRINGS.read_text()):
             self.check(f"Font {name}", lambda: self.with_font(name))
@@ -115,16 +124,17 @@ class Fonts(Screens):
             self.check(f"Theme {theme} in {font}", lambda: self.on_theme(theme, font))
         self.check("Font kept after a force stop", self.kept)
         self.check("Backup keeps the font", self.in_backup)
+
+    def check_screens(self):
         for screen in self.screens:
             for font in EXTREMES:
                 self.check(f"{font} on {screen.name}", lambda: self.on_other_screen(screen, font))
-        self.check("No crash or ANR", self.no_problems)
 
 
 def main(arguments):
-    if len(arguments) != 3:
+    if len(arguments) != 4 or arguments[3] not in PARTS:
         sys.exit(__doc__)
-    return run_and_report(Fonts(arguments[0], arguments[1], Path(arguments[2]), GROUPS["font-scales"]))
+    return run_and_report(Fonts(arguments[0], arguments[1], Path(arguments[2]), PARTS[arguments[3]]))
 
 
 if __name__ == "__main__":
