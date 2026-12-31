@@ -126,7 +126,7 @@ It runs on pull requests that change these tests or the update code. To start it
 workflow**, and pick a branch whose newest **android** run is green.
 
 The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **-35**, and the same for **swipe-report**, **screens-report** and **update-report**.
+**emulator-report-api-26** and **-35**, and the same for **swipe-report**, **screens-…-report** and **update-report**.
 
 The **published-update** workflow tries a real update: it installs an older release from its public link, changes the
 theme and a setting, and updates to the newest release with the button in Settings, on both Android versions. Start it
