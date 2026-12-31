@@ -14,13 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.milo.minimal.R
 import dev.milo.minimal.drawer.rowAlignment
 import dev.milo.minimal.home.WidgetItem
 import dev.milo.minimal.theme.LocalMinimalTheme
-import dev.milo.minimal.theme.clearOfArt
 import dev.milo.minimal.theme.plate
 
 const val WIDGET_TAG = "widget"
@@ -40,7 +40,8 @@ fun WidgetFrame(item: WidgetItem, host: WidgetHost) {
         horizontalAlignment = rowAlignment(theme),
     ) {
         if (isAvailable) {
-            AndroidView(factory = { host.createView(it, item.id) }, Modifier.fillMaxSize().clearOfArt())
+            // The gap in a drawing keeps the thin parts of a widget visible.
+            AndroidView(factory = { host.createView(it, item.id) }, Modifier.fillMaxSize().plate(DpSize.Zero))
         } else {
             Text(
                 stringResource(R.string.widget_unavailable),

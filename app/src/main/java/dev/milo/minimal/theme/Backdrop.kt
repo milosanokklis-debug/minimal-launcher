@@ -11,16 +11,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
@@ -28,11 +26,7 @@ import androidx.core.graphics.ColorUtils
 /** A little above [READABLE], because the screen rounds the mixed colors. */
 private const val SAFE = READABLE + 0.1f
 
-/** From 60% on, a black or white plate is on its own side of any text, whatever is under it. 70% leaves room for dim text. */
-private val PLATE_PERCENTS = 70..100
-
 internal val PLATE_OUTSET = DpSize(8.dp, 3.dp)
-private val PLATE_CORNER = 6.dp
 
 private const val PREVIEW_SCALE = 0.55f
 
@@ -44,14 +38,20 @@ private const val QUIET = 0.4f
 
 private const val OUTLINE_ALPHA = 0.5f
 
-/** What [Modifier.plate] paints behind a text; null in themes without a backdrop. */
+/** How far the shadow that sets text off from the wallpaper reaches. */
+private val WALLPAPER_SHADOW = 3.dp
+
+/** The color of the gaps that [Modifier.plate] leaves; null in themes without a drawing behind the text. */
 internal val LocalPlate = staticCompositionLocalOf<Color?> { null }
 
 /** The main color of the phone's wallpaper, null while it is not known. */
 internal val LocalWallpaperColor = staticCompositionLocalOf<Color?> { null }
 
-/** The colors of text over a backdrop; each is readable on [plate], whatever is under that. */
-internal data class PlateColors(val plate: Color, val text: Color, val dimText: Color, val accent: Color)
+/**
+ * The colors of text over a backdrop; each is readable on [solid], which fills menus and dialogs, and is behind each text
+ * over a drawing. Over the wallpaper, [solid] is only the color of the texts' shadow.
+ */
+internal data class BackdropColors(val solid: Color, val text: Color, val dimText: Color, val accent: Color)
 
 /**
  * Draws [content] of any page over the active theme's backdrop. [ownText] is the text color the user chose, if any, and
@@ -61,37 +61,39 @@ internal data class PlateColors(val plate: Color, val text: Color, val dimText: 
 fun BackdropProvider(ownText: Color?, wallpaper: Color?, content: @Composable () -> Unit) {
     val theme = LocalMinimalTheme.current
     val colors = remember(theme, ownText, wallpaper) {
-        if (theme.backdrop == ThemeBackdrop.NONE) null else plateColorsOf(theme, ownText, wallpaper)
+        if (theme.backdrop == ThemeBackdrop.NONE) null else backdropColorsOf(theme, ownText, wallpaper)
     }
-    CompositionLocalProvider(LocalPlate provides colors?.plate, LocalWallpaperColor provides wallpaper) {
+    val overWallpaper = theme.backdrop == ThemeBackdrop.WALLPAPER
+    val blur = with(LocalDensity.current) { WALLPAPER_SHADOW.toPx() }
+    val typography = MaterialTheme.typography
+    CompositionLocalProvider(LocalPlate provides colors?.solid?.takeUnless { overWallpaper }, LocalWallpaperColor provides wallpaper) {
         // One call for all themes: with a branch, picking another theme would throw away the state of the open page.
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.let { if (colors == null) it else it.over(colors) },
-            typography = MaterialTheme.typography,
+            typography = remember(theme, typography, colors, blur) {
+                if (overWallpaper) typographyOf(theme, colors?.let { Shadow(it.solid, blurRadius = blur) }) else typography
+            },
             content = content,
         )
     }
 }
 
-private fun ColorScheme.over(colors: PlateColors): ColorScheme {
-    val solid = colors.plate.copy(alpha = 1f)
-    return copy(
-        primary = colors.accent,
-        onPrimary = solid,
-        background = solid,
-        onBackground = colors.text,
-        surface = solid,
-        onSurface = colors.text,
-        onSurfaceVariant = colors.dimText,
-        outline = colors.text.copy(alpha = OUTLINE_ALPHA),
-    )
-}
+private fun ColorScheme.over(colors: BackdropColors) = copy(
+    primary = colors.accent,
+    onPrimary = colors.solid,
+    background = colors.solid,
+    onBackground = colors.text,
+    surface = colors.solid,
+    onSurface = colors.text,
+    onSurfaceVariant = colors.dimText,
+    outline = colors.text.copy(alpha = OUTLINE_ALPHA),
+)
 
 /**
- * Android tells at most the main colors of a wallpaper, never what is behind one word. So [wallpaper] only picks dark
- * or light plates, and the plate is opaque enough for black and for white under it, and so for all between.
+ * Android tells at most the main colors of a wallpaper, never what is behind one word. So without [ownText], [wallpaper]
+ * only picks light or dark text. Over the wallpaper, all text follows [ownText].
  */
-internal fun plateColorsOf(theme: MinimalTheme, ownText: Color?, wallpaper: Color?): PlateColors {
+internal fun backdropColorsOf(theme: MinimalTheme, ownText: Color?, wallpaper: Color?): BackdropColors {
     val themeText = themeColor(theme.colors.text).copy(alpha = 1f)
     val background = themeColor(theme.colors.background).copy(alpha = 1f)
     val overWallpaper = theme.backdrop == ThemeBackdrop.WALLPAPER
@@ -101,37 +103,24 @@ internal fun plateColorsOf(theme: MinimalTheme, ownText: Color?, wallpaper: Colo
             oppositeOf(themeText)
         else -> themeText
     }
-    val plate = when {
-        overWallpaper -> seeThroughPlate(text)
-        contrast(text, background) >= SAFE -> background
-        else -> oppositeOf(text)
-    }
-    return PlateColors(
-        plate,
+    val solid = if (!overWallpaper && contrast(text, background) >= SAFE) background else oppositeOf(text)
+    if (overWallpaper && ownText != null) return BackdropColors(solid, text, text.copy(alpha = DIM_ALPHA), text)
+    return BackdropColors(
+        solid,
         text,
-        dimText = readableOn(plate, themeColor(theme.colors.dimText)),
-        accent = readableOn(plate, themeColor(theme.colors.accent)),
+        dimText = readableOn(solid, themeColor(theme.colors.dimText)),
+        accent = readableOn(solid, themeColor(theme.colors.accent)),
     )
 }
 
-private fun seeThroughPlate(text: Color): Color {
-    val solid = oppositeOf(text)
-    val percent = PLATE_PERCENTS.firstOrNull { leastContrast(text, solid.copy(alpha = it / 100f)) >= SAFE } ?: 100
-    return solid.copy(alpha = percent / 100f)
-}
-
-/** The contrast of [text] on [plate] over whatever makes it hardest to read. */
-internal fun leastContrast(text: Color, plate: Color) =
-    minOf(contrast(text, plate.compositeOver(Color.Black)), contrast(text, plate.compositeOver(Color.White)))
-
-/** [color], made lighter on a dark [plate] or darker on a light one until it is readable; its hue stays. */
-private fun readableOn(plate: Color, color: Color): Color {
-    val end = oppositeOf(plate.copy(alpha = 1f))
+/** [color], made lighter on a dark [back] or darker on a light one until it is readable; its hue stays. */
+private fun readableOn(back: Color, color: Color): Color {
+    val end = oppositeOf(back)
     val hsl = FloatArray(3).also { ColorUtils.colorToHSL(color.toArgb(), it) }
     val step = if (end == Color.White) 1 else -1
     var percent = (hsl[2] * 100).toInt()
     var readable = color.copy(alpha = 1f)
-    while (leastContrast(readable, plate) < SAFE) {
+    while (contrast(readable, back) < SAFE) {
         percent += step
         if (percent !in 1..99) return end
         hsl[2] = percent / 100f
@@ -144,8 +133,8 @@ private fun readableOn(plate: Color, color: Color): Color {
 @Composable
 internal fun hasLightPage(): Boolean {
     val theme = LocalMinimalTheme.current
-    val plate = LocalPlate.current.takeIf { theme.backdrop == ThemeBackdrop.WALLPAPER }
-    return if (plate == null) hasLightBackground(theme) else plate.luminance() > 0.5f
+    if (theme.backdrop != ThemeBackdrop.WALLPAPER) return hasLightBackground(theme)
+    return MaterialTheme.colorScheme.background.luminance() > 0.5f
 }
 
 /** What a whole page has behind it: the theme's backdrop, or [color] when it has none. A drawing is faint if [isQuiet]. */
@@ -156,7 +145,7 @@ internal fun Modifier.page(color: Color, isQuiet: Boolean = false): Modifier {
     return when {
         art != null -> asciiArt(theme, art, strength = if (isQuiet) QUIET else 1f)
             .fadedBehindBars(themeColor(theme.colors.background).copy(alpha = BAR_VEIL))
-        theme.backdrop == ThemeBackdrop.WALLPAPER -> barPlates()
+        theme.backdrop == ThemeBackdrop.WALLPAPER -> this
         else -> background(color)
     }
 }
@@ -185,56 +174,14 @@ internal fun Modifier.previewPage(color: Color): Modifier {
     }
 }
 
-/** Keeps a drawing away from a widget, whose thin parts would get lost in it. */
-@Composable
-internal fun Modifier.clearOfArt(): Modifier =
-    if (LocalMinimalTheme.current.backdrop.art == null) this else then(ArtCutoutElement(DpSize.Zero))
-
-/** Keeps Android's own icons at the edges of the screen visible over the wallpaper. */
-@Composable
-private fun Modifier.barPlates(): Modifier {
-    val plate = LocalPlate.current ?: return this
-    val bars = WindowInsets.systemBars
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
-    val top = bars.getTop(density).toFloat()
-    val bottom = bars.getBottom(density).toFloat()
-    val left = bars.getLeft(density, direction).toFloat()
-    val right = bars.getRight(density, direction).toFloat()
-    return drawBehind {
-        val between = size.height - top - bottom
-        drawRect(plate, size = Size(size.width, top))
-        drawRect(plate, Offset(0f, size.height - bottom), Size(size.width, bottom))
-        drawRect(plate, Offset(0f, top), Size(left, between))
-        drawRect(plate, Offset(size.width - right, top), Size(right, between))
-    }
-}
-
-/** Over a drawing, the plates of two rows meet, so nothing of it is left between them. */
+/** Over a drawing, the gaps of two rows meet, so nothing of it is left between them. */
 @Composable
 private fun pageOutset(): DpSize {
-    val theme = LocalMinimalTheme.current
-    val gap = theme.spacing.rowDp.dp
-    if (theme.backdrop.art == null) return PLATE_OUTSET
+    val gap = LocalMinimalTheme.current.spacing.rowDp.dp
     return DpSize(gap.coerceIn(PLATE_OUTSET.width, 12.dp), maxOf(PLATE_OUTSET.height, gap / 2))
 }
 
-/**
- * Over a backdrop, makes the text in this layout readable, also [outset] around it: with a filled shape over the
- * wallpaper, and with a gap in the drawing over a drawing. Every text on a page needs it.
- */
+/** Over a drawing, leaves a gap in it for the text in this layout and [outset] around it. Every text on a page needs it. */
 @Composable
-internal fun Modifier.plate(outset: DpSize = pageOutset()): Modifier {
-    val color = LocalPlate.current ?: return this
-    if (LocalMinimalTheme.current.backdrop.art != null) return then(ArtCutoutElement(outset))
-    return drawBehind {
-        val x = outset.width.toPx()
-        val y = outset.height.toPx()
-        drawRoundRect(
-            color,
-            Offset(-x, -y),
-            Size(size.width + 2 * x, size.height + 2 * y),
-            CornerRadius(PLATE_CORNER.toPx()),
-        )
-    }
-}
+internal fun Modifier.plate(outset: DpSize = pageOutset()): Modifier =
+    if (LocalMinimalTheme.current.backdrop.art == null) this else then(ArtCutoutElement(outset))

@@ -11,6 +11,7 @@ import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.MAX_THEME_KILOBYTES
 import dev.milo.minimal.theme.ThemeAlignment
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.ThemeImport
 import dev.milo.minimal.theme.ThemeInfo
 import dev.milo.minimal.theme.ThemeLibrary
@@ -104,13 +105,17 @@ class SettingsViewModel(
         viewModelScope.launch { prefs.setThemeFontScale(scale) }
     }
 
-    /** Uses [color] for all text when it is a `#RRGGBB`; null brings the theme's own back. */
+    /**
+     * Uses [color] for all text when it is a `#RRGGBB`; null brings the theme's own back. A theme that shows the bare
+     * wallpaper has its own choice.
+     */
     fun setTextColor(color: String?) {
         if (color != null && !OPAQUE_COLOR.matches(color)) {
             _dialog.value = SettingsDialog.ColorRefused(color)
             return
         }
-        viewModelScope.launch { prefs.setThemeTextColor(color) }
+        val isOnWallpaper = registry.active.value.backdrop == ThemeBackdrop.WALLPAPER
+        viewModelScope.launch { if (isOnWallpaper) prefs.setWallpaperTextColor(color) else prefs.setThemeTextColor(color) }
     }
 
     fun setAlignment(alignment: ThemeAlignment?) {

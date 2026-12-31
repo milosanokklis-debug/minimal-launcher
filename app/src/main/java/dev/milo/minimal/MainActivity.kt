@@ -37,6 +37,7 @@ import dev.milo.minimal.settings.SettingsViewModel
 import dev.milo.minimal.theme.BackdropProvider
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.HomeThemeProvider
+import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightPage
 import dev.milo.minimal.theme.themeColor
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity() {
     private fun PageTheme(content: @Composable (Background, PageColor?) -> Unit) = MinimalThemeProvider(app.themes) {
         val look by app.look.collectAsState()
         val wallpaper by remember { wallpaperColors(app) }.collectAsStateWithLifecycle(null)
-        BackdropProvider(look.textColor?.let(::themeColor), wallpaper) {
+        BackdropProvider(look.textColorOn(LocalMinimalTheme.current)?.let(::themeColor), wallpaper) {
             val lightPage = hasLightPage()
             SideEffect { drawBehindBars(lightPage) }
             content(look.background, wallpaper)

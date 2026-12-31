@@ -246,6 +246,28 @@ class SettingsOptionsTest {
     }
 
     @Test
+    fun theWallpaperThemeOffersItsTextColorRightWhereItIsPicked() {
+        val folder = settings.themesFolder.apply { mkdirs() }
+        folder.resolve("bare.json").writeText("""{"id": "bare", "name": "Bare", "backdrop": "wallpaper"}""")
+        runBlocking { settings.registry.reload() }
+        val amber = hasContentDescription("Text color: Amber")
+        compose.scrollSettingsTo(hasText("Bare"))
+        compose.onNodeWithText("Bare").performClick()
+        waitForTheme { it.id == "bare" }
+
+        compose.scrollSettingsTo(hasText("Bare"))
+        val row = compose.onNodeWithText("Bare").fetchSemanticsNode().positionInRoot.y
+        val swatches = compose.onAllNodes(amber).fetchSemanticsNodes().map { it.positionInRoot.y }
+        assertTrue("$swatches not below $row", swatches.any { it > row })
+        compose.onAllNodes(amber)[swatches.indexOfFirst { it > row }].performClick()
+
+        waitForTheme { it.colors.text == "#FFB300" }
+        waitForStored("theme_id", "wallpaper_text_color")
+        settings.viewModel.pickTheme("minimal")
+        waitForTheme { it.id == "minimal" && it.colors.text == base.colors.text }
+    }
+
+    @Test
     fun aHiddenAppCanBeShownAgain() {
         runBlocking {
             settings.prefs.setHidden(mail.key, true)

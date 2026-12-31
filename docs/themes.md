@@ -224,19 +224,23 @@ choice is kept for other themes.
 ### Backdrops
 
 `backdrop` puts one picture behind the home screen, app list, settings, themes and widget list. The built-in themes
-**Wallpaper** and **Jellyfish** use it. Text has a contrast of at least 4.5:1 to what is right behind it:
+**Wallpaper** and **Jellyfish** use it:
 
-- `wallpaper` shows the phone's wallpaper with a plate, a small filled shape, behind every text and nothing between the
-  plates. They are black or white and at least 70% opaque, enough for a wallpaper that is black in one place and white in the next. Where Android tells the wallpaper's
-  main color (Android 8.1 or newer), a light wallpaper gives light plates and dark text and a dark one the reverse, also
-  when you change it. Otherwise the plates suit `colors.text`. `colors.background` is not used.
+- `wallpaper` shows the phone's bare wallpaper. The texts only have a soft shadow, black or white, whichever suits the
+  text. Where Android tells the wallpaper's main color (Android 8.1 or newer), a light wallpaper gives dark text and a
+  dark one light text, also when you change it. Otherwise the text has `colors.text`. On a wallpaper that is light in one
+  place and dark in the next, no color is readable everywhere: choose a calm wallpaper, or a **Text color** that suits
+  it. `colors.background` is not used.
 - `aquatic` paints `colors.background` with jellyfish in ASCII letters on it, from faint to bright in `colors.divider`,
-  `colors.dimText` and `colors.text`. Around every text and behind widgets, the letters of the drawing are left out. In
-  Settings, Themes and the widget list the drawing is fainter. The name is older than the drawing.
+  `colors.dimText` and `colors.text`. Around every text and behind widgets, the letters of the drawing are left out, so
+  that its contrast is at least 4.5:1. In Settings, Themes and the widget list the drawing is fainter. The name is older
+  than the drawing.
 
 `colors.dimText` and `colors.accent` are made lighter or darker where they would be hard to read. The **Text color** you
-choose in the settings stays as it is and the plates follow it. Where it is hard to read on the color of the drawing's
-background, the room around the text turns black or white. Widgets keep their own colors and get no plate.
+choose in the settings stays as it is; the shadows follow it. Where it is hard to read on the color of the drawing's
+background, the room around the text turns black or white. Over the bare wallpaper it also colors the buttons, and it is
+kept apart from the color for the other themes, so black text for a light wallpaper does not make a black theme
+unreadable. Settings shows it below the theme in the list too. Widgets keep their own colors.
 
 An older version of the app ignores `backdrop`, so give `backgroundMode` too.
 

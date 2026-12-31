@@ -81,7 +81,7 @@ internal fun ThemeFile.parse(): ParsedTheme = try {
 private fun MinimalTheme.info(source: ThemeInfo.Source) = ThemeInfo(id, name, source, this)
 
 private fun MinimalTheme.withOverrides(overrides: ThemePrefs) = copy(
-    colors = colors.copy(text = overrides.textColor ?: colors.text),
+    colors = colors.copy(text = overrides.textColorOn(this) ?: colors.text),
     alignment = overrides.alignment ?: alignment,
     font = font.copy(
         family = overrides.font?.id ?: font.family,
