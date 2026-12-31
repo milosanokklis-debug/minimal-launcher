@@ -65,12 +65,12 @@ enum class BackgroundMode {
     @SerialName("wallpaper") WALLPAPER,
 }
 
-/** What is behind every page, whatever the user's [Background]; each text then gets a plate that keeps it readable. */
+/** What is behind every page, whatever the user's [Background]. [art] names the ASCII drawing in `assets/art`, if it is one. */
 @Serializable
-enum class ThemeBackdrop {
+enum class ThemeBackdrop(val art: String? = null) {
     @SerialName("none") NONE,
     @SerialName("wallpaper") WALLPAPER,
-    @SerialName("aquatic") AQUATIC,
+    @SerialName("aquatic") AQUATIC("jellyfish"),
 }
 
 /** An unknown [family] renders as `sans`. */

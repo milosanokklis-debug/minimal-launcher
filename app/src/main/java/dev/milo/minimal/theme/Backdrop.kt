@@ -1,8 +1,6 @@
 package dev.milo.minimal.theme
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,6 +29,7 @@ private const val SAFE = READABLE + 0.1f
 internal val PLATE_OUTSET = DpSize(8.dp, 3.dp)
 private val PLATE_CORNER = 6.dp
 
+private const val PREVIEW_SCALE = 0.55f
 private const val OUTLINE_ALPHA = 0.5f
 
 /** How far the shadow that sets text off from the wallpaper reaches. */
@@ -136,13 +135,11 @@ internal fun hasLightPage(): Boolean {
 @Composable
 internal fun Modifier.page(color: Color): Modifier {
     val theme = LocalMinimalTheme.current
-    return when (theme.backdrop) {
-        ThemeBackdrop.NONE -> background(color)
-        ThemeBackdrop.WALLPAPER -> this
-        ThemeBackdrop.AQUATIC -> {
-            val density = LocalDensity.current
-            sea(theme, WindowInsets.systemBars.getTop(density), WindowInsets.systemBars.getBottom(density))
-        }
+    val art = theme.backdrop.art
+    return when {
+        art != null -> asciiArt(theme, art)
+        theme.backdrop == ThemeBackdrop.WALLPAPER -> this
+        else -> background(color)
     }
 }
 
@@ -150,19 +147,20 @@ internal fun Modifier.page(color: Color): Modifier {
 @Composable
 internal fun Modifier.previewPage(color: Color): Modifier {
     val theme = LocalMinimalTheme.current
-    return when (theme.backdrop) {
-        ThemeBackdrop.NONE -> background(color)
-        ThemeBackdrop.WALLPAPER -> drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
-        ThemeBackdrop.AQUATIC -> sea(theme, top = 0, bottom = 0, scale = 0.6f)
+    val art = theme.backdrop.art
+    return when {
+        art != null -> asciiArt(theme, art, PREVIEW_SCALE)
+        theme.backdrop == ThemeBackdrop.WALLPAPER -> drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
+        else -> background(color)
     }
 }
 
-/** Over the sea, the plates of two rows meet, so no half letters are left between them; they never reach the next text. */
+/** Over a drawing, the plates of two rows meet, so no half letters are left between them; they never reach the next text. */
 @Composable
 private fun pageOutset(): DpSize {
     val theme = LocalMinimalTheme.current
     val gap = theme.spacing.rowDp.dp
-    if (theme.backdrop != ThemeBackdrop.AQUATIC) return PLATE_OUTSET
+    if (theme.backdrop.art == null) return PLATE_OUTSET
     return DpSize(gap.coerceIn(PLATE_OUTSET.width, 12.dp), maxOf(PLATE_OUTSET.height, gap / 2))
 }
 
