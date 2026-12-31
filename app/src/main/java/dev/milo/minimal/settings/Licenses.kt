@@ -7,9 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,8 +35,9 @@ internal fun Licenses() {
 @Composable
 private fun LicensesDialog(onDismiss: () -> Unit) {
     val assets = LocalContext.current.assets
-    val texts by produceState(emptyList<String>(), assets) {
-        value = withContext(Dispatchers.IO) {
+    var texts by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(assets) {
+        texts = withContext(Dispatchers.IO) {
             assets.list(FOLDER).orEmpty().sorted().map { file ->
                 file.removeSuffix(".txt") + "\n\n" + assets.open("$FOLDER/$file").bufferedReader().use { it.readText() }
             }
