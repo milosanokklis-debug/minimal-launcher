@@ -77,7 +77,7 @@ Long-press an empty place on the home screen, then **Settings**:
 
 - **Background**: **Phone wallpaper**, the default, shows your wallpaper behind the home screen and all apps, darkened or
   lightened just enough to read the text. **Theme colour** paints the theme's background instead. The themes
-  **Wallpaper** and **Aquatic** bring their own background, so there this setting does nothing.
+  **Wallpaper** and **Jellyfish** bring their own background, so there this setting does nothing.
 - **Font** lists the phone's own fonts and twelve that come with the app, each in its own letters. Letters that a font
   does not have come from the phone's font.
 - Font, font size, text color and alignment go on top of any theme. **Theme default** brings the theme's own back.
@@ -99,7 +99,8 @@ Built in are Minimal, Ink, Paper and two that go behind every page, settings inc
 - **Wallpaper** shows the phone's wallpaper with nothing but text on it. The text is light or dark to suit the
   wallpaper, or has the **Text color** you choose right below the theme in the list. That color is only for this theme:
   the other themes keep theirs.
-- **Aquatic** is a blue sea drawn in ASCII letters.
+- **Jellyfish** is a blue sea full of jellyfish, drawn in ASCII letters after pictures that their makers gave away:
+  see [the credits](CREDITS.md#pictures). It fills screens of every size.
 
 The look comes from JSON theme files: [how to write one](docs/themes.md). `docs/theme-schema.json` is the exact
 format. Themes imported on the phone (`files/themes/`) win over those in the APK (`assets/themes/`, from

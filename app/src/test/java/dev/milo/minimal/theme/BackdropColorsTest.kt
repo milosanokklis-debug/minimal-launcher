@@ -21,7 +21,7 @@ class BackdropColorsTest {
 
     private fun theme(id: String) = (ThemeParser.parse(File("../themes/$id.json").readText()) as ParsedTheme.Valid).theme
 
-    /** Checks all text on what fills menus and dialogs, and is behind each text over the sea. */
+    /** Checks all text on what fills menus and dialogs, and is behind each text over a drawing. */
     private fun assertReadable(theme: MinimalTheme, ownText: Color?, wallpaper: Color?) {
         val colors = backdropColorsOf(theme, ownText, wallpaper)
         assertEquals(1f, colors.solid.alpha)

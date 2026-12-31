@@ -152,12 +152,18 @@ def sides_are(raw, color):
     return colors.count(color) > len(colors) / 2
 
 
-def shows_sea(raw, water):
-    """Whether the lower part of a raw screencap is mostly [water], with letters of another color on it."""
+def shows_art(raw, water):
+    """Whether each side of a raw screencap, a sixth of it deep, is mostly [water] with letters of other colors on it."""
     width, height = struct.unpack_from("<2I", raw)
-    colors = [pixel(raw, x, y) for y in range(height * 60 // 100, height * 90 // 100, 11) for x in range(3, width, 7)]
-    share = colors.count(water) / len(colors)
-    return 0.5 < share < 0.998
+    across, down = range(3, width, 5), range(3, height, 7)
+    sides = (
+        [(x, y) for x in across if x < width / 6 for y in down],
+        [(x, y) for x in across if x > width * 5 / 6 for y in down],
+        [(x, y) for x in across for y in down if y < height / 6],
+        [(x, y) for x in across for y in down if y > height * 5 / 6],
+    )
+    shares = [sum(pixel(raw, x, y) == water for x, y in side) / len(side) for side in sides]
+    return all(0.5 < share < 0.998 for share in shares)
 
 
 def app_problems(logcat):
@@ -293,7 +299,8 @@ def background():
 
 
 def theme_background(theme):
-    return json.loads((THEMES / f"{theme.lower()}.json").read_text())["colors"]["background"]
+    themes = (json.loads(file.read_text()) for file in THEMES.glob("*.json"))
+    return next(content["colors"]["background"] for content in themes if content["name"] == theme)
 
 
 class Smoke:
@@ -660,17 +667,17 @@ class Smoke:
         self.wait_for_bare_home()
         return f"“Add apps” of {FOLDER} is a dialog of plain {beside.pop()}, with {self.folder_app} in it"
 
-    def aquatic_theme(self):
-        self.pick_lower_theme("Aquatic")
-        water = theme_background("Aquatic")
-        pages = self.check_pages("aquatic", lambda raw: sides_are(raw, water))
+    def jellyfish_theme(self):
+        self.pick_lower_theme("Jellyfish")
+        water = theme_background("Jellyfish")
+        pages = self.check_pages("jellyfish", lambda raw: sides_are(raw, water))
         self.open_home_menu("Themes")
         self.scroll_to("Wallpaper")
-        self.screenshot("aquatic-themes-end")
+        self.screenshot("jellyfish-themes-end")
         shell(f"am force-stop {PACKAGE}")
         self.show_home()
-        wait_for("the sea after a force stop", lambda: shows_sea(raw_screen(), water))
-        return f"the water {water} is at the sides of {pages}; the sea is on home after a force stop"
+        wait_for("the drawing after a force stop", lambda: shows_art(raw_screen(), water))
+        return f"the water {water} is at the sides of {pages}; the drawing is at all four sides of home after a force stop"
 
     def check_background(self, theme):
         color = theme_background(theme)
@@ -747,8 +754,8 @@ class Smoke:
         self.check("Wallpaper theme, menu and edit mode", self.wallpaper_menu)
         self.check("Wallpaper theme after a restart", self.wallpaper_restart)
         self.check("Wallpaper theme, folder dialog", lambda: self.folder_dialog("Wallpaper", {"#000000", "#FFFFFF"}))
-        self.check("Aquatic theme", self.aquatic_theme)
-        self.check("Aquatic theme, folder dialog", lambda: self.folder_dialog("Aquatic", {theme_background("Aquatic")}))
+        self.check("Jellyfish theme", self.jellyfish_theme)
+        self.check("Jellyfish theme, folder dialog", lambda: self.folder_dialog("Jellyfish", {theme_background("Jellyfish")}))
         for theme in ("Ink", "Minimal", "Paper"):
             self.check(f"Theme {theme}", lambda: self.pick_theme(theme))
         self.check("Kept after a force stop", self.force_stop)

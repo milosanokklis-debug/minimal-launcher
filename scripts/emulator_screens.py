@@ -10,7 +10,18 @@ from itertools import cycle
 from pathlib import Path
 from typing import NamedTuple
 
-from emulator_smoke import TEXT_COLORS, find, press, raw_screen, run_and_report, shell, shows_text_in, wait_for
+from emulator_smoke import (
+    TEXT_COLORS,
+    find,
+    press,
+    raw_screen,
+    run_and_report,
+    shell,
+    shows_art,
+    shows_text_in,
+    theme_background,
+    wait_for,
+)
 from emulator_swipe import CAMERA, OPTION, Swipe
 
 
@@ -100,6 +111,17 @@ class Screens(Swipe):
         self.screenshot(f"{screen.name}-wallpaper-app-list")
         return f"picked in Themes, with the text color {color} below it, which home has"
 
+    def on_jellyfish(self, screen):
+        """Picks the theme with a drawing on [screen], which has to fill it."""
+        self.pick_lower_theme("Jellyfish")
+        self.screenshot(f"{screen.name}-jellyfish-themes")
+        self.show_home()
+        wait_for("the drawing at all four sides of home", lambda: shows_art(raw_screen(), theme_background("Jellyfish")))
+        self.screenshot(f"{screen.name}-jellyfish-home")
+        self.open_drawer()
+        self.screenshot(f"{screen.name}-jellyfish-app-list")
+        return "the drawing is at all four sides of home"
+
     def run(self):
         shell("settings put system accelerometer_rotation 0")
         # The note about an update comes late to Settings and moves what is about to be tapped.
@@ -108,6 +130,7 @@ class Screens(Swipe):
         for screen, color in zip(self.screens, cycle(TEXT_COLORS)):
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
             self.check(f"Wallpaper theme on {screen.name}", lambda: self.on_wallpaper(screen, color))
+            self.check(f"Jellyfish theme on {screen.name}", lambda: self.on_jellyfish(screen))
         self.check("No crash or ANR", self.no_problems)
 
 

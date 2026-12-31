@@ -122,11 +122,13 @@ class BackdropTest(unittest.TestCase):
         self.assertTrue(smoke.shows_text_in(self.screen("#000000", "#FFB300"), "#FFB300"))
         self.assertFalse(smoke.shows_text_in(self.screen("#000000", "#FFB400"), "#FFB300"))
 
-    def test_the_sea_is_water_with_letters(self):
-        letters = [self.WATER] * 5 + ["#8CC4E8"]
-        self.assertTrue(smoke.shows_sea(self.screen(letters), self.WATER))
-        self.assertFalse(smoke.shows_sea(self.screen(self.WATER), self.WATER))
-        self.assertFalse(smoke.shows_sea(self.screen("#000000"), self.WATER))
+    def test_art_is_water_with_letters_on_all_sides(self):
+        rows = [["#8CC4E8" if x % 4 == y else self.WATER for x in range(60)] for y in range(4)]
+        squeezed_to_the_left = [row[:30] + [self.WATER] * 30 for row in rows]
+        self.assertTrue(smoke.shows_art(self.screen(*rows), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen(*squeezed_to_the_left), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen(self.WATER), self.WATER))
+        self.assertFalse(smoke.shows_art(self.screen("#000000"), self.WATER))
         self.assertTrue(smoke.sides_are(self.screen(self.WATER), self.WATER))
         self.assertFalse(smoke.sides_are(self.screen("#000000"), self.WATER))
 

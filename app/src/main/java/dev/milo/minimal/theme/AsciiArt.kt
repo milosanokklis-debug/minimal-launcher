@@ -10,12 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.milo.minimal.R
+import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -44,7 +46,7 @@ private val SHADES = listOf(".'`,:;~-_", "\"=+*\\/|()<>^", "oxsvc")
 internal fun shadeOf(letter: Char) = SHADES.indexOfFirst { letter in it }.let { if (it < 0) SHADES.size else it }
 
 /** The pieces of a drawing, each as lines of ASCII. The first is the main one. */
-internal class AsciiArt(val pieces: List<List<String>>) {
+internal data class AsciiArt(val pieces: List<List<String>>) {
     companion object {
         /** Reads pieces that are divided by a line of three dashes; a space is see-through. */
         fun parse(text: String) = AsciiArt(
@@ -179,6 +181,14 @@ private fun shadesOf(theme: MinimalTheme): List<Int> {
     return listOf(faint, lerp(faint, light, 0.5f), light, themeColor(theme.colors.text)).map { it.toArgb() }
 }
 
+private data class ScreenKey(val art: AsciiArt, val colors: ThemeColors, val width: Int, val height: Int, val cell: SizeF)
+
+/** The newest drawing, which all pages of a screen share while one of them shows it. */
+private var shared: Pair<ScreenKey, WeakReference<ImageBitmap>>? = null
+
+private fun sharedDrawing(key: ScreenKey, draw: () -> ImageBitmap): ImageBitmap =
+    shared?.takeIf { it.first == key }?.second?.get() ?: draw().also { shared = key to WeakReference(it) }
+
 /** Paints the drawing `assets/art/[name].txt` behind the content, in the colors of [theme]. */
 @Composable
 internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float = 1f): Modifier {
@@ -190,7 +200,9 @@ internal fun Modifier.asciiArt(theme: MinimalTheme, name: String, scale: Float =
         val cell = SizeF(CELL_WIDTH.toPx() * scale, CELL_HEIGHT.toPx() * scale)
         val width = size.width.roundToInt().coerceAtLeast(1)
         val height = size.height.roundToInt().coerceAtLeast(1)
-        val image = drawAscii(art, theme, typeface, width, height, cell, LETTER_SIZE.toPx() * scale).asImageBitmap()
+        val image = sharedDrawing(ScreenKey(art, theme.colors, width, height, cell)) {
+            drawAscii(art, theme, typeface, width, height, cell, LETTER_SIZE.toPx() * scale).asImageBitmap()
+        }
         onDrawBehind { drawImage(image) }
     }
 }
