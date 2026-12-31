@@ -9,7 +9,8 @@ class ScreenSet(unittest.TestCase):
     def test_has_each_size_both_ways_and_the_font_scales(self):
         every = [screen for group in screens.GROUPS.values() for screen in group]
         names = [screen.name for screen in every]
-        self.assertEqual(len(set(names)), len(names))
+        for group in screens.GROUPS.values():
+            self.assertEqual(len({screen.name for screen in group}), len(group))
         for screen in screens.UPRIGHT:
             self.assertLess(screen.width, screen.height)
             self.assertIn(f"{screen.name}-landscape", names)

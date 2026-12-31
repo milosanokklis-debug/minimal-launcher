@@ -98,6 +98,7 @@ class BackupTest {
         prefs.setSwipeApp(Swipe.RIGHT, mail)
         prefs.setSwipeApp(Swipe.DOWN, chat)
         prefs.setSwipeApp(Swipe.UP, mail)
+        prefs.setWallpaperTextColor("#445566")
         prefs.setChecksForUpdates(false)
         library.import(ink)
         library.import(paper)
@@ -181,6 +182,7 @@ class BackupTest {
                 "theme_font": "lora",
                 "theme_font_scale": 1.1,
                 "theme_text_color": "#112233",
+                "wallpaper_text_color": "#445566",
                 "swipe_app": "mail/Main#0",
                 "swipe_down_app": "chat/Main#10",
                 "swipe_up_app": "mail/Main#0",
@@ -332,6 +334,7 @@ class BackupTest {
             "swipe_up_app" to "1",
             "theme_font" to "\" \"",
             "theme_font" to "1",
+            "wallpaper_text_color" to "\"blue\"",
             "daily_update_check" to "\"false\"",
         )) {
             phone.assertRefused(document(prefs = """{"theme_id":"paper","$name":$value}"""), "prefs: $name has a bad value")

@@ -19,6 +19,8 @@ import dev.milo.minimal.apps.AppKey
 import dev.milo.minimal.apps.Swipe
 import dev.milo.minimal.theme.AppFont
 import dev.milo.minimal.theme.Background
+import dev.milo.minimal.theme.MinimalTheme
+import dev.milo.minimal.theme.ThemeBackdrop
 import dev.milo.minimal.theme.isThemeColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,12 +38,16 @@ private val THEME_ID = stringPreferencesKey("theme_id")
 private val THEME_FONT = stringPreferencesKey("theme_font")
 private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
+private val WALLPAPER_TEXT_COLOR = stringPreferencesKey("wallpaper_text_color")
 private val BACKGROUND = stringPreferencesKey("background")
 private val SWIPE_APPS = Swipe.entries.associateWith { stringPreferencesKey(it.storedName) }
 private val DAILY_UPDATE_CHECK = booleanPreferencesKey("daily_update_check")
 private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 private val FOUND_UPDATE = stringPreferencesKey("found_update")
 private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+
+/** Stored as the color for the Wallpaper theme when that follows the wallpaper although other themes have a color. */
+private const val FOLLOWS_WALLPAPER = "auto"
 private val Background.stored get() = name.lowercase()
 
 val FONT_SCALES = 0.5f..2f
@@ -65,7 +71,28 @@ data class ThemePrefs(
     val textColor: String?,
     val background: Background = Background.WALLPAPER,
     val font: AppFont? = null,
-)
+    val wallpaperText: WallpaperText = WallpaperText.LikeOtherThemes,
+) {
+    /** What the user chose for the text of [theme], null for the theme's own. */
+    fun textColorOn(theme: MinimalTheme): String? {
+        if (theme.backdrop != ThemeBackdrop.WALLPAPER) return textColor
+        return when (wallpaperText) {
+            WallpaperText.LikeOtherThemes -> textColor
+            WallpaperText.FollowsWallpaper -> null
+            is WallpaperText.Own -> wallpaperText.color
+        }
+    }
+}
+
+/** The text color of themes that show the bare wallpaper, where a color can suit that is unreadable on other themes. */
+sealed interface WallpaperText {
+    /** Nothing chosen yet, so a color chosen for all themes counts, as it always did. */
+    data object LikeOtherThemes : WallpaperText
+
+    data object FollowsWallpaper : WallpaperText
+
+    data class Own(val color: String) : WallpaperText
+}
 
 class UserPrefs(private val store: DataStore<Preferences>) {
     val apps: Flow<AppPrefs> = store.data
@@ -87,6 +114,11 @@ class UserPrefs(private val store: DataStore<Preferences>) {
                 background,
                 // A backup of a later version can name a font that this one does not have.
                 AppFont.of(prefs[THEME_FONT]),
+                when (val color = prefs[WALLPAPER_TEXT_COLOR]) {
+                    null -> WallpaperText.LikeOtherThemes
+                    FOLLOWS_WALLPAPER -> WallpaperText.FollowsWallpaper
+                    else -> WallpaperText.Own(color)
+                },
             )
         }
         .distinctUntilChanged()
@@ -129,11 +161,20 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         store.edit { if (scale == null) it.remove(THEME_FONT_SCALE) else it[THEME_FONT_SCALE] = scale.coerceIn(FONT_SCALES) }
     }
 
-    /** Replaces the theme's text color; null brings it back. */
+    /** Replaces the text color of the themes that do not show the bare wallpaper; null brings it back. */
     suspend fun setThemeTextColor(color: String?) {
-        require(color == null || isThemeColor(color)) { "$color is not #RRGGBB or #AARRGGBB" }
+        requireColor(color)
         store.edit { if (color == null) it.remove(THEME_TEXT_COLOR) else it[THEME_TEXT_COLOR] = color }
     }
+
+    /** Replaces the text color of the themes that show the bare wallpaper; null makes it follow the wallpaper. */
+    suspend fun setWallpaperTextColor(color: String?) {
+        requireColor(color)
+        store.edit { it[WALLPAPER_TEXT_COLOR] = color ?: FOLLOWS_WALLPAPER }
+    }
+
+    private fun requireColor(color: String?) =
+        require(color == null || isThemeColor(color)) { "$color is not #RRGGBB or #AARRGGBB" }
 
     suspend fun setBackground(background: Background) {
         store.edit { it[BACKGROUND] = background.stored }
@@ -171,6 +212,7 @@ private val SETTING_NAMES = setOf(
     THEME_FONT,
     THEME_FONT_SCALE,
     THEME_TEXT_COLOR,
+    WALLPAPER_TEXT_COLOR,
     BACKGROUND,
     DAILY_UPDATE_CHECK,
     *SWIPE_APPS.values.toTypedArray(),
@@ -220,6 +262,8 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
             this[THEME_FONT_SCALE] = scale?.takeIf { it in FONT_SCALES } ?: return false
         }
         THEME_TEXT_COLOR.name -> this[THEME_TEXT_COLOR] = text?.takeIf(::isThemeColor) ?: return false
+        WALLPAPER_TEXT_COLOR.name ->
+            this[WALLPAPER_TEXT_COLOR] = text?.takeIf { it == FOLLOWS_WALLPAPER || isThemeColor(it) } ?: return false
         BACKGROUND.name -> {
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored

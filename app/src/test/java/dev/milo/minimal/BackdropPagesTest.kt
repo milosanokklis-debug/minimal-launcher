@@ -100,6 +100,8 @@ class BackdropPagesTest {
     private fun themeFile(id: String) = File("../themes/$id.json").readText()
 
     private fun show(id: String, ownText: Color? = null, page: @Composable () -> Unit) {
+        // Minimal's own activity has none.
+        compose.runOnUiThread { compose.activity.actionBar?.hide() }
         val theme = (ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme
         compose.setContent {
             MinimalThemeProvider(theme) {
@@ -108,9 +110,7 @@ class BackdropPagesTest {
         }
     }
 
-    /** The page without the title bar of the test activity, so that places on it are those of the nodes. */
     private fun draw(): Bitmap {
-        compose.runOnUiThread { compose.activity.actionBar?.hide() }
         compose.waitForIdle()
         val root: View = compose.activity.window.decorView
         root.background = null
@@ -118,33 +118,34 @@ class BackdropPagesTest {
     }
 
     private val isPageText = SemanticsMatcher("shows text") {
-        SemanticsProperties.Text in it.config || SemanticsProperties.EditableText in it.config || it.isTagged(PLATED_TAGS)
+        SemanticsProperties.Text in it.config || SemanticsProperties.EditableText in it.config || it.isTagged(TEXT_TAGS)
     }
 
     private fun SemanticsNode.isTagged(tags: Set<String>) = config.getOrNull(SemanticsProperties.TestTag) in tags
 
-    /** Checks that each of [expected] and all other text has a plate just beside it, and the page itself has none. */
-    private fun assertPlatesOverTheWallpaper(vararg expected: String) {
+    /** Checks that the page shows [expected], and nothing but letters with a soft shadow over the wallpaper. */
+    private fun assertBareWallpaper(vararg expected: String) {
         expected.forEach { compose.waitForText(it) }
         val screen = draw()
+        fun alpha(x: Float, y: Float) = android.graphics.Color.alpha(screen.getPixel(x.toInt(), y.toInt()))
         val nodes = compose.onAllNodes(isPageText, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("only ${nodes.size} texts", nodes.size >= expected.size)
         for (node in nodes) {
             val box = node.boundsInRoot
-            if (box.isEmpty || box.bottom > screen.height) continue
-            val x = if (node.isTagged(setOf(LETTER_STRIP_TAG))) box.left + 1 else box.left - 2
-            val alpha = android.graphics.Color.alpha(screen.getPixel(x.toInt(), box.center.y.toInt()))
-            assertTrue("${node.config} has $alpha of 255 behind it", alpha >= 178)
+            if (box.isEmpty || box.bottom > screen.height || node.isTagged(setOf(LETTER_STRIP_TAG))) continue
+            if (generateSequence(node) { it.parent }.any { it.isTagged(setOf(THEME_PREVIEW_TAG)) }) continue
+            val inside = (0..40).flatMap { x -> (0..10).map { y -> alpha(box.left + box.width * x / 41, box.top + box.height * y / 11) } }
+            assertTrue("${node.config} is on a filled shape", inside.count { it < 128 } > inside.size / 2)
         }
-        val edge = (0 until screen.height).count { screen.getPixel(1, it) == 0 }
-        assertTrue("the edge shows the wallpaper in $edge of ${screen.height} rows", edge > screen.height * 9 / 10)
+        val covered = (0 until screen.height).filter { screen.getPixel(1, it) != 0 }
+        assertEquals("covered rows at the edge, bars included", emptyList<Int>(), covered)
     }
 
     @Test
     fun theHomeAppHint() {
         show("wallpaper") { HomeScreen(home.viewModel, compose.activity, chooseHomeApp = {}) }
 
-        assertPlatesOverTheWallpaper("Make Minimal your home app")
+        assertBareWallpaper("Make Minimal your home app")
     }
 
     @Test
@@ -166,21 +167,18 @@ class BackdropPagesTest {
         home.edit { HomeLayout(listOf(AppItem(mail.key), FolderItem("f", "Work", emptyList()))) }
         show("wallpaper") { HomeScreen(home.viewModel, compose.activity) }
         compose.tap("Work")
-        assertPlatesOverTheWallpaper("Mail", "Work", "Empty folder")
+        assertBareWallpaper("Mail", "Work", "Empty folder")
 
         compose.onNodeWithTag(HOME_TAG).performTouchInput { longClick(bottomCenter.copy(y = height - 10f)) }
         compose.tap("Edit home")
-        assertPlatesOverTheWallpaper("Done", "Mail", "Work")
+        assertBareWallpaper("Done", "Mail", "Work")
     }
 
     @Test
     fun appList() {
         show("wallpaper") { DrawerScreen(home.drawer, onClose = {}) }
 
-        assertPlatesOverTheWallpaper("Search", "Mail", "Maps")
-        val name = compose.onNodeWithText("Mail", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val alpha = android.graphics.Color.alpha(draw().getPixel(name.left.toInt() + 1, name.top.toInt() + 1))
-        assertTrue("the plate of the letters covers the name: $alpha", alpha <= 180)
+        assertBareWallpaper("Search", "Mail", "Maps")
     }
 
     @Test
@@ -188,7 +186,7 @@ class BackdropPagesTest {
         val host = FakeWidgetHost(listOf(WidgetProvider(AppKey("clock", "Digital", 0), "Digital", "Clock")))
         show("wallpaper") { WidgetPicker(host, compose.activity, onPick = {}, onClose = {}) }
 
-        assertPlatesOverTheWallpaper("Clock", "Digital")
+        assertBareWallpaper("Clock", "Digital")
     }
 
     @Test
@@ -196,10 +194,10 @@ class BackdropPagesTest {
         val settings = SettingsFixture(folder, themeFile("wallpaper"))
         show("wallpaper") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {}) }
 
-        assertPlatesOverTheWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
+        assertBareWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
 
         compose.scrollSettingsTo(hasText("Check once a day"))
-        assertPlatesOverTheWallpaper("Updates", "Installed version: ${BuildConfig.VERSION_NAME}", "Update Minimal", "Check once a day")
+        assertBareWallpaper("Updates", "Installed version: ${BuildConfig.VERSION_NAME}", "Update Minimal", "Check once a day")
     }
 
     @Test
@@ -349,6 +347,6 @@ class BackdropPagesTest {
     }
 
     private companion object {
-        val PLATED_TAGS = setOf(CLOCK_TAG, DATE_TAG, LETTER_STRIP_TAG)
+        val TEXT_TAGS = setOf(CLOCK_TAG, DATE_TAG, LETTER_STRIP_TAG)
     }
 }

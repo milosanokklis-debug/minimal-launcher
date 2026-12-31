@@ -124,6 +124,10 @@ class BackdropTest(unittest.TestCase):
         self.assertEqual(["busy"], self.fitting(self.screen("#FFFFFF", "#000000", "#808080")))
         self.assertEqual([], self.fitting(self.screen("#808080")))
 
+    def test_letters_of_a_color_are_found(self):
+        self.assertTrue(smoke.shows_text_in(self.screen("#000000", "#FFB300"), "#FFB300"))
+        self.assertFalse(smoke.shows_text_in(self.screen("#000000", "#FFB400"), "#FFB300"))
+
     def test_a_page_is_found_between_the_borders_of_android_8(self):
         raw = self.screen("#000000")
         self.assertEqual((0, 0, 60, 100), smoke.page_frame(raw, (60, 100)))

@@ -109,8 +109,9 @@ refuses. A theme with the same id is only replaced after you agree. **Delete** r
 
 Built in are Minimal, Ink, Paper and two that go behind every page, settings included:
 
-- **Wallpaper** shows the phone's wallpaper. Each text has a small dark or light plate that follows the wallpaper's
-  colors and keeps it readable on any picture.
+- **Wallpaper** shows the phone's wallpaper with nothing but text on it. The text is light or dark to suit the
+  wallpaper, or has the **Text color** you choose right below the theme in the list. That color is only for this theme:
+  the other themes keep theirs.
 - **Jellyfish** is a blue sea full of jellyfish, drawn in ASCII letters after pictures that their makers gave away:
   see [the credits](CREDITS.md#pictures). It fills screens of every size.
 
@@ -143,7 +144,9 @@ main features. It also sets wallpapers of its own, made by the small `wallpapers
 updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
 Another job opens Minimal by its icon in the phone's own launcher and makes it the home app from there.
 Further jobs try the swipe to the right, those down and up with the Settings page, every font, and the main pages on small,
-tall, wide, folding and tablet screens, upright and in landscape, with small and large system fonts.
+tall, wide, folding and tablet screens, upright and in landscape, with small and large system fonts. **light** in **Run workflow**, or the words "Lighter emulator
+tests" in the description of a pull request, leave most of these out: only the main features, the swipes down and
+up, small phones and the update are tried.
 It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 

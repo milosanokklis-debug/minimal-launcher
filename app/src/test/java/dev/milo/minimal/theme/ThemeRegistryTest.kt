@@ -58,6 +58,27 @@ class ThemeRegistryTest {
     }
 
     @Test
+    fun aColorForTheWallpaperThemeStaysOffOtherThemes() = runTest(UnconfinedTestDispatcher()) {
+        val prefs = UserPrefs(store())
+        val bare = file("bare.json", """{"id": "bare", "backdrop": "wallpaper", "colors": {"text": "#FFFFFF"}}""")
+        val registry = registry(bundled = FakeSource(bare, theme("ink", "Ink")), prefs = prefs)
+        registry.reload()
+        suspend fun textOf(id: String): String {
+            prefs.setThemeId(id)
+            return registry.active.first { it.id == id }.colors.text
+        }
+
+        prefs.setThemeTextColor("#FFB300")
+        assertEquals("a color chosen before counts for all", listOf("#FFB300", "#FFB300"), listOf("bare", "ink").map { textOf(it) })
+
+        prefs.setWallpaperTextColor("#000000")
+        assertEquals(listOf("#000000", "#FFB300"), listOf("bare", "ink").map { textOf(it) })
+
+        prefs.setWallpaperTextColor(null)
+        assertEquals(listOf("#FFFFFF", "#FFB300"), listOf("bare", "ink").map { textOf(it) })
+    }
+
+    @Test
     fun importedBeatsBundledBeatsBuiltIn() = runTest(UnconfinedTestDispatcher()) {
         val imported = FakeSource(theme("minimal", "Imported"))
         val bundled = FakeSource(theme("minimal", "Bundled"))

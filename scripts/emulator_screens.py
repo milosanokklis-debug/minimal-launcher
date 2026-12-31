@@ -1,21 +1,24 @@
 """Tries Minimal on many screen sizes and system font sizes on a running Android emulator.
 
-usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <upright, landscape or font-scales>
+usage: emulator_screens.py <app-debug.apk> <wallpapers-debug.apk> <output folder> <small, upright, landscape or font-scales>
 
 Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
 """
 
 import sys
+from itertools import cycle
 from pathlib import Path
 from typing import NamedTuple
 
 from emulator_smoke import (
+    TEXT_COLORS,
     find,
     press,
     raw_screen,
     run_and_report,
     shell,
     shows_art,
+    shows_text_in,
     theme_background,
     wait_for,
 )
@@ -56,6 +59,7 @@ UPRIGHT = (
     Screen("tablet", 1600, 2560, 320),
 )
 GROUPS = {
+    "small": (UPRIGHT[0], UPRIGHT[0]._replace(name="small-phone-font-2.0", font_scale=2.0)),
     "upright": UPRIGHT,
     "landscape": tuple(screen.landscape for screen in UPRIGHT),
     "font-scales": tuple(
@@ -142,10 +146,23 @@ class Screens(Swipe):
         self.screenshot(f"{screen.name}-jellyfish-app-list")
         return "the drawing is at all four sides of home"
 
+    def on_wallpaper(self, screen, color):
+        """Picks the Wallpaper theme and a text color for it on [screen]."""
+        self.pick_lower_theme("Wallpaper")
+        self.pick_text_color(color)
+        self.screenshot(f"{screen.name}-wallpaper-text-color")
+        self.show_home()
+        wait_for(f"{color} text on home", lambda: shows_text_in(raw_screen(), TEXT_COLORS[color]))
+        self.screenshot(f"{screen.name}-wallpaper-home")
+        self.open_drawer()
+        self.screenshot(f"{screen.name}-wallpaper-app-list")
+        return f"picked in Themes, with the text color {color} below it, which home has"
+
     def run(self):
         self.set_up()
-        for screen in self.screens:
+        for screen, color in zip(self.screens, cycle(TEXT_COLORS)):
             self.check(f"Screen {screen.name}", lambda: self.on_screen(screen))
+            self.check(f"Wallpaper theme on {screen.name}", lambda: self.on_wallpaper(screen, color))
             self.check(f"Jellyfish theme on {screen.name}", lambda: self.on_jellyfish(screen))
         self.check("No crash or ANR", self.no_problems)
 
