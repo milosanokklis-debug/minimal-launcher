@@ -138,7 +138,7 @@ class BackdropPagesTest {
     fun theHomeAppHint() {
         show("wallpaper") { HomeScreen(home.viewModel, compose.activity, chooseHomeApp = {}) }
 
-        assertPlatesOverTheWallpaper("Make Minimal your home app")
+        assertBareWallpaper("Make Minimal your home app")
     }
 
     @Test
