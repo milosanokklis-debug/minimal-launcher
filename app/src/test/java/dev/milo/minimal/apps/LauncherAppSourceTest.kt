@@ -22,6 +22,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowLauncherApps
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -64,6 +67,24 @@ class LauncherAppSourceTest {
             assertNull(source.icon(it))
         }
         assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    /** What Android 15 does; Robolectric only answers that the activity is not enabled. */
+    @Implements(LauncherApps::class)
+    class ThrowingLauncherApps : ShadowLauncherApps() {
+        @Implementation
+        override fun isActivityEnabled(component: ComponentName, user: UserHandle): Boolean =
+            throw IllegalArgumentException("Unknown component: $component")
+    }
+
+    @Test
+    @Config(shadows = [ThrowingLauncherApps::class])
+    fun anUninstalledAppDoesNotCrashOnAndroid15() {
+        val gone = AppKey("com.gone", "com.gone.Main", 0)
+
+        assertFalse(source.launch(gone))
+        assertFalse(source.appInfo(gone))
+        assertFalse(source.uninstall(gone))
     }
 
     @Test
