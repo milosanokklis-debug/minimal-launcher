@@ -70,6 +70,7 @@ private val rules = mapOf(
     "colors.accent" to color,
     "colors.divider" to color,
     "backgroundMode" to choiceRule(BackgroundMode.serializer()),
+    "backdrop" to choiceRule(ThemeBackdrop.serializer()),
     "font.family" to anyText,
     "font.weight" to choiceRule(ThemeWeight.serializer()),
     "font.labelSp" to sp,

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "wallpaper",
+  "name": "Wallpaper",
+  "colors": {
+    "background": "#000000",
+    "text": "#FFFFFF",
+    "dimText": "#BDBDBD",
+    "accent": "#8FD3FF",
+    "divider": "#5A5A5A"
+  },
+  "backgroundMode": "wallpaper",
+  "backdrop": "wallpaper",
+  "font": {
+    "family": "sans",
+    "weight": "normal",
+    "labelSp": 20,
+    "headerSp": 24,
+    "clockSp": 64,
+    "dateSp": 18
+  },
+  "clock": { "style": "large" },
+  "icons": "none",
+  "alignment": "start",
+  "spacing": { "edgeDp": 24, "rowDp": 14 }
+}

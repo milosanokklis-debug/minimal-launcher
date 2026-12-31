@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import dev.milo.minimal.theme.LocalMinimalTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import dev.milo.minimal.theme.LocalPlate
+import dev.milo.minimal.theme.plate
 
 const val LETTER_STRIP_TAG = "letterStrip"
 const val LETTER_BUBBLE_TAG = "letterBubble"
@@ -120,6 +122,8 @@ internal fun BoxScope.LetterStrip(
 ) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.labelSmall
+    // Faint letters would be unreadable over a backdrop, so there those with apps stand out instead.
+    val onPlate = LocalPlate.current != null
     val edge = if (side == DrawerSide.LEFT) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight
     Box(Modifier.align(edge).fillMaxHeight()) {
         Box(
@@ -135,6 +139,7 @@ internal fun BoxScope.LetterStrip(
             .align(edge)
             .width(lettersWidth)
             .fillMaxHeight()
+            .plate()
             .clearAndSetSemantics { testTag = LETTER_STRIP_TAG },
     ) {
         val room = with(LocalDensity.current) { minOf(maxHeight / letters.size, maxWidth).toSp() }
@@ -147,8 +152,12 @@ internal fun BoxScope.LetterStrip(
                         .weight(1f)
                         .fillMaxWidth()
                         .wrapContentSize(unbounded = true)
-                        .alpha(if (letter in withApps) 1f else NO_APPS_ALPHA),
-                    color = if (letter == touched) colors.primary else colors.onSurfaceVariant,
+                        .alpha(if (letter in withApps || onPlate) 1f else NO_APPS_ALPHA),
+                    color = when {
+                        letter == touched -> colors.primary
+                        onPlate && letter in withApps -> colors.onBackground
+                        else -> colors.onSurfaceVariant
+                    },
                     fontSize = fontSize,
                     style = style,
                 )

@@ -1,7 +1,6 @@
 package dev.milo.minimal.widgets
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +32,8 @@ import dev.milo.minimal.theme.homeBackgroundOf
 import java.text.Collator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.milo.minimal.theme.page
+import dev.milo.minimal.theme.plate
 
 /** The full-screen list of the phone's widgets by app. Back and a new intent, as Home sends, ask to close it. */
 @Composable
@@ -47,7 +48,7 @@ fun WidgetPicker(host: WidgetHost, newIntents: OnNewIntentProvider, onPick: (App
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(homeBackgroundOf(theme))
+            .page(homeBackgroundOf(theme))
             .safeDrawingPadding()
             .padding(horizontal = screenMargin(theme)),
     ) {
@@ -72,7 +73,7 @@ internal fun Line(text: String, color: Color, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(vertical = theme.spacing.rowDp.dp / 2),
         horizontalAlignment = rowAlignment(theme),
     ) {
-        Text(text, color = color, style = MaterialTheme.typography.bodyLarge)
+        Text(text, Modifier.plate(), color = color, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

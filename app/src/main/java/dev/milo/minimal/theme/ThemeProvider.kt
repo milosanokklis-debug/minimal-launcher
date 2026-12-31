@@ -53,11 +53,12 @@ fun MinimalThemeProvider(theme: MinimalTheme, content: @Composable () -> Unit) {
 
 /**
  * Draws home and the drawer, [content], in the active theme's colors for the chosen [background]. [wallpaper] is the
- * main color of the phone's wallpaper, null when it is not known.
+ * main color of the phone's wallpaper, null when it is not known. A theme with a backdrop has its colors already.
  */
 @Composable
 fun HomeThemeProvider(background: Background, wallpaper: Color?, content: @Composable () -> Unit) {
     val theme = LocalMinimalTheme.current
+    if (theme.backdrop != ThemeBackdrop.NONE) return content()
     val blur = with(LocalDensity.current) { TEXT_SHADOW.toPx() }
     MaterialTheme(
         colorScheme = remember(theme, background, wallpaper) { homeColorSchemeOf(theme, background, wallpaper) },

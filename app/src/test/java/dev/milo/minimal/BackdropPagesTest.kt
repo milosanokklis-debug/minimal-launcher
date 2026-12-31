@@ -1,0 +1,197 @@
+package dev.milo.minimal
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import dev.milo.minimal.apps.AppKey
+import dev.milo.minimal.apps.FakeSource
+import dev.milo.minimal.apps.sourceApp
+import dev.milo.minimal.drawer.DrawerScreen
+import dev.milo.minimal.drawer.DrawerSide
+import dev.milo.minimal.drawer.LETTER_STRIP_TAG
+import dev.milo.minimal.drawer.waitForText
+import dev.milo.minimal.home.AppItem
+import dev.milo.minimal.home.CLOCK_TAG
+import dev.milo.minimal.home.DATE_TAG
+import dev.milo.minimal.home.FolderItem
+import dev.milo.minimal.home.HOME_TAG
+import dev.milo.minimal.home.HomeFixture
+import dev.milo.minimal.home.HomeLayout
+import dev.milo.minimal.home.HomeScreen
+import dev.milo.minimal.home.tap
+import dev.milo.minimal.settings.SettingsFixture
+import dev.milo.minimal.settings.SettingsScreen
+import dev.milo.minimal.settings.THEME_PREVIEW_TAG
+import dev.milo.minimal.theme.BackdropProvider
+import dev.milo.minimal.theme.Background
+import dev.milo.minimal.theme.HomeThemeProvider
+import dev.milo.minimal.theme.MinimalThemeProvider
+import dev.milo.minimal.theme.ParsedTheme
+import dev.milo.minimal.theme.ThemeParser
+import dev.milo.minimal.widgets.FakeWidgetHost
+import dev.milo.minimal.widgets.WidgetPicker
+import dev.milo.minimal.widgets.WidgetProvider
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The bitmaps are see-through where a page shows the phone's wallpaper. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class BackdropPagesTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val mail = sourceApp("Mail")
+    private val maps = sourceApp("Maps")
+    private val home by lazy { HomeFixture(FakeSource(mail, maps), folder) }
+    private var background by mutableStateOf(Background.THEME)
+    private var wallpaper by mutableStateOf<Color?>(null)
+
+    private fun themeFile(id: String) = File("../themes/$id.json").readText()
+
+    private fun show(id: String, page: @Composable () -> Unit) {
+        val theme = (ThemeParser.parse(themeFile(id)) as ParsedTheme.Valid).theme
+        compose.setContent {
+            MinimalThemeProvider(theme) {
+                BackdropProvider(ownText = null, wallpaper) { HomeThemeProvider(background, wallpaper, page) }
+            }
+        }
+    }
+
+    private fun draw(): Bitmap {
+        compose.waitForIdle()
+        val root: View = compose.activity.window.decorView
+        root.background = null
+        return Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+    }
+
+    private val isPageText = SemanticsMatcher("shows text") {
+        SemanticsProperties.Text in it.config || SemanticsProperties.EditableText in it.config || it.isTagged(PLATED_TAGS)
+    }
+
+    private fun SemanticsNode.isTagged(tags: Set<String>) = config.getOrNull(SemanticsProperties.TestTag) in tags
+
+    /** Checks that each of [expected] and all other text has a plate just beside it, and the page itself has none. */
+    private fun assertPlatesOverTheWallpaper(vararg expected: String) {
+        expected.forEach { compose.waitForText(it) }
+        val screen = draw()
+        val nodes = compose.onAllNodes(isPageText, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("only ${nodes.size} texts", nodes.size >= expected.size)
+        for (node in nodes) {
+            val box = node.boundsInRoot
+            if (box.isEmpty || box.bottom > screen.height) continue
+            val x = if (node.isTagged(setOf(LETTER_STRIP_TAG))) box.left + 1 else box.left - 2
+            val alpha = android.graphics.Color.alpha(screen.getPixel(x.toInt(), box.center.y.toInt()))
+            assertTrue("${node.config} has $alpha of 255 behind it", alpha >= 178)
+        }
+        val edge = (0 until screen.height).count { screen.getPixel(screen.width - 2, it) == 0 }
+        assertTrue("the edge shows the wallpaper in $edge of ${screen.height} rows", edge > screen.height * 9 / 10)
+    }
+
+    @Test
+    fun homeAndItsEditMode() {
+        home.edit { HomeLayout(listOf(AppItem(mail.key), FolderItem("f", "Work", emptyList()))) }
+        show("wallpaper") { HomeScreen(home.viewModel, compose.activity) }
+        compose.tap("Work")
+        assertPlatesOverTheWallpaper("Mail", "Work", "Empty folder")
+
+        compose.onNodeWithTag(HOME_TAG).performTouchInput { longClick(bottomCenter.copy(y = height - 10f)) }
+        compose.tap("Edit home")
+        assertPlatesOverTheWallpaper("Done", "Mail", "Work")
+    }
+
+    @Test
+    fun appList() {
+        show("wallpaper") { DrawerScreen(home.drawer, DrawerSide.LEFT, onClose = {}) }
+
+        assertPlatesOverTheWallpaper("Search", "Mail", "Maps")
+    }
+
+    @Test
+    fun widgetList() {
+        val host = FakeWidgetHost(listOf(WidgetProvider(AppKey("clock", "Digital", 0), "Digital", "Clock")))
+        show("wallpaper") { WidgetPicker(host, compose.activity, onPick = {}, onClose = {}) }
+
+        assertPlatesOverTheWallpaper("Clock", "Digital")
+    }
+
+    @Test
+    fun settingsAndThemes() {
+        val settings = SettingsFixture(folder, themeFile("wallpaper"))
+        show("wallpaper") { SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {}) }
+
+        assertPlatesOverTheWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
+    }
+
+    @Test
+    fun thePreviewShowsTheWallpaperEvenOnAnOpaquePage() {
+        val settings = SettingsFixture(folder, themeFile("wallpaper"))
+        show("paper") { SettingsScreen(settings.viewModel, compose.activity, startAtThemes = true, onClose = {}) }
+        compose.waitForText("Wallpaper")
+        val screen = draw()
+
+        val previews = compose.onAllNodes(hasTestTag(THEME_PREVIEW_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val seeThrough = previews.map { screen.getPixel(it.right.toInt() - 9, it.center.y.toInt()) == 0 }
+        assertEquals(1, seeThrough.count { it })
+    }
+
+    @Test
+    fun theBackgroundSettingChangesNothingAndTheWallpaperDoesAtOnce() {
+        show("wallpaper") { HomeScreen(home.viewModel, compose.activity) }
+        val dark = draw()
+        background = Background.WALLPAPER
+        assertTrue(dark.sameAs(draw()))
+
+        wallpaper = Color.White
+        assertTrue(!dark.sameAs(draw()))
+    }
+
+    @Test
+    fun theSeaIsBehindHomeWithEitherBackground() {
+        show("aquatic") { HomeScreen(home.viewModel, compose.activity) }
+        val water = android.graphics.Color.parseColor("#04203D")
+        val screens = Background.entries.map {
+            background = it
+            draw()
+        }
+
+        assertTrue(screens[0].sameAs(screens[1]))
+        val lowerHalf = IntArray(screens[0].width * screens[0].height / 2)
+        screens[0].getPixels(lowerHalf, 0, screens[0].width, 0, screens[0].height / 2, screens[0].width, screens[0].height / 2)
+        assertTrue("water", lowerHalf.count { it == water } > lowerHalf.size / 2)
+        assertTrue("art", lowerHalf.count { it != water } > lowerHalf.size / 100)
+        compose.onNodeWithTag(CLOCK_TAG).assertIsDisplayed()
+    }
+
+    private companion object {
+        val PLATED_TAGS = setOf(CLOCK_TAG, DATE_TAG, LETTER_STRIP_TAG)
+    }
+}

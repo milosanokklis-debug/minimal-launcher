@@ -28,6 +28,7 @@ class ThemeParserTest {
                 "accent": "#aa3300", "divider": "#DDDDDD"
               },
               "backgroundMode": "wallpaper",
+              "backdrop": "aquatic",
               "font": {
                 "family": "serif", "weight": "bold",
                 "labelSp": 18.5, "headerSp": 22, "clockSp": 72, "dateSp": 16
@@ -46,6 +47,7 @@ class ThemeParserTest {
                 name = "Paper",
                 colors = ThemeColors("#80FAFAF5", "#111111", "#666666", "#aa3300", "#DDDDDD"),
                 backgroundMode = BackgroundMode.WALLPAPER,
+                backdrop = ThemeBackdrop.AQUATIC,
                 font = ThemeFont("serif", ThemeWeight.BOLD, labelSp = 18.5f, headerSp = 22f, clockSp = 72f, dateSp = 16f),
                 clock = ThemeClock("words"),
                 icons = ThemeIcons.MONO,

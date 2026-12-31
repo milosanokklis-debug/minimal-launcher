@@ -7,6 +7,7 @@ on:
       - .github/workflows/emulator.yml
       - scripts/emulator_smoke.py
       - scripts/test_emulator_smoke.py
+      - wallpapers/**
 
 permissions:
   actions: read
@@ -45,8 +46,27 @@ jobs:
           echo "::error::The android run was not done within 30 minutes."
           exit 1
 
+  wallpapers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - run: ./gradlew :wallpapers:assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-wallpapers
+          path: wallpapers/build/outputs/apk/debug/wallpapers-debug.apk
+          if-no-files-found: error
+
   smoke:
-    needs: android-run
+    needs: [android-run, wallpapers]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -59,6 +79,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-wallpapers
+          path: apk
       # https://github.com/ReactiveCircus/android-emulator-runner#running-hardware-accelerated-emulators-on-linux-runners
       - name: Enable KVM
         run: |
@@ -72,7 +96,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           ram-size: 3072M
-          script: python3 scripts/emulator_smoke.py apk/app-debug.apk report
+          script: python3 scripts/emulator_smoke.py apk/app-debug.apk apk/wallpapers-debug.apk report
       - name: Show the report
         if: always()
         run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi

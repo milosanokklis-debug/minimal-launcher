@@ -88,6 +88,36 @@ class ShowsWallpaper(unittest.TestCase):
         self.assertTrue(smoke.shows_wallpaper(raw, "#000000"))
 
 
+class BackdropTest(unittest.TestCase):
+    WATER = "#04203D"
+
+    def screen(self, *rows):
+        """A raw screencap of 100 rows that repeat [rows], each one color or a list of colors that repeats."""
+        pixels = b""
+        for y in range(100):
+            row = rows[y % len(rows)]
+            colors = [row] if isinstance(row, str) else row
+            pixels += b"".join(bytes.fromhex(colors[x % len(colors)][1:]) + b"\xff" for x in range(60))
+        return struct.pack("<3I", 60, 100, 1) + pixels
+
+    def fitting(self, raw):
+        return [name for name in smoke.WALLPAPERS if smoke.is_wallpaper(name, smoke.side_brightness(raw))]
+
+    def test_each_test_wallpaper_is_told_apart(self):
+        self.assertEqual(["dark"], self.fitting(self.screen("#0A1030")))
+        self.assertEqual(["light"], self.fitting(self.screen("#FFF6D8")))
+        self.assertEqual(["busy"], self.fitting(self.screen("#FFFFFF", "#000000", "#808080")))
+        self.assertEqual([], self.fitting(self.screen("#808080")))
+
+    def test_the_sea_is_water_with_letters(self):
+        letters = [self.WATER] * 5 + ["#8CC4E8"]
+        self.assertTrue(smoke.shows_sea(self.screen(letters), self.WATER))
+        self.assertFalse(smoke.shows_sea(self.screen(self.WATER), self.WATER))
+        self.assertFalse(smoke.shows_sea(self.screen("#000000"), self.WATER))
+        self.assertTrue(smoke.sides_are(self.screen(self.WATER), self.WATER))
+        self.assertFalse(smoke.sides_are(self.screen("#000000"), self.WATER))
+
+
 class Chosen(unittest.TestCase):
     ROWS = """<hierarchy><node bounds="[0,0][1080,2400]" checked="false" selected="false">
 <node bounds="[63,100][1017,500]" checked="false" selected="false"><node text="Ink" bounds="[63,110][200,160]" /></node>
@@ -131,7 +161,7 @@ class Device(unittest.TestCase):
                 smoke.adb_bytes("reboot")
 
     def test_kept_is_not_passed_without_a_widget_to_check(self):
-        run = smoke.Smoke("app.apk", None)
+        run = smoke.Smoke("app.apk", "wallpapers.apk", None)
         run.favorite, run.folder_app = "Clock", "Calendar"
         for name in ("is_home_app", "show_home", "wait_for_label", "check_folder", "check_background"):
             setattr(run, name, mock.Mock())
