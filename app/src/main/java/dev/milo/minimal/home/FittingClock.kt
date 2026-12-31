@@ -2,13 +2,13 @@ package dev.milo.minimal.home
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.text.TextPaint
 import android.util.TypedValue
 import android.widget.TextClock
 
-private val SPACES = Regex("\\s+")
+/** How much smaller each next try is. */
+private const val STEP = 0.97f
 
-/** A clock whose text gets smaller than [largestSize] when its longest word would not fit on one line. */
+/** A clock whose text gets smaller than [largestSize] when its lines would otherwise break inside a word. */
 @SuppressLint("ViewConstructor")
 internal class FittingClock(context: Context) : TextClock(context) {
     /** In pixels. */
@@ -19,13 +19,14 @@ internal class FittingClock(context: Context) : TextClock(context) {
         }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            val room = MeasureSpec.getSize(widthMeasureSpec) - compoundPaddingLeft - compoundPaddingRight
-            val largest = TextPaint(paint).apply { textSize = largestSize }
-            val longest = text.split(SPACES).maxOf(largest::measureText)
-            val fits = if (longest > room) largestSize * room / longest else largestSize
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, fits)
-        }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        var size = largestSize
+        do {
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            size *= STEP
+        } while (size >= 1 && breaksAWord())
     }
+
+    /** The no-break space that newer versions of Android put before AM and PM is no [Character.isWhitespace]. */
+    private fun breaksAWord() = (1 until lineCount).any { !Character.isWhitespace(text[layout.getLineStart(it) - 1]) }
 }
