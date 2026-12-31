@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,6 +41,7 @@ import dev.milo.minimal.home.tap
 import dev.milo.minimal.settings.SettingsFixture
 import dev.milo.minimal.settings.SettingsScreen
 import dev.milo.minimal.settings.THEME_PREVIEW_TAG
+import dev.milo.minimal.settings.scrollSettingsTo
 import dev.milo.minimal.theme.BackdropProvider
 import dev.milo.minimal.theme.Background
 import dev.milo.minimal.theme.HomeThemeProvider
@@ -153,9 +155,12 @@ class BackdropPagesTest {
     @Test
     fun settingsAndThemes() {
         val settings = SettingsFixture(folder, themeFile("wallpaper"))
-        show("wallpaper") { SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {}) }
+        show("wallpaper") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {}) }
 
         assertPlatesOverTheWallpaper("Settings", "Font size", "Import theme", "This theme has its own background")
+
+        compose.scrollSettingsTo(hasText("Check once a day"))
+        assertPlatesOverTheWallpaper("Updates", "Installed version: ${BuildConfig.VERSION_NAME}", "Check for updates", "Check once a day")
     }
 
     @Test
@@ -176,7 +181,7 @@ class BackdropPagesTest {
     @Test
     fun thePreviewShowsTheWallpaperEvenOnAnOpaquePage() {
         val settings = SettingsFixture(folder, themeFile("wallpaper"))
-        show("paper") { SettingsScreen(settings.viewModel, compose.activity, startAtThemes = true, onClose = {}) }
+        show("paper") { SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = true, onClose = {}) }
         compose.waitForText("Wallpaper")
         val screen = draw()
 

@@ -7,10 +7,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import dev.milo.minimal.MainActivity
+import dev.milo.minimal.MinimalApp
 import dev.milo.minimal.home.HOME_TAG
 import dev.milo.minimal.home.pressBack
 import dev.milo.minimal.home.pressHome
 import dev.milo.minimal.home.tap
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +27,9 @@ import org.robolectric.annotation.GraphicsMode
 class HomeToSettingsScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun makeNoUpdateCheck() = runBlocking { (compose.activity.application as MinimalApp).prefs.setChecksForUpdates(false) }
 
     @Test
     fun themesOpensFromTheHomeMenuAndBackReturns() {

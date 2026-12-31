@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,6 +36,9 @@ import dev.milo.minimal.theme.LocalMinimalTheme
 import dev.milo.minimal.theme.homeBackgroundOf
 import dev.milo.minimal.theme.page
 import dev.milo.minimal.theme.plate
+import dev.milo.minimal.update.UpdateNotice
+import dev.milo.minimal.update.UpdateSection
+import dev.milo.minimal.update.UpdateViewModel
 import dev.milo.minimal.widgets.Line
 
 const val SETTINGS_TAG = "settings"
@@ -49,6 +53,7 @@ private const val THEMES_INDEX = 1
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    updates: UpdateViewModel,
     newIntents: OnNewIntentProvider,
     startAtThemes: Boolean,
     onClose: () -> Unit,
@@ -62,6 +67,7 @@ fun SettingsScreen(
         onClose()
     }
 
+    LaunchedEffect(updates) { updates.onSettingsOpened() }
     BackHandler(onBack = close)
     OnNewIntent(newIntents, close)
     LazyColumn(
@@ -73,7 +79,12 @@ fun SettingsScreen(
             .testTag(SETTINGS_TAG),
         rememberLazyListState(if (startAtThemes) THEMES_INDEX else 0),
     ) {
-        item { Section(R.string.home_settings) { LookOptions(viewModel) } }
+        item {
+            Section(R.string.home_settings) {
+                UpdateNotice(updates)
+                LookOptions(viewModel)
+            }
+        }
         item {
             Section(R.string.home_themes) {
                 ActionButton(R.string.theme_import, pickers.importTheme)
@@ -102,6 +113,7 @@ fun SettingsScreen(
                 ActionButton(R.string.backup_restore, pickers.restoreBackup)
             }
         }
+        item { Section(R.string.updates) { UpdateSection(updates) } }
     }
     SettingsDialogs(viewModel, pickers.saveVictoriaFile)
 }
@@ -123,7 +135,7 @@ private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -
 }
 
 @Composable
-private fun ActionButton(@StringRes name: Int, onClick: () -> Unit) =
+internal fun ActionButton(@StringRes name: Int, onClick: () -> Unit) =
     TextButton(onClick) { Text(stringResource(name), Modifier.plate()) }
 
 @Composable

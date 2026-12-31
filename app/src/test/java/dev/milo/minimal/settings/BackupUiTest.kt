@@ -50,7 +50,7 @@ class BackupUiTest {
         settings = SettingsFixture(folder)
         compose.setContent {
             MinimalThemeProvider(settings.registry) {
-                SettingsScreen(settings.viewModel, compose.activity, startAtThemes = false, onClose = {})
+                SettingsScreen(settings.viewModel, settings.updates, compose.activity, startAtThemes = false, onClose = {})
             }
         }
     }

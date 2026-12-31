@@ -38,6 +38,8 @@ import dev.milo.minimal.theme.MinimalThemeProvider
 import dev.milo.minimal.theme.hasLightPage
 import dev.milo.minimal.theme.themeColor
 import dev.milo.minimal.theme.wallpaperColors
+import dev.milo.minimal.update.Installer
+import dev.milo.minimal.update.UpdateViewModel
 import dev.milo.minimal.widgets.WidgetFrame
 import dev.milo.minimal.widgets.WidgetPicker
 import dev.milo.minimal.widgets.WidgetPrompt
@@ -61,6 +63,14 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { SettingsViewModel(app.apps, app.themes, app.themeLibrary, app.backup) } }
     }
 
+    private val updates: UpdateViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                UpdateViewModel(app.updater, app.prefs, Installer(app), createSavedStateHandle(), System::currentTimeMillis)
+            }
+        }
+    }
+
     private val bindWidget = registerForActivityResult(StartActivityForResult()) {
         show(home.widgets.onBindResult(it.resultCode == RESULT_OK))
     }
@@ -82,7 +92,13 @@ class MainActivity : ComponentActivity() {
                         onClose = goHome,
                     )
                     Screen.THEMES, Screen.SETTINGS ->
-                        SettingsScreen(settings, newIntents = this, startAtThemes = screen == Screen.THEMES, onClose = goHome)
+                        SettingsScreen(
+                            settings,
+                            updates,
+                            newIntents = this,
+                            startAtThemes = screen == Screen.THEMES,
+                            onClose = goHome,
+                        )
                     Screen.HOME -> HomeThemeProvider(background, wallpaper) {
                         DrawerHost(drawer, newIntents = this) {
                             val hooks = HomeMenuHooks(
@@ -113,6 +129,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.widgets.startListening()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updates.onResume()
     }
 
     override fun onStop() {

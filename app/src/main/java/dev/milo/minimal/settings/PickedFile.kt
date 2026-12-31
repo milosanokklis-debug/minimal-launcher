@@ -31,7 +31,7 @@ private fun <S : Closeable, T : Any> (() -> S?).use(failure: String, action: (S)
     throw RefusedFileException("$failure: ${error.message}", error)
 } ?: throw RefusedFileException(failure)
 
-private fun InputStream.readAtMost(count: Int): ByteArray {
+internal fun InputStream.readAtMost(count: Int): ByteArray {
     val bytes = ByteArray(count)
     var size = 0
     while (size < count) {

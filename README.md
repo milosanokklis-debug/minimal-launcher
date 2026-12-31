@@ -2,21 +2,35 @@
 
 A minimalist Android launcher (home app). The home screen is a clock, the date, and your favorite apps and folders as text
 over the phone's wallpaper; swipe sideways anywhere for all apps.
-It has no internet permission. Android 8.0 (API 26) or newer.
-
-## Download the APK
-
-1. On GitHub, open **Actions**, then the newest green **android** run of the branch you want.
-2. Under **Artifacts**, download **app-debug**.
-3. Unzip it. Inside is `app-debug.apk`.
+It uses the network only for updates. Android 8.0 (API 26) or newer.
 
 ## Install
 
-1. Copy `app-debug.apk` to the phone (or download it there) and open it.
-2. When Android asks, allow your file manager or browser to install unknown apps.
+1. On the phone, open
+   <https://github.com/milosanokklis-debug/minimal-launcher/releases/latest/download/minimal.apk>. It always downloads
+   the newest version; you need no GitHub account.
+2. Open the downloaded file. When Android asks, allow your browser or file manager to install unknown apps.
+3. Tap **Install**.
 
-If Android refuses to update an installed copy, the signing key has changed: uninstall Minimal first, then install
-the new APK.
+**Coming from a debug build** (`app-debug.apk`), you have to uninstall it once, because the signing key has changed:
+
+1. In Minimal, **Settings > Export backup**.
+2. Uninstall Minimal, then install it with the steps above.
+3. **Settings > Restore backup**. Widgets do not come back with it: add them again.
+
+After that, updates install over the top and keep your settings.
+
+## Update
+
+Long-press an empty place on the home screen, then **Settings**. At the end of the list, under **Updates**:
+
+1. Tap **Check for updates**, then **Download and install**.
+2. The first time, Minimal opens the Android screen where you allow it to install apps. Turn that on and go back.
+3. Confirm in Android's installer.
+
+Minimal only opens the installer for a newer version that is signed with its own key. It also looks for a new version at
+most once a day, when you open Settings, and shows a line there when there is one. **Check once a day** turns that off.
+The network is used only for updates, and only GitHub is asked.
 
 ## Set it as the home app
 
@@ -85,14 +99,20 @@ To use a theme's look in Victoria Launcher, tap **Make Victoria file** in the sa
 ## Build
 
 Gradle with JDK 17: `./gradlew assembleDebug testDebugUnitTest lintDebug`.
+`./gradlew :app:assembleRelease -PversionCode=<number>` makes a signed APK. It needs these environment variables, and fails
+without them: `RELEASE_KEYSTORE_FILE` (path of the keystore), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and
+`RELEASE_KEY_PASSWORD`. Each merge to main that passes the **android** workflow is published as a GitHub release, signed
+with the key in the repository's Actions secrets (`RELEASE_KEYSTORE_BASE64` instead of the path).
+
 `themes/*.json` files are copied into the APK under `assets/themes/`.
 
 ## Test on an emulator
 
 The **emulator** workflow installs the debug APK on Android 8.0 and 15 emulators, makes it the home app and tries the
-main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme.
-It runs on pull requests that change the test itself. To start it by hand: **Actions > emulator > Run
+main features. It also sets wallpapers of its own, made by the small `wallpapers` app, to try the Wallpaper theme, and
+updates a release APK from inside the app to a higher version, with throwaway keys and a local server.
+It runs on pull requests that change these tests or the update code. To start it by hand: **Actions > emulator > Run
 workflow**, and pick a branch whose newest **android** run is green.
 
-The result table is in the summary of the run. The screenshots and logs are under **Artifacts**, in
-**emulator-report-api-26** and **emulator-report-api-35**.
+The result tables are in the summary of the run. The screenshots and logs are under **Artifacts**, in
+**emulator-report-api-26** and **-35**, and **update-report-api-26** and **-35**.

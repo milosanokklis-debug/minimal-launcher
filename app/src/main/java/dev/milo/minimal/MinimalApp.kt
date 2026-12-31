@@ -12,6 +12,9 @@ import dev.milo.minimal.theme.AssetThemeSource
 import dev.milo.minimal.theme.FolderThemeSource
 import dev.milo.minimal.theme.ThemeLibrary
 import dev.milo.minimal.theme.ThemeRegistry
+import dev.milo.minimal.update.Updater
+import dev.milo.minimal.update.factsOf
+import dev.milo.minimal.update.installedFacts
 import dev.milo.minimal.widgets.AndroidWidgetHost
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +39,7 @@ class MinimalApp : Application() {
     val apps by lazy { AppRepository(LauncherAppSource(this), prefs, scope, Locale::getDefault) }
     val home by lazy { HomeStore(settingsStore) }
     val widgets by lazy { AndroidWidgetHost(this) }
+    val updater by lazy { Updater(BuildConfig.UPDATE_URL, cacheDir.resolve("updates"), this::installedFacts, this::factsOf) }
     val backup by lazy { Backup(settingsStore, themeLibrary, widgets) }
 
     override fun onCreate() {

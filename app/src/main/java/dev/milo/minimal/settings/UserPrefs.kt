@@ -6,9 +6,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -24,6 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.floatOrNull
 
 private val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
@@ -33,6 +36,10 @@ private val THEME_FONT_SCALE = floatPreferencesKey("theme_font_scale")
 private val THEME_TEXT_COLOR = stringPreferencesKey("theme_text_color")
 private val THEME_ALIGNMENT = stringPreferencesKey("theme_alignment")
 private val BACKGROUND = stringPreferencesKey("background")
+private val DAILY_UPDATE_CHECK = booleanPreferencesKey("daily_update_check")
+private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+private val FOUND_UPDATE = stringPreferencesKey("found_update")
+private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 private val ThemeAlignment.stored get() = name.lowercase()
 private val Background.stored get() = name.lowercase()
 
@@ -77,6 +84,12 @@ class UserPrefs(private val store: DataStore<Preferences>) {
         }
         .distinctUntilChanged()
 
+    /** Whether Settings looks for a new version once a day; on until the user turns it off. */
+    val checksForUpdates: Flow<Boolean> = store.data.map { it[DAILY_UPDATE_CHECK] ?: true }.distinctUntilChanged()
+
+    /** The version that the last check found, null when it found none. */
+    val foundUpdate: Flow<String?> = store.data.map { it[FOUND_UPDATE] }.distinctUntilChanged()
+
     suspend fun setHidden(key: AppKey, hidden: Boolean) {
         store.edit {
             val current = it[HIDDEN_APPS].orEmpty()
@@ -114,10 +127,30 @@ class UserPrefs(private val store: DataStore<Preferences>) {
     suspend fun setBackground(background: Background) {
         store.edit { it[BACKGROUND] = background.stored }
     }
+
+    suspend fun setChecksForUpdates(on: Boolean) {
+        store.edit { it[DAILY_UPDATE_CHECK] = on }
+    }
+
+    suspend fun setFoundUpdate(versionName: String?) {
+        store.edit { if (versionName == null) it.remove(FOUND_UPDATE) else it[FOUND_UPDATE] = versionName }
+    }
+
+    /** Whether the daily check may be made at [now], in milliseconds; if so, it counts as made. */
+    suspend fun claimDailyCheck(now: Long): Boolean {
+        var isDue = false
+        store.edit {
+            val last = it[LAST_UPDATE_CHECK]
+            isDue = it[DAILY_UPDATE_CHECK] != false && (last == null || now < last || now - last > DAY_MILLIS)
+            if (isDue) it[LAST_UPDATE_CHECK] = now
+        }
+        return isDue
+    }
 }
 
 private val SETTING_NAMES =
-    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT, BACKGROUND).map { it.name }
+    setOf(HIDDEN_APPS, THEME_ID, THEME_FONT_SCALE, THEME_TEXT_COLOR, THEME_ALIGNMENT, BACKGROUND, DAILY_UPDATE_CHECK)
+        .map { it.name }
 
 private fun isUserSetting(name: String) = name in SETTING_NAMES || name.startsWith(RENAME_PREFIX)
 
@@ -127,6 +160,7 @@ internal fun Preferences.userSettings() = JsonObject(
         key.name to when (value) {
             is Set<*> -> JsonArray(value.map { JsonPrimitive(it as String) })
             is Float -> JsonPrimitive(value)
+            is Boolean -> JsonPrimitive(value)
             else -> JsonPrimitive(value as String)
         }
     },
@@ -168,6 +202,10 @@ private fun MutablePreferences.put(name: String, value: JsonElement): Boolean {
         BACKGROUND.name -> {
             val background = Background.entries.find { it.stored == text } ?: return false
             this[BACKGROUND] = background.stored
+        }
+        DAILY_UPDATE_CHECK.name -> {
+            val isOn = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+            this[DAILY_UPDATE_CHECK] = isOn ?: return false
         }
         else -> {
             if (text.isNullOrBlank() || AppKey.parse(name.removePrefix(RENAME_PREFIX)) == null) return false
