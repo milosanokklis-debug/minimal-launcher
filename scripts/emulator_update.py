@@ -44,6 +44,8 @@ OLD_BUTTONS = ("Check for updates", "Download and install")
 # v0.1.364, the first release with this choice, names it after the other direction.
 FIRST_WITH_SWIPE_APP = 364
 OLD_OPTION = "Swipe left opens"
+# The first release whose app list comes from the right. In v0.1.364 it came from the left only, before that from either side.
+FIRST_WITH_LIST_AT_THE_RIGHT = 384
 LOWER, HIGHER, OTHER_KEY = 1001, 1002, 1003
 
 
@@ -112,6 +114,12 @@ def says(nodes, part):
     return any(part in node.text for node in nodes)
 
 
+def old_drawer_swipe(nodes):
+    """Where a swipe that opens the app list of an old version starts and ends on home, and its height."""
+    left, top, _, bottom = min(node.bounds for node in nodes if node.description == "All apps")
+    return left + 5, max(node.bounds[2] for node in nodes) - 5, top + (bottom - top) * 66 // 100
+
+
 class InAppUpdate(Smoke):
     """The steps of an update from inside the app, from the versionCode [lower] to [higher]."""
 
@@ -123,6 +131,15 @@ class InAppUpdate(Smoke):
 
     def version(self):
         return installed_version(shell(f"dumpsys package {PACKAGE}"))
+
+    def open_drawer(self):
+        """Swipes in from the edge that the app list of the installed version comes from."""
+        if self.version() >= FIRST_WITH_LIST_AT_THE_RIGHT:
+            return super().open_drawer()
+        start, end, y = old_drawer_swipe(self.show_home())
+        swipe_sideways(start, end, y)
+        self.wait_for_label("Search")
+        return self.dump()
 
     def scroll_to(self, *labels):
         """Scrolls down in Settings to the first of [labels] that is there."""
