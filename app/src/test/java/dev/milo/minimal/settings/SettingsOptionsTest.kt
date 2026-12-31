@@ -127,7 +127,7 @@ class SettingsOptionsTest {
         val show = hasText("Show font licences")
         compose.scrollSettingsTo(show)
         compose.onNode(show).performClick()
-
+        compose.waitForText("Done")
         compose.waitUntil(10_000) {
             compose.waitForIdle()
             compose.onAllNodes(hasText("Copyright", substring = true)).fetchSemanticsNodes().isNotEmpty()

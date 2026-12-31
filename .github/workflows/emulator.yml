@@ -9,6 +9,8 @@ on:
       - scripts/test_emulator_smoke.py
       - scripts/emulator_swipe.py
       - scripts/test_emulator_swipe.py
+      - scripts/emulator_fonts.py
+      - scripts/test_emulator_fonts.py
       - scripts/emulator_screens.py
       - scripts/test_emulator_screens.py
       - scripts/emulator_update.py
@@ -82,7 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [26, 35]
-        script: [smoke, swipe, screens]
+        script: [smoke, swipe, fonts, screens]
     steps:
       - uses: actions/checkout@v7
       - run: gh run download ${{ needs.android-run.outputs.id }} --name app-debug --dir apk

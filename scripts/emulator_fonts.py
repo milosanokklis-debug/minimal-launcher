@@ -1,0 +1,119 @@
+"""Tries the Font setting, with every font and on several themes, on a running Android emulator.
+
+usage: emulator_fonts.py <app-debug.apk> <wallpapers-debug.apk> <output folder>
+
+Writes the same files as emulator_smoke.py. Exits with 1 when an item failed.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+from emulator_smoke import PACKAGE, adb_bytes, find, raw_screen, run_and_report, shell, wait_for
+from emulator_swipe import Swipe
+
+STRINGS = Path(__file__).parent.parent / "app/src/main/res/values/strings.xml"
+OPTION = "Font"
+OWN = "Theme default"
+THEMES = {"Paper": "Playfair Display", "Ink": "Special Elite", "Wallpaper": "Caveat", "Aquatic": "Orbitron"}
+
+
+def font_names(strings):
+    """The names in the Font setting, from the app's texts, those of the phone first."""
+    names = dict(re.findall(r'<string name="(font_\w+)"[^>]*>([^<]+)</string>', strings))
+    return [name for key, name in names.items() if key not in ("font_smaller", "font_larger", "font_percent")]
+
+
+class Fonts(Swipe):
+    font = OWN
+
+    def pick_font(self, name):
+        self.open_home_menu("Settings")
+        self.wait_for_label("Font size")
+        self.scroll_to(f"{OPTION}: {self.font}")
+        self.tap_label(f"{OPTION}: {self.font}")
+        self.wait_for_label("Cancel")
+        self.scroll_in_list(name)
+        self.tap_label(name)
+        self.wait_for_label(f"{OPTION}: {name}")
+        self.font = name
+
+    def scroll_in_list(self, name):
+        """Scrolls the open list down until [name] is in it."""
+
+        def look():
+            nodes = self.dump()
+            if not find(nodes, name):
+                left, top, right, bottom = nodes[0].bounds
+                x, height = (left + right) // 2, bottom - top
+                shell(f"input swipe {x} {top + height * 65 // 100} {x} {top + height * 35 // 100} 800")
+            return find(nodes, name)
+
+        wait_for(f"“{name}” in the list", look, seconds=60)
+
+    def list_of_fonts(self):
+        adb_bytes("install", "-r", self.wallpapers, timeout=300)
+        self.open_home_menu("Settings")
+        self.tap_label(f"{OPTION}: {OWN}")
+        self.wait_for_label("Cancel")
+        self.screenshot("font-list-top")
+        names = font_names(STRINGS.read_text())
+        self.scroll_in_list(names[-1])
+        self.screenshot("font-list-end")
+        return f"{len(names)} fonts; screenshots of both ends of the list"
+
+    def with_font(self, name):
+        self.show_home()
+        before = raw_screen()
+        self.pick_font(name)
+        self.show_home()
+        wait_for(f"home in {name}", lambda: raw_screen() != before)
+        file = name.lower().replace(" ", "-")
+        self.screenshot(f"font-{file}-home")
+        self.open_drawer()
+        self.screenshot(f"font-{file}-app-list")
+        return "picked in Settings, where its name shows; home changed"
+
+    def on_theme(self, theme, font):
+        self.pick_lower_theme(theme)
+        self.pick_font(font)
+        self.check_pages(f"{theme.lower()}-{font.lower().replace(' ', '-')}", lambda raw: True)
+        return f"screenshots of every page in {font}"
+
+    def kept(self):
+        shell(f"am force-stop {PACKAGE}")
+        self.open_home_menu("Settings")
+        self.wait_for_label(f"{OPTION}: {self.font}")
+        return f"after a force stop, Settings still names {self.font}"
+
+    def in_backup(self):
+        font = self.font
+        self.export_backup()
+        self.pick_font(OWN)
+        self.restore_backup()
+        self.open_home_menu("Settings")
+        self.wait_for_label(f"{OPTION}: {font}")
+        self.font = font
+        return f"exported, {OWN} picked, restored: Settings names {font} again"
+
+    def run(self):
+        self.set_up()
+        self.check("Add a favorite", self.add_favorite)
+        self.check("List of fonts", self.list_of_fonts)
+        for name in font_names(STRINGS.read_text()):
+            self.check(f"Font {name}", lambda: self.with_font(name))
+        for theme, font in THEMES.items():
+            self.check(f"Theme {theme} in {font}", lambda: self.on_theme(theme, font))
+        self.check("Font kept after a force stop", self.kept)
+        self.check("Backup keeps the font", self.in_backup)
+        self.check("No crash or ANR", self.no_problems)
+
+
+def main(arguments):
+    if len(arguments) != 3:
+        sys.exit(__doc__)
+    return run_and_report(Fonts(arguments[0], arguments[1], Path(arguments[2])))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

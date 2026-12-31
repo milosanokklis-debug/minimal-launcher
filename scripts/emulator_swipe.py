@@ -93,13 +93,14 @@ class Swipe(Smoke):
     def tap_button(self, name):
         tap(wait_for(f"“{name}” on screen", lambda: button(self.dump(), name)))
 
-    def backup_keeps_app(self):
+    def export_backup(self):
         self.open_home_menu("Settings")
         self.scroll_to("Export backup")
         self.tap_label("Export backup")
         self.tap_button("Save")
         wait_for_front(PACKAGE)
-        self.choose_app(TEST_APP, CAMERA)
+
+    def restore_backup(self):
         self.open_home_menu("Settings")
         self.scroll_to("Restore backup")
         self.tap_label("Restore backup")
@@ -107,6 +108,11 @@ class Swipe(Smoke):
         self.tap_label("Restore")
         self.wait_for_label("Backup restored")
         self.tap_label("Done")
+
+    def backup_keeps_app(self):
+        self.export_backup()
+        self.choose_app(TEST_APP, CAMERA)
+        self.restore_backup()
         self.open_option(TEST_APP)
         return f"exported, Camera chosen, restored: Settings names {TEST_APP} again"
 

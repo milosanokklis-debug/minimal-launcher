@@ -7,7 +7,6 @@ import android.graphics.Typeface
 import android.provider.AlarmClock
 import android.text.format.DateFormat
 import android.util.Log
-import android.widget.TextClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -307,13 +306,14 @@ private fun ClockText(
     onClick: () -> Unit,
 ) {
     val typeface by LocalFontFamilyResolver.current.resolve(style.fontFamily, style.fontWeight ?: FontWeight.Normal)
+    val density = LocalDensity.current
     AndroidView(
-        factory = { TextClock(it).apply { this.tag = tag } },
+        factory = { FittingClock(it).apply { this.tag = tag } },
         Modifier.testTag(tag).clickable(onClickLabel = onClickLabel, onClick = onClick).plate(),
         update = {
             it.setTextColor(color.toArgb())
-            it.textSize = style.fontSize.value
             it.typeface = typeface as Typeface
+            it.largestSize = with(density) { style.fontSize.toPx() }
             val shadow = style.shadow ?: Shadow.None
             it.setShadowLayer(shadow.blurRadius, shadow.offset.x, shadow.offset.y, shadow.color.toArgb())
             if (pattern != null) {
